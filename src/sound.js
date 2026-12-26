@@ -1,0 +1,20 @@
+// 音效和背景音樂：全部即時合成，不用下載
+let A, out, on = true, next = 0, beat = 0, mood = 0;
+const nz = () => { const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+let N;
+export const unlock = () => { try { if (!A) { A = new (self.AudioContext || self.webkitAudioContext)(); out = A.createGain(); out.gain.value = on ? .5 : 0; const c = A.createDynamicsCompressor(); out.connect(c); c.connect(A.destination); N = nz(); } A.resume(); } catch { } };
+export const toggle = () => { on = !on; if (out) out.gain.value = on ? .5 : 0; return on; };
+export const setMood = m => mood = m;
+const tone = (f, t, v, type = 'sine', f2 = f, d = 0) => { if (!A || !on) return; const o = A.createOscillator(), g = A.createGain(), s = A.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(g); g.connect(out); o.start(s); o.stop(s + t + .02); };
+const noise = (t, v, f, f2, q = 1, d = 0) => { if (!A || !on) return; const o = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), s = A.currentTime + d; o.buffer = N; o.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, s); b.frequency.exponentialRampToValueAtTime(f2, s + t); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(b); b.connect(g); g.connect(out); o.start(s); o.stop(s + t); };
+const last = {};
+const S = {
+  slash: () => noise(.13, .22, 1400, 3600, 1.2), hit: () => { tone(240, .09, .16, 'triangle', 90); noise(.06, .14, 900, 400); }, kill: () => { tone(520, .16, .14, 'triangle', 1040); noise(.12, .12, 700, 200); },
+  dash: () => noise(.25, .4, 600, 3200, .8), torn: () => { noise(1.4, .5, 260, 1100, 1.4); tone(140, .9, .12, 'sine', 340); }, boom: () => { noise(.45, .7, 420, 70, .7); tone(120, .4, .5, 'sine', 35); },
+  orb: () => tone(900 + Math.random() * 300, .07, .05, 'sine', 1500), hurt: () => { tone(300, .25, .28, 'sawtooth', 110); noise(.15, .2, 500, 200); }, warn: () => tone(700, .12, .1, 'square', 700),
+  lv: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, .16, 'triangle', f, i * .07)), lamp: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .6, .16, 'triangle', f, i * .1)),
+  king: () => { tone(90, 1.1, .5, 'sawtooth', 45); noise(1, .4, 200, 90); }, win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .5, .18, 'triangle', f, i * .14)), lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, .5, .16, 'triangle', f, i * .2))
+};
+export const sfx = k => { if (!A || !on) return; const n = A.currentTime; if (n - (last[k] ?? -1) < .045) return; last[k] = n; S[k](); };
+const SC = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3], ME = [5, 7, 8, 7, 5, 4, 3, -1, 4, 5, 7, 5, 4, 3, 1, -1], BS = [0, 0, 3, 3, 1, 1, 4, 4];
+export const music = () => { if (!A || !on || !mood) return; if (next < A.currentTime) next = A.currentTime + .05; while (next < A.currentTime + .2) { const d = next - A.currentTime, st = mood === 2 ? .19 : .26, m = ME[(beat * (mood === 2 ? 3 : 1)) % 16]; if (m >= 0 && (beat % 2 === 0 || mood === 2)) tone(SC[m], .34, .05, 'triangle', SC[m], d); if (beat % 4 === 0) tone(SC[BS[(beat >> 2) % 8]] / 2, .5, .1, 'sine', SC[BS[(beat >> 2) % 8]] / 2, d); if (beat % 2 === 0) noise(.05, mood === 2 ? .08 : .035, 180, 90, 1, d); beat++; next += st; } };
