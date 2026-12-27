@@ -25,6 +25,68 @@ export const decal = (p, x, z, s, c, o = .5) => { const m = new T.Mesh(new T.Pla
 const FLAT = c => new T.MeshBasicMaterial({ color: c }), box = (G, w, h, d, m, x, y, z) => add(new T.BoxGeometry(w, h, d), m, G, x, y, z);
 const WALLS = [[0xffe0bc, 0xf6c4a8, 0xe8d8f4, 0xffdc98], [0xdce6f8, 0xf0e4e0, 0xcfdcf4, 0xe6e0f4], [0xd84a40, 0xc83c48, 0xe0584a, 0xb83a50]], ROOFS = [[0xe2483a, 0xc23a56, 0x4a8ab4, 0xe07038], [0x3a66c0, 0x5088d8, 0x4a58b0, 0x3a8ab8], [0xe89a30, 0x8a4ae0, 0xe8a83c, 0x6a3cc8]], SNOWC = 0xe6f0ff;
 const dim = (c, k = .7) => new T.Color(c).lerp(new T.Color(SN ? 0x34508c : TD ? 0x3a2c80 : 0x3c3c78), SN ? k * .85 : k), snowC = lit => mat(lit ? SNOWC : 0x8ea8dc);
+// 平溪村的光斑按區合批，避免為每盞燈新增光源或繪圖呼叫。
+function villageLights(parent, props, lit) {
+  const pools = [], halos = [];
+  for (const [kind,x,z,a,s] of props) {
+    if (kind === 'l') {
+      pools.push([x, .036, z, lit ? 5.1 : 2.8]);
+      halos.push([x, 1.2, z+.13, lit ? 2.9 : 1.55]);
+    } else if (kind === 'h' && Math.hypot(x,z) < RAD+6.5) {
+      const sn = Math.sin(a), cs = Math.cos(a);
+      if (lit) pools.push([x+sn*s*1.4,.035,z+cs*s*1.4,7]);
+      for (const d of [-1.2,1.2]) halos.push([x+(d*cs+1.3*sn)*s,1.22*s,z+(1.3*cs-d*sn)*s,lit?3.1:1.15]);
+    } else if (kind === 't' && Math.hypot(x,z)<RAD && lit) {
+      halos.push([x+.68*a,.92*a,z+.48*a,2.4]);
+      pools.push([x+.65*a,.035,z+.5*a,3.8]);
+    }
+  }
+  for (const [points,ground] of [[pools,true],[halos,false]]) {
+    if (!points.length) continue;
+    const material = new T.MeshBasicMaterial({
+      map:glowT, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      color:lit ? 0xff8a2c : 0xff7641, opacity:lit ? (ground ? .32 : .47) : (ground ? .15 : .23)
+    });
+    const mesh = new T.InstancedMesh(new T.PlaneGeometry(1,1),material,points.length);
+    const obj = new T.Object3D();
+    obj.rotation.x = ground ? -Math.PI/2 : -.5;
+    points.forEach(([x,y,z,d],i)=>{
+      obj.position.set(x,y,z); obj.scale.setScalar(d); obj.updateMatrix();
+      mesh.setMatrixAt(i,obj.matrix);
+    });
+    parent.add(mesh);
+  }
+}
+// 兩層飛簷、金色瓦脊、簷下小鈴與燈座。沿用燈塔碰撞半徑。
+function pavilion(H,lit,trim) {
+  const ridge = lit ? FLAT(0xffcb55) : mat(0xdc9751);
+  const tile = mat(lit ? 0xe0392a : 0x972b52);
+  for (const [y,r,h] of [[3.48,1.38,.84],[4.18,.89,.65]]) {
+    const roof = add(new T.ConeGeometry(r*Math.SQRT2,h,4),tile,H,0,y+h/2,0);
+    roof.rotation.y = Math.PI/4;
+    for (const u of [-1,1]) {
+      box(H,r*2,.085,.1,trim,0,y,u*r);
+      box(H,.1,.085,r*2,trim,u*r,y,0);
+      for (const v of [-1,1]) {
+        const x=u*r,z=v*r;
+        tap(H,[[0,y+h,0],[x*.75,y+h*.25,z*.75],[x,y,z],[x*1.14,y+.23,z*1.14]],()=>.054,ridge,1,null,8,4);
+        if (r>1) {
+          box(H,.038,.32,.038,ridge,x,y-.16,z);
+          ball(H,ridge,x,y-.36,z,.12,.14,.12,7);
+        }
+      }
+    }
+  }
+  ball(H,lit?FLAT(0xffee98):ridge,0,4.98,0,.19,.3,.19,9);
+  for (const y of [.48,.89,3.27]) {
+    const r = y<.5?1.36:y<1?1.03:1.12;
+    add(new T.CylinderGeometry(r,r,.075,8),ridge,H,0,y,0);
+  }
+  for (let i=0;i<8;i++) {
+    const a=i*Math.PI/4, x=Math.sin(a),z=Math.cos(a);
+    tap(H,[[x*.32,1.44,z*.32],[x*.77,1.84,z*.77],[x*.84,2.15,z*.84],[x*.77,2.46,z*.77],[x*.32,2.86,z*.32]],()=>.026,trim,1,null,8,4);
+  }
+}
 const house = (G, x, z, ry, s, i, lit) => {
   const H = new T.Group, C = c => mat(lit ? c : dim(c)), near = Math.hypot(x, z) < RAD + 6.5; H.position.set(x, 0, z); H.rotation.y = ry; H.scale.setScalar(s); G.add(H);
   const TI = SN ? 1 : TD ? 2 : 0, WALL = WALLS[TI], ROOF = ROOFS[TI], wood = C(0x8a4a30), gold = C(0xf0b848), rc = new T.Color(ROOF[i]), roof = C(rc);
@@ -34,6 +96,28 @@ const house = (G, x, z, ry, s, i, lit) => {
   if (near) { // 瓦片、木柱、窗框、翹起的屋角
     const tile = C(rc.clone().lerp(new T.Color(0xffffff), .16)); for (const q of [-1, 1]) { for (let k = 0; k < 8; k++) { const w = -1.14 + k * .326; tap(H, [[q * .03, 2.68, w], [q * .33, 2.34, w], [q * .72, 2.02, w], [q * 1.16, 1.765, w], [q * 1.67, 1.55, w]], () => .068, tile, 1, null, 4, 5); } box(H, .13, 1.6, .13, wood, q * 1.08, .8, .95); box(H, .13, 1.6, .13, wood, q * 1.08, .8, -.95); for (const w of [-1.26, 1.26]) tap(H, [[q * .05, 2.72, w], [q * .8, 1.98, w], [q * 1.5, 1.6, w], [q * 1.92, 1.84, w]], u => .085 * (1 - u * .45), gold, 1, null, 5, 5); }
     box(H, 2.3, .13, .13, wood, 0, 1.5, .97); for (const q of [-.62, .62]) { box(H, .6, .64, .05, wood, q, .95, .95); } box(H, .66, 1.06, .05, wood, 0, .53, .95);
+  }
+  if (near && !SN && !TD) {
+    // 山牆花窗、門楣、台階與一對垂布
+    const paper = lit ? FLAT(0xffde83) : mat(0xbf603c);
+    const frame = mat(lit ? 0x872c27 : 0x52254b);
+    const pane = box(H,.46,.46,.05,gold,0,1.91,1.28);
+    pane.rotation.z = Math.PI/4;
+    box(H,.34,.34,.065,paper,0,1.91,1.28).rotation.z = Math.PI/4;
+    box(H,.46,.045,.08,frame,0,1.91,1.28);
+    box(H,.045,.46,.08,frame,0,1.91,1.28);
+    if (Math.hypot(x,z) < RAD) {
+      box(H,1.06,.13,.48,wood,0,.08,1.19);
+      box(H,.87,.23,.11,frame,0,1.28,1.01);
+      box(H,.7,.04,.13,gold,0,1.28,1.03);
+      for (const side of [-1,1]) {
+        box(H,.075,1.1,.06,frame,.31*side,.58,1.02);
+        box(H,.21,.6,.036,mat(i%2?0x386395:0xc73c45),.94*side,1.18,1.06);
+        box(H,.21,.052,.04,gold,.94*side,.95,1.06);
+        box(H,.07,.16,.08,gold,.08*side,.55,1.04);
+        box(H,.08,.64,.055,wood,1.14*side,.94,0);
+      }
+    }
   }
   if (SN) { // 屋頂積雪、冰柱
     const p = new T.Shape; p.moveTo(-1.42, .1); p.quadraticCurveTo(-.55, .5, 0, 1.3); p.quadraticCurveTo(.55, .5, 1.42, .1); p.quadraticCurveTo(1.5, .28, 1.3, .36); p.quadraticCurveTo(.5, .8, 0, 1.5); p.quadraticCurveTo(-.5, .8, -1.3, .36); p.quadraticCurveTo(-1.5, .28, -1.42, .1); const w = new T.ExtrudeGeometry(p, { depth: 2.6, bevelEnabled: false, curveSegments: 5 }); w.translate(0, 1.5, -1.3); add(w, snowC(lit), H);
@@ -51,9 +135,11 @@ const tower = (G, x, z, lit) => { // 燈塔：石座、紅柱、大燈籠
   const H = new T.Group; H.position.set(x, 0, z); G.add(H); const C = c => mat(lit ? c : dim(c, .6)), g = lit ? mat(0xf2ab2c, { metalness: .8 }) : C(0xc09a50);
   add(new T.CylinderGeometry(1.35, 1.55, .5, 8), C(0xc8b8b0), H, 0, .25, 0); add(new T.CylinderGeometry(1.0, 1.15, .4, 8), C(0xe0d0c4), H, 0, .7, 0);
   for (const [a, b] of [[-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) add(new T.CylinderGeometry(.1, .12, 2.7, 8), C(0xd23a30), H, a, 2.2, b);
-  const roof = add(new T.ConeGeometry(1.75, 1.0, 4, 1), C(0xe2583a), H, 0, 4.0, 0); roof.rotation.y = Math.PI / 4; ball(H, g, 0, 4.6, 0, .22, .22, .22, 10); for (const [a, b] of [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]]) tap(H, [[a * .75, 3.68, b * .75], [a, 3.55, b], [a * 1.25, 3.85, b * 1.25]], u => .1 * (1 - u * .5), g, 1, null, 6, 5);
+  if (!SN && !TD) pavilion(H,lit,g);
+  else { const roof = add(new T.ConeGeometry(1.75, 1.0, 4, 1), C(0xe2583a), H, 0, 4.0, 0); roof.rotation.y = Math.PI / 4; ball(H, g, 0, 4.6, 0, .22, .22, .22, 10); for (const [a, b] of [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]]) tap(H, [[a * .75, 3.68, b * .75], [a, 3.55, b], [a * 1.25, 3.85, b * 1.25]], u => .1 * (1 - u * .5), g, 1, null, 6, 5);
+  }
   if (SN) { const c = add(new T.ConeGeometry(1.5, .85, 4, 1), snowC(lit), H, 0, 4.16, 0); c.rotation.y = Math.PI / 4; ball(H, snowC(lit), 0, .92, .9, .8, .1, .3, 10); }
-  ball(H, lit ? FLAT(0xffb838) : mat(0x57457a), 0, 2.15, 0, .82, .74, .82, 20); for (const y of [1.42, 2.88]) add(new T.CylinderGeometry(.36, .36, .14, 14), g, H, 0, y, 0);
+  ball(H, lit ? FLAT(SN || TD ? 0xffb838 : 0xff9024) : mat(SN || TD ? 0x57457a : 0xa03245), 0, 2.15, 0, .82, .74, .82, 20); for (const y of [1.42, 2.88]) add(new T.CylinderGeometry(.36, .36, .14, 14), g, H, 0, y, 0);
 };
 const pine = (G, x, z, s, i, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .5)), n = Math.hypot(x, z) < RAD + 5 ? 10 : 7; H.position.set(x, 0, z); H.rotation.y = x; H.scale.setScalar(s * 1.15); G.add(H); add(new T.CylinderGeometry(.13, .19, .6, 6), C(0x7a5040), H, 0, .3, 0); const g = C([0x2f7a78, 0x3a8a70, 0x2a6a88][i]); for (const [y, r, h] of [[.95, .95, 1.0], [1.55, .74, .9], [2.1, .52, .8], [2.55, .3, .6]]) { add(new T.ConeGeometry(r, h, n), g, H, 0, y, 0); add(new T.ConeGeometry(r * .8, h * .62, n), snowC(lit), H, 0, y + h * .24, 0); } };
 const snowman = (G, x, z, s, k, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .4)), w = snowC(lit); H.position.set(x, 0, z); H.rotation.y = -x * .06 + .1; H.scale.setScalar(s); G.add(H); ball(H, w, 0, .42, 0, .55, .48, .55, 14); ball(H, w, 0, 1.08, 0, .4, .38, .4, 14); for (const q of [-1, 1]) { ball(H, mat(0x20203a), q * .14, 1.16, .35, .045, .055, .04, 7); tap(H, [[q * .42, .6, 0], [q * .72, .82, .05], [q * .86, 1.05, .05]], () => .03, C(0x7a4a34), 1, null, 4, 4); } const n = add(new T.ConeGeometry(.06, .3, 6), C(0xff8a2a), H, 0, 1.06, .5); n.rotation.x = Math.PI / 2; const t = add(new T.TorusGeometry(.33, .085, 6, 14), C(k ? 0x3a78e8 : 0xe03a40), H, 0, .84, 0); t.rotation.x = Math.PI / 2; box(H, .16, .4, .07, C(k ? 0x3a78e8 : 0xe03a40), .16, .62, .4); add(new T.CylinderGeometry(.24, .27, .3, 9), C(0x3a3a6a), H, 0, 1.52, 0); add(new T.CylinderGeometry(.42, .42, .05, 9), C(0x3a3a6a), H, 0, 1.38, 0); };
@@ -64,8 +150,40 @@ const tree = (G, x, z, s, i, lit) => { if (SN) return pine(G, x, z, s, i, lit); 
   crown.push([-.21,.57,.06,.66],[.58,.10,.35,.60],[-.63,-.04,.24,.56]);
   const canopy = fluff(G, crown, x, top * s, z, .88 * s, 21, C(hi), C(lo), q);
   canopy.rotation.y = x * .71 + z;
+  if (Math.hypot(x,z) < RAD) {
+    // 冠層與花簇的方位只取決於樹的位置，點燈不會換造型。
+    const wood = mat(C(0x804037)), gold = mat(C(0xffc348));
+    const leaves = mat(C([0x62cb99,0xb9c65c,0xee84aa][i]));
+    const petals = mat(C([0xcaf3ae,0xffda70,0xffd5df][i]));
+    const lobes = [[-.62,-.05,.12,.58],[.59,.02,.02,.57],[.1,.33,-.52,.57],[-.18,.61,.09,.6]];
+    // 花朵貼在樹冠的橢球面，每朵用一個五瓣扇形網格。
+    for (const [idx,[a,b,c,r]] of lobes.entries()) {
+      const center = new T.Vector3(x+a*s,(top+b)*s,z+c*s);
+      const shade = idx===3 ? mat(C(hi)) : leaves;
+      ball(G,shade,center.x,center.y,center.z,r*s,r*.88*s,r*s,10);
+      for (let k=0;k<3;k++) {
+        const angle = k*2.4 + x*.83 + idx, height = .55+.17*k;
+        const dx = Math.cos(angle)*Math.sqrt(1-height*height), dz = Math.sin(angle)*Math.sqrt(1-height*height);
+        const pt = center.clone().addScaledVector(new T.Vector3(dx,height*.88,dz),r*s);
+        const flower = new T.CircleGeometry((.11+k*.012)*s,10);
+        const pos = flower.attributes.position;
+        for(let n=2;n<=10;n+=2) pos.setXYZ(n,pos.getX(n)*.54,pos.getY(n)*.54,0);
+        const petal = add(flower,petals,G,pt.x,pt.y,pt.z);
+        petal.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(dx,height/.88,dz).normalize());
+      }
+    }
+    tap(G,[[x,.48*s,z],[x+.32*s,.98*s,z+.24*s],[x+.78*s,1.3*s,z+.48*s]],u=>(.095-.05*u)*s,wood,1,null,4,5);
+    const lx=x+.68*s,lz=z+.48*s;
+    box(G,.04*s,.39*s,.04*s,gold,lx,1.14*s,lz);
+    ball(G,lit?FLAT(0xff8a27):mat(0xe83337),lx,.92*s,lz,.19*s,.21*s,.19*s,9);
+    box(G,.055*s,.29*s,.055*s,gold,lx,.61*s,lz);
+  }
 };
-const lampPost = (G, x, z, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .55)); H.position.set(x, 0, z); G.add(H); add(new T.CylinderGeometry(.3, .38, .22, 6), C(0xb8aeb4), H, 0, .11, 0); add(new T.CylinderGeometry(.11, .15, .75, 6), C(0xc8bec0), H, 0, .55, 0); add(new T.CylinderGeometry(.34, .24, .14, 6), C(0xb8aeb4), H, 0, .98, 0); add(new T.CylinderGeometry(.2, .2, .34, 6), lit ? FLAT(0xffb040) : mat(0x4a3c78), H, 0, 1.2, 0); add(new T.ConeGeometry(.46, .3, 6), C(0xa89ea8), H, 0, 1.52, 0); ball(H, C(0xc8bec0), 0, 1.72, 0, .09, .11, .09, 7); if (SN) add(new T.ConeGeometry(.42, .2, 6), snowC(lit), H, 0, 1.63, 0); };
+const lampPost = (G, x, z, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .55)); H.position.set(x, 0, z); G.add(H); add(new T.CylinderGeometry(.3, .38, .22, 6), C(0xb8aeb4), H, 0, .11, 0); add(new T.CylinderGeometry(.11, .15, .75, 6), C(0xc8bec0), H, 0, .55, 0); add(new T.CylinderGeometry(.34, .24, .14, 6), C(0xb8aeb4), H, 0, .98, 0); add(new T.CylinderGeometry(.2, .2, .34, 6), lit ? FLAT(0xffb040) : SN || TD ? mat(0x4a3c78) : FLAT(0xce6533), H, 0, 1.2, 0); add(new T.ConeGeometry(.46, .3, 6), C(0xa89ea8), H, 0, 1.52, 0); ball(H, C(0xc8bec0), 0, 1.72, 0, .09, .11, .09, 7); if (!SN && !TD) {
+    const edge=lit ? FLAT(0xffc765) : mat(0xc8874e);
+    add(new T.CylinderGeometry(.44,.44,.065,6),edge,H,0,1.39,0);
+    for (const a of [-.16,.16]) for(const b of [-.12,.12]) box(H,.035,.37,.035,C(0x603552),a,1.2,b);
+  } if (SN) add(new T.ConeGeometry(.42, .2, 6), snowC(lit), H, 0, 1.63, 0); };
 const string = (G, x, z, ax, az, bx, bz, lit) => { const p = []; for (let i = 0; i <= 8; i++) { const u = i / 8; p.push([ax + (bx - ax) * u, 3.1 - Math.sin(u * Math.PI) * .75, az + (bz - az) * u]); } const H = new T.Group; G.add(H); tap(H, p, () => .025, mat(0x4a2a30), 1, null, 8, 3); for (const i of [2, 4, 6]) { ball(H, lit ? FLAT([0xff4a28, 0xffb030, 0xff7a30][i / 2 - 1]) : mat(0x5a3a70), p[i][0], p[i][1] - .24, p[i][2], .2, .19, .2, 9); add(new T.CylinderGeometry(.09, .09, .44, 6), mat(lit ? 0xe8a830 : 0x6a5a70), H, p[i][0], p[i][1] - .24, p[i][2]); } };
 const crates = (G, x, z, r, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .6)); H.position.set(x, 0, z); G.add(H); const b = (s, X, Y, Z, a) => { const o = box(H, s, s, s, C(0xb87a48), X, Y + s / 2, Z), q = box(H, s * 1.06, s * .16, s * 1.06, C(0x8a5230), X, Y + s / 2, Z); o.rotation.y = q.rotation.y = a; }; b(.7, 0, 0, 0, .2); b(.55, .1, .7, 0, .7); const jar = (X, Z, s) => { add(new T.LatheGeometry([[0, 0], [.2, 0], [.34, .25], [.3, .5], [.16, .62], [.2, .7]].map(a => new T.Vector2(...a)), 10), C(0x7a4a3c), H, X, 0, Z).scale.setScalar(s); ball(H, C(0xe03a30), X, .7 * s, Z, .23 * s, .13 * s, .23 * s, 9); }; jar(.7, .15, 1); if (r) jar(.45, .65, .8); };
 // 草地和石板的花紋：當場畫一小塊，重複鋪滿
@@ -107,7 +225,11 @@ export function buildWorld(S0, id = 0) {
     // 遠的房子和樹不投影子，省一半工
     const both = lit => { const m = new T.Group, G = mk(lit), by = {}; G.updateMatrixWorld(true); for (const c of [...G.children]) { const b = new T.Box3().setFromObject(c), q = b.getCenter(new T.Vector3); const far = Math.hypot(q.x, q.z) > RAD + 5, k = far + '|' + Math.floor(q.x / 12 + .5) + '|' + Math.floor(q.z / 12 + .5); (by[k] ||= { g: new T.Group, near: !far }).g.add(c); } for (const { g, near } of Object.values(by)) { const k = bake(g, { rough: .8, env: .32, ao: 1 })(); k.children.forEach(c => { c.receiveShadow = !!near; c.castShadow = c.castShadow && !!near; }); m.add(k); } S.add(m); return m; };
     const dark = both(false), lit = both(true), fx = new T.Group; S.add(fx); decal(fx, l[0], l[1], 19, 0xff8a30, .42); glow(fx, l[0], 2.2, l[1] + .6, 7, 0xffa840, .8);
-    for (const p of plan) if (p[0] === 'h' && zone(p[1], p[2]) === zi) decal(fx, p[1] * .93, p[2] * .93, 7, 0xff8a30, .34);
+    if (id === 0) {
+      const local = plan.filter(p => zone(p[1],p[2])===zi);
+      villageLights(dark,local,false);
+      villageLights(lit,local,true);
+    } else for (const p of plan) if (p[0] === 'h' && zone(p[1], p[2]) === zi) decal(fx, p[1] * .93, p[2] * .93, 7, 0xff8a30, .34);
     lit.visible = fx.visible = false; return { x: l[0], z: l[1], dark, lit, fx, set(v) { dark.visible = !v; lit.visible = fx.visible = v; } };
   });
   // 地面：一張低解析的「地圖」記錄離路多遠、哪裡該暗，花紋在畫的時候才鋪上去，近看也清楚
@@ -115,13 +237,13 @@ export function buildWorld(S0, id = 0) {
     const segs = LAMPS.map(l => [0, 0, l[0], l[1]]).concat([[0, 0, START[0], START[1] + 3]]), dist = (x, z) => { let m = Math.hypot(x, z) - map.plaza; x += Math.sin(z * .55) * .6; z += Math.sin(x * .5) * .6; for (const [a, b, c, d] of segs) { const X = c - a, Z = d - b, t = Math.max(0, Math.min(1, ((x - a) * X + (z - b) * Z) / (X * X + Z * Z))); m = Math.min(m, Math.hypot(x - a - X * t, z - b - Z * t)); } for (const l of LAMPS) m = Math.min(m, Math.hypot(x - l[0], z - l[1]) - 1.9); return m; };
     for (let i = 0; i < N * N; i++) { const x = ((i % N + .5) / N - .5) * W, z = (((i / N | 0) + .5) / N - .5) * W, n = .5 + .5 * Math.sin(x * .7 + Math.sin(z * .5) * 2) * Math.cos(z * .6); let ao = 1; for (const q of hs) { const dx = x - q[0], dz = z - q[1], d2 = dx * dx + dz * dz; if (d2 < 16) ao = Math.min(ao, Math.max(0, Math.min(1, (Math.sqrt(d2) - q[2]) / 1.7)) * .55 + .45); } D[i * 4] = Math.max(0, Math.min(255, (dist(x, z) + 1) / 6 * 255)); D[i * 4 + 1] = ao * 255; D[i * 4 + 2] = n * 255; D[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0); const tm = new T.CanvasTexture(cv); tm.flipY = false; tm.generateMipmaps = false; tm.minFilter = T.LinearFilter; const gt = { value: SN ? snowT() : TD ? cloudT() : grassT() }, st = { value: stoneT() }, ic = { value: [0, 1, 2].map(i => new T.Vector3(...(ICE[i] || [0, 0, -9]))) }; tex.push(tm, gt.value, st.value);
-    const M = new T.MeshStandardMaterial({ roughness: .95, envMapIntensity: .22 }); M.onBeforeCompile = s => { Object.assign(s.uniforms, { tM: { value: tm }, tG: gt, tS: st, ice: ic, uFz, uT }); s.vertexShader = 'varying vec2 gp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngp=position.xz;'); s.fragmentShader = 'varying vec2 gp;uniform sampler2D tM,tG,tS;uniform vec3 ice[3],uFz;uniform float uT;float icK=0.;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 mk=texture2D(tM,gp/${W}.+.5);float dd=mk.r*6.-1.;vec3 g1=texture2D(tG,gp/4.6).rgb,g2=texture2D(tG,vec2(gp.y,-gp.x)/13.).rgb;float gl=dot(g1,vec3(.33));vec3 gr=g1*(.62+g2.g*1.35);gr*=mix(vec3(.72,.94,1.12),vec3(1.22,1.1,.72),mk.b);vec3 so=texture2D(tS,gp/3.9).rgb*(.8+g2.g*.6);float ed=dd-1.42+(gl-.2)*.9;float pt=1.-smoothstep(-.06,.07,ed);gr*=1.-.42*(1.-smoothstep(0.,.5,ed));so*=1.-.4*smoothstep(-.45,.02,ed);${SN ? 'gr=g1*(.62+.34*g2.g)*mix(vec3(.74,.84,1.04),vec3(.98,.96,.98),mk.b);gr*=1.-.2*(1.-smoothstep(0.,.45,ed));so=mix(so*vec3(.62,.72,.98),g1*.86,smoothstep(.46,.62,g2.g)*.55);' : TD ? 'gr=g1*(.5+.55*g2.g)*mix(vec3(.78,.76,1.),vec3(1.02,.88,1.),mk.b);gr*=1.-.25*(1.-smoothstep(0.,.5,ed));so*=vec3(.62,.62,.86);' : 'gr*=vec3(.8,.84,.9);'}vec3 cc=mix(gr,so*.9,pt)*mk.g;
+    const M = new T.MeshStandardMaterial({ roughness: .95, envMapIntensity: .22 }); M.onBeforeCompile = s => { Object.assign(s.uniforms, { tM: { value: tm }, tG: gt, tS: st, ice: ic, uFz, uT }); s.vertexShader = 'varying vec2 gp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngp=position.xz;'); s.fragmentShader = 'varying vec2 gp;uniform sampler2D tM,tG,tS;uniform vec3 ice[3],uFz;uniform float uT;float icK=0.;\n' + s.fragmentShader.replace('#include <map_fragment>', `vec4 mk=texture2D(tM,gp/${W}.+.5);float dd=mk.r*6.-1.;vec3 g1=texture2D(tG,gp/4.6).rgb,g2=texture2D(tG,vec2(gp.y,-gp.x)/13.).rgb;float gl=dot(g1,vec3(.33));vec3 gr=g1*(.62+g2.g*1.35);gr*=mix(vec3(.72,.94,1.12),vec3(1.22,1.1,.72),mk.b);vec3 so=texture2D(tS,gp/3.9).rgb*(.8+g2.g*.6);float ed=dd-1.42+(gl-.2)*.9;float pt=1.-smoothstep(-.06,.07,ed);gr*=1.-.42*(1.-smoothstep(0.,.5,ed));so*=1.-.4*smoothstep(-.45,.02,ed);${SN ? 'gr=g1*(.62+.34*g2.g)*mix(vec3(.74,.84,1.04),vec3(.98,.96,.98),mk.b);gr*=1.-.2*(1.-smoothstep(0.,.45,ed));so=mix(so*vec3(.62,.72,.98),g1*.86,smoothstep(.46,.62,g2.g)*.55);' : TD ? 'gr=g1*(.5+.55*g2.g)*mix(vec3(.78,.76,1.),vec3(1.02,.88,1.),mk.b);gr*=1.-.25*(1.-smoothstep(0.,.5,ed));so*=vec3(.62,.62,.86);' : 'gr*=vec3(.65,.77,.95);so=mix(so,vec3(.52,.37,.34),.16);'}vec3 cc=mix(gr,so*.9,pt)*mk.g;
 {float wb=(g2.g-.45)*1.1;for(int i=0;i<3;i++){float q=length(gp-ice[i].xy)+wb;icK=max(icK,1.-smoothstep(ice[i].z-.1,ice[i].z+.05,q));if(ice[i].z>0.)cc=mix(cc,vec3(.86,.93,1.),.6*smoothstep(.55,.1,abs(q-ice[i].z-.2)));}float fr=length(gp-uFz.xy)+wb*2.;icK=max(icK,.82*(1.-smoothstep(uFz.z-.8,uFz.z,fr)));
 vec3 cs=texture2D(tS,gp/8.5).rgb,cs2=texture2D(tS,gp.yx/3.3+.3).rgb;float ck=smoothstep(.34,.2,cs.g)+.45*smoothstep(.3,.18,cs2.g);vec3 dp=mix(vec3(.05,.2,.42),vec3(.16,.46,.7),smoothstep(.2,.7,texture2D(tS,gp/21.).g+mk.b*.25));${TD ? 'dp=vec3(.05,.06,.2)+.16*pow(.5+.5*sin(gp.x*.7-gp.y*.9+uT*.7),3.)*vec3(.5,.5,1.);ck=0.;{vec2 rc=gp*1.15,ri=floor(rc),rf=fract(rc)-.5;float rh=fract(sin(dot(ri,vec2(127.1,311.7)))*43758.5),rt=fract(uT*1.3+rh);ck=.85*smoothstep(.05,0.,abs(length(rf)-rt*.45))*(1.-rt);}' : ''}float gl2=pow(.5+.5*sin(gp.x*.55+gp.y*.9+sin(gp.y*.4)*2.),14.);cc=mix(cc,dp+ck*vec3(.42,.6,.72)+gl2*vec3(.16,.24,.3),icK);}cc*=1.-.3*smoothstep(${RAD}.3,${RAD}.9,length(gp));diffuseColor.rgb*=cc;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.16,icK);'); };
     const m = add(new T.PlaneGeometry(220, 220).rotateX(-Math.PI / 2), M, S); m.receiveShadow = true;
     // 會隨風擺的草和花
     const put = (geo, n, cols, rmin, sc) => { const M = windy(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .9, envMapIntensity: .25 })), cell = {}, o = new T.Object3D; let k = 0, gd = 0; while (k < n && gd++ < n * 9) { const a = R() * 6.283, r = 3 + Math.sqrt(R()) * (RAD + 1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (dist(x, z) < rmin || ICE.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + .7) || solids.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + .15)) continue; o.position.set(x, 0, z); o.rotation.y = R() * 6.283; o.scale.setScalar(sc * (.7 + R() * .6)); o.updateMatrix(); (cell[Math.floor(x / 11 + .5) + '|' + Math.floor(z / 11 + .5)] ||= []).push([o.matrix.clone(), new T.Color(cols[R() * cols.length | 0])]); k++; } for (const L of Object.values(cell)) { const im = new T.InstancedMesh(geo, M, L.length); L.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); }); im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += .6; S.add(im); } };
-    { const p = [], c = [], nn = [], ix = []; for (let b = 0; b < 5; b++) { const a = b * 1.2566 + .3, r = .1 + (b % 3) * .05, h = .34 + (b * 7 % 5) * .06, X = Math.cos(a), Z = Math.sin(a), o = p.length / 3; for (const [y, w, l] of [[0, .042, 0], [.55, .036, .05], [1, 0, .17]]) for (const q of w ? [-1, 1] : [0]) { p.push(X * (r + l) - Z * q * w, y * h, Z * (r + l) + X * q * w); nn.push(X * .3, 1, Z * .3); const k = .3 + y * .95; c.push(k * .5 + y * .18, k * .9, k * .42); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); TD ? 0 : SN ? put(g, 380, [0xb8dcff, 0xe8f4ff, 0x90c0e8], 1.9, .85) : put(g, 1300, [0x8fd070, 0x6abf78, 0xb4d868, 0x5aae7c], 1.75, 1.1); }
+    { const p = [], c = [], nn = [], ix = []; for (let b = 0; b < 5; b++) { const a = b * 1.2566 + .3, r = .1 + (b % 3) * .05, h = .34 + (b * 7 % 5) * .06, X = Math.cos(a), Z = Math.sin(a), o = p.length / 3; for (const [y, w, l] of [[0, .042, 0], [.55, .036, .05], [1, 0, .17]]) for (const q of w ? [-1, 1] : [0]) { p.push(X * (r + l) - Z * q * w, y * h, Z * (r + l) + X * q * w); nn.push(X * .3, 1, Z * .3); const k = .3 + y * .95; c.push(k * .5 + y * .18, k * .9, k * .42); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); TD ? 0 : SN ? put(g, 380, [0xb8dcff, 0xe8f4ff, 0x90c0e8], 1.9, .85) : put(g, 1300, [0x77b78c, 0x62a68b, 0x97c87a, 0x55a186], 1.75, .88); }
     // 會發光的小菇
     { const G = new T.Group; for (let i = 0, t = 0; i < 26 && t < 300; t++) { const a = R() * 6.283, r = 6 + R() * 14.5, x = Math.cos(a) * r, z = Math.sin(a) * r; if (dist(x, z) < 2.4 || ICE.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + .5) || solids.some(s => Math.hypot(s[0] - x, s[1] - z) < s[2] + .4)) continue; i++; const c = [0x38c8ff, SN ? 0x70a0ff : 0xb070ff, SN ? 0x90f0ff : 0x50ffc0][i % 3]; if (SN || TD) for (let k = 0; k < 4; k++) { const h = .3 + R() * .5, o = add(new T.OctahedronGeometry(1), k % 2 ? FLAT(c) : mat(0xa8e0ff), G, x + (R() - .5) * .6, h * .55, z + (R() - .5) * .6); o.scale.set(.1 + h * .1, h, .1 + h * .1); o.rotation.set((R() - .5) * .7, R() * 3, (R() - .5) * .7); } else for (let k = 0; k < 3; k++) { const X = x + (R() - .5) * .55, Z = z + (R() - .5) * .55, s = .7 + R() * .6; add(new T.CylinderGeometry(.03 * s, .045 * s, .24 * s, 5), mat(0xe8e0ff), G, X, .12 * s, Z); add(new T.SphereGeometry(.13 * s, 9, 4, 0, 6.2832, 0, 1.57), FLAT(c), G, X, .2 * s, Z); } decal(S, x, z, 2, c, .2); } const m = bake(G)(); m.children.forEach(c => c.castShadow = false); S.add(m); }
     { const p = [], c = [], nn = [], ix = []; for (const [ox, oz, h, s] of [[0, 0, .36, 1], [.34, .2, .28, .8], [-.18, .36, .31, .9]]) { for (let b = 0; b < 5; b++) { const o = p.length / 3, a = b * 1.2566 + ox; for (const [r, w, y] of [[.015, 0, 0], [.09, -.42, .03], [.09, .42, .03], [.15, 0, .035]]) { p.push(ox + Math.cos(a + w) * r * s, h + y, oz + Math.sin(a + w) * r * s); nn.push(0, 1, 0); const k = r < .05 ? .62 : 1; c.push(1, k, k); } ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } const o = p.length / 3; for (let b = 0; b < 5; b++) { p.push(ox + Math.cos(b * 1.2566) * .042 * s, h + .03, oz + Math.sin(b * 1.2566) * .042 * s); nn.push(0, 1, 0); c.push(1.2, .8, .2); } ix.push(o, o + 2, o + 1, o, o + 3, o + 2, o, o + 4, o + 3); } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); if (!SN && !TD) put(g, 130, [0xffa8cc, 0xffffff, 0xffe28a, 0xc8b0ff], 1.95, 1.25); }
@@ -129,13 +251,59 @@ vec3 cs=texture2D(tS,gp/8.5).rgb,cs2=texture2D(tS,gp.yx/3.3+.3).rgb;float ck=smo
   // 廣場石板圈和邊界的小石頭
   { const G = new T.Group; if (!SN && !TD) for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, o = box(G, .75, .1, .42, mat(i % 2 ? 0xe4b89c : 0xb98a90), Math.cos(a) * 3.7, .03, Math.sin(a) * 3.7); o.rotation.y = -a + Math.PI / 2; } for (let i = 0; i < 80; i++) { const a = i / 80 * 6.283, q = .28 + R() * .3, o = ball(G, mat((TD ? [0xb8a4f0, 0xd0c0fc, 0x9a84dc] : SN ? [0xd8e6fc, 0xc4d6f4, 0xe6f0ff] : [0x9a90a8, 0xa8a0b0, 0x857e9c])[i % 3]), Math.cos(a) * (RAD + .9), .12, Math.sin(a) * (RAD + .9), q * (TD ? 2.1 : 1.15), q * (TD ? 1.3 : .75), q * (TD ? 1.7 : 1), 9); o.rotation.y = R() * 6; } const m = bake(G, { env: .25, rough: .9 })(); m.children.forEach(c => c.receiveShadow = true); S.add(m); }
   // 夜空：漸層、星星、月亮；空中飄著的光點
-  const dome = new T.Mesh(new T.SphereGeometry(105, 24, 14), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new T.Color(0x4a3384) }, u: { value: new T.Color(0x141038) }, t: uT, au: { value: TD ? 2 : +SN }, bo: uBolt }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 h,u;uniform float t,au,bo;float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+1.),f.x),f.y);}void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(h,u,smoothstep(.02,.5,y));vec2 q=vec2(atan(n.x,-n.z),n.y)*38.,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);vec2 o=vec2(fract(r*17.3),fract(r*91.7))*.6-.3;c+=step(.78,r)*smoothstep(.09,.0,length(f-o))*(.6+.4*sin(t*2.+r*40.))*smoothstep(.06,.2,y)*vec3(1.4,1.35,1.6);float m=dot(n,normalize(vec3(.15,.165,-1.)));c+=smoothstep(.9991,.9993,m)*vec3(2.2,1.95,1.4)+pow(max(m,0.),180.)*vec3(.3,.24,.3);if(au>1.5){float a=atan(n.x,-n.z);vec2 p=vec2(a*3.2+t*.03,n.y*9.);float k=vn(p)*.55+vn(p*2.3+t*.05)*.3+vn(p*5.)*.15;float w=smoothstep(.38,.72,k)*smoothstep(.0,.14,y);c=mix(c,mix(vec3(.05,.03,.16),vec3(.26,.16,.5),k),w);float g=pow(max(0.,sin(t*.7+a*2.)),40.)*.7+bo;c+=w*g*vec3(.55,.4,1.)*(.4+k);}else if(au>0.){float a=atan(n.x,-n.z);for(int i=0;i<3;i++){float k=float(i),yy=.13+.075*k+.045*sin(a*(2.6+k)+t*.16+k*2.)+.02*sin(a*9.-t*.3+k);float q=n.y-yy;float b=exp(-max(q,0.)*13.)*smoothstep(-.014,.012,q);b*=.55+.45*sin(a*42.+t*.7+sin(a*13.)*3.);c+=b*mix(vec3(.08,.85,.55),vec3(.35,.3,1.),clamp(q*9.+k*.25,0.,1.))*(1.15-.2*k);}}gl_FragColor=vec4(c,1.);
+  const dome = new T.Mesh(new T.SphereGeometry(105, 24, 14), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { h: { value: new T.Color(0x4a3384) }, u: { value: new T.Color(0x141038) }, t: uT, au: { value: TD ? 2 : +SN }, bo: uBolt }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 h,u;uniform float t,au,bo;float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+1.),f.x),f.y);}void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(h,u,smoothstep(.02,.5,y));vec2 q=vec2(atan(n.x,-n.z),n.y)*38.,i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);vec2 o=vec2(fract(r*17.3),fract(r*91.7))*.6-.3;c+=step(.78,r)*smoothstep(.09,.0,length(f-o))*(.6+.4*sin(t*2.+r*40.))*smoothstep(.06,.2,y)*vec3(1.4,1.35,1.6);if(au<.5){
+      float a=atan(n.x,-n.z);
+      vec2 uv=vec2(a*5.+t*.018,y*24.);
+      float cloud=vn(uv)*.74+vn(uv*2.1+.8)*.26;
+      c+=vec3(.098,.048,.12)*smoothstep(.51,.79,cloud)*(1.-smoothstep(.02,.38,y));
+    }
+    float m=dot(n,normalize(au<.5?vec3(.145,.185,-1.):vec3(.15,.165,-1.)));c+=smoothstep(.9991,.9993,m)*vec3(2.2,1.95,1.4)+pow(max(m,0.),180.)*vec3(.3,.24,.3);if(au<.5){
+      c+=smoothstep(.99835,.99855,m)*vec3(1.6,1.16,.58)+pow(max(m,0.),64.)*vec3(.18,.072,.054);
+    }
+    if(au>1.5){float a=atan(n.x,-n.z);vec2 p=vec2(a*3.2+t*.03,n.y*9.);float k=vn(p)*.55+vn(p*2.3+t*.05)*.3+vn(p*5.)*.15;float w=smoothstep(.38,.72,k)*smoothstep(.0,.14,y);c=mix(c,mix(vec3(.05,.03,.16),vec3(.26,.16,.5),k),w);float g=pow(max(0.,sin(t*.7+a*2.)),40.)*.7+bo;c+=w*g*vec3(.55,.4,1.)*(.4+k);}else if(au>0.){float a=atan(n.x,-n.z);for(int i=0;i<3;i++){float k=float(i),yy=.13+.075*k+.045*sin(a*(2.6+k)+t*.16+k*2.)+.02*sin(a*9.-t*.3+k);float q=n.y-yy;float b=exp(-max(q,0.)*13.)*smoothstep(-.014,.012,q);b*=.55+.45*sin(a*42.+t*.7+sin(a*13.)*3.);c+=b*mix(vec3(.08,.85,.55),vec3(.35,.3,1.),clamp(q*9.+k*.25,0.,1.))*(1.15-.2*k);}}gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` })); dome.renderOrder = -9; dome.frustumCulled = false; S.add(dome);
   // 遠山，三層，越遠越淡
   for (let l = 0; l < 3; l++) { const n = 120, r = 88 - l * 12, p = [], ix = [], hh = []; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, h = (17 - l * 4.5) * (.42 + .3 * Math.sin(a * 3 + l * 2) + .2 * Math.sin(a * 7 + l) + .12 * Math.sin(a * 17 + l * 5) + .04 * Math.sin(a * 41)); for (const y of [-3, Math.max(1, h)]) { p.push(Math.cos(a) * r, y, Math.sin(a) * r); hh.push(y < 0 ? 0 : 1); } if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('k', new T.Float32BufferAttribute(hh, 1)); g.setIndex(ix); const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, depthWrite: false, uniforms: { h: dome.material.uniforms.h, u: dome.material.uniforms.u, d: { value: .28 + l * .2 } }, vertexShader: 'attribute float k;varying float v;void main(){v=k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float v;uniform vec3 h,u;uniform float d;void main(){gl_FragColor=vec4(mix(h,mix(h,u*1.4,.75),d*smoothstep(.2,1.,v)+d*.3),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); m.renderOrder = -8 + l; m.frustumCulled = false; dome.add(m); }
   { const n = TD ? 420 : SN ? 340 : 110, p = [], k = []; for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * (RAD + 4); p.push(Math.cos(a) * r, .5 + R() * 3.4, Math.sin(a) * r); k.push(R()); } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('k', new T.Float32BufferAttribute(k, 1)); const o = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: uT, map: { value: glowT }, z: uZ, sn: { value: TD ? 2 : +SN }, w: uStorm, uP }, vertexShader: 'uniform float sn,w;uniform vec3 uP;attribute float k;uniform float t,z;varying float a;void main(){vec3 q=position;q.x+=sin(t*.5+k*40.)*1.1;q.y+=sin(t*.8+k*70.)*.45;q.z+=cos(t*.4+k*30.)*1.1;if(sn>1.5){q.y=mod(position.y*4.-t*(17.+k*6.),13.);q.x=mod(position.x-q.y*.12-uP.x,26.)-13.+uP.x;q.z=mod(position.z-uP.z,30.)-17.+uP.z;}else if(sn>0.){float v=1.1+k*.9;q.y=mod(position.y*3.-t*v*(1.+w*1.6),11.);q.x=mod(q.x-t*(.6+w*9.)*(.6+k*.6)-uP.x,26.)-13.+uP.x;q.z=mod(q.z-uP.z,30.)-17.+uP.z;}a=.35+.65*pow(.5+.5*sin(t*1.7+k*90.),2.);vec4 m=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(z*(.2+k*.16)/-m.z,z*.017)*(1.-sn*(.42-w*.25));if(sn>1.5){a=.35+.3*k;gl_PointSize=min(z*.85/-m.z,z*.09);}else if(sn>0.)a=.6+.4*k;}', fragmentShader: 'uniform sampler2D map;uniform float sn;varying float a;void main(){if(sn>1.5){float x=abs(gl_PointCoord.x-.5+(gl_PointCoord.y-.5)*.12);gl_FragColor=vec4(vec3(.62,.66,1.)*a,smoothstep(.022,.0,x)*smoothstep(0.,.3,gl_PointCoord.y)*smoothstep(1.,.7,gl_PointCoord.y));return;}gl_FragColor=vec4(mix(vec3(1.1,.72,.25),vec3(.85,.95,1.15),sn)*a,pow(texture2D(map,gl_PointCoord).r,2.2));}' })); o.frustumCulled = false; S.add(o); }
+  // 遠處升起的紙天燈，合在同一個點陣，保留戰場中心的視線。
+  if (id === 0) {
+    const pos=[], phase=[];
+    for(let i=0;i<38;i++) {
+      const a=(i+.5)*2.39996, r=36+i%6;
+      pos.push(Math.cos(a)*r,0,Math.sin(a)*r);
+      phase.push(((i*17 + i*i*11 + 7) % 83) / 83);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('phase',new T.Float32BufferAttribute(phase,1));
+    const paper=new T.Points(geo,new T.ShaderMaterial({
+      transparent:true, depthWrite:false, uniforms:{t:uT,screenH:uZ},
+      vertexShader:`
+        uniform float t,screenH;
+        attribute float phase;
+        varying float fade;
+        void main(){
+          float h=fract(phase+t*(.019+.006*phase));
+          vec3 p=position+vec3(sin(phase*43.+t*.36),4.+h*12.,0.);
+          vec4 mv=modelViewMatrix*vec4(p,1.);
+          gl_Position=projectionMatrix*mv;
+          gl_PointSize=clamp(screenH*(1.5+phase)/max(1.,-mv.z),2.,80.);
+          fade=smoothstep(0.,.1,h)*(1.-smoothstep(.8,1.,h));
+        }`,
+      fragmentShader:`
+        varying float fade;
+        void main(){
+          vec2 p=gl_PointCoord-.5;
+          float k=1.-smoothstep(.0,.027,max(abs(p.x)-.14+.11*p.y,abs(p.y)-.18));
+          float halo=pow(max(0.,1.-length(p)*2.),2.);
+          gl_FragColor=vec4(mix(vec3(1.,.28,.1),vec3(1.,.91,.54),k*(.5+p.y*2.)),fade*(k*.9+halo*.48));
+        }`
+    }));
+    paper.frustumCulled=false;
+    S.add(paper);
+  }
   // 天空與升起的天燈（勝利時）
   const sky = [...Array(26)].map((_, i) => { const m = make.sky(); m.visible = false; m.position.set((R() - .5) * 30, 0, -R() * 26 + 8); m.scale.setScalar(.45 + R() * .3); m.sp = 1.3 + R() * 1.6; m.dl = R() * 4; S.add(m); return m; });
   return { id, zones, sky, dome, dispose() { S0.remove(S); S.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); if (o.material) o.material.dispose(); }); tex.forEach(t => t.dispose()); } };
