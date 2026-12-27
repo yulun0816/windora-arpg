@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><title>廣場連線檢查</title><p>用兩個假玩家連一次廣場，看得到彼此就是正常。</p><pre id="o">檢查中…</pre>
+<script type="module">
+const o = document.getElementById('o'), say = s => o.textContent += '\n' + s;
+try {
+  const src = await (await fetch('../src/online.js', { cache: 'no-store' })).text(), API = src.match(/let API = '(.*?)'/)[1];
+  const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => (n % 36).toString(36)).join(''), a = id(), b = id();
+  const ask = async x => { const t = performance.now(), r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ t: 'plaza', ...x }) })).json(); r.ms = Math.round(performance.now() - t); return r; };
+  let r = await ask({ id: a, n: '小風', x: 1, z: 2, g: ['hat1'], b: 'king', e: 2, k: 1 }); say('第一位進場：' + r.ok + '，' + r.ms + ' 毫秒');
+  r = await ask({ id: b, n: '小風', x: 0, z: 5, g: [], b: '' }); say('第二位看到：' + JSON.stringify(r.list) + '，' + r.ms + ' 毫秒'); const seen = r.list.some(q => q.x === 1 && q.z === 2 && q.g[0] === 'hat1' && q.k === 1);
+  await ask({ id: a, bye: 1 }); r = await ask({ id: b, n: '小風' }); say('第一位離開後：' + r.list.length + ' 人，' + r.ms + ' 毫秒'); const gone = !r.list.some(q => q.x === 1 && q.z === 2 && q.k === 1); await ask({ id: b, bye: 1 });
+  say(seen && gone ? '結果：正常' : '結果：有問題');
+} catch (e) { say('結果：連不上 ' + e.message); }
+</script></html>

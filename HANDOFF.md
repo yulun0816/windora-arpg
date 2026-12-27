@@ -88,7 +88,7 @@
 - 玩家編號是秘密，對外只給縮短的代號。暱稱最多 8 字，只用畫布畫，不當成網頁內容。
 - 位置約 3 秒更新一次，別人會慢慢走過去，不是即時。
 - `index.html` 裡的 `V` **每出一版要改**，公開網址才不會拿到舊檔。新增模組也要加進那份名單。
-- 測試：`node tools/gs.js test` 後端規則；`python3 tools/plaza.py` 兩個玩家互看。真正的 Google 後端還沒測過。
+- 測試：`node tools/gs.js test` 後端規則；`python3 tools/plaza.py` 兩個玩家互看。真正的後端用公開網址的 `tools/ping.html` 檢查（會在「最近來過」留下「小風」）。
 
 ### GitHub Pages（使用者已同意公開）
 
