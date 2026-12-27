@@ -13,17 +13,17 @@ export const DIFF = [
   { name: '困難', note: '小怪更多，燈籠王會下天燈雨', hp: 1.3, boss: 1.35, dmg: 1.35, n: 1, luck: 1.6 },
   { name: '噩夢', note: '小怪成群，燈籠王再多一招火環', hp: 1.5, boss: 1.75, dmg: 1.7, n: 2, luck: 2.4 }
 ];
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1 });
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0 });
 const load = () => {
   const s = fresh(); let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
   for (const k of ['win', 'best', 'top']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
-  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === 0 ? 0 : 1; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
+  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === 0 ? 0 : 1; s.left = o.left ? 1 : 0; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
 };
 export const open = (i, s = P) => i < 1 || s.win[i - 1] > 0;
 export let P = load();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch { return false; } };
-export const wipe = () => { const { snd, fine } = P; Object.assign(P, fresh(), { snd, fine }); try { localStorage.removeItem(KEY); } catch { } save(); };
+export const wipe = () => { const { snd, fine, left } = P; Object.assign(P, fresh(), { snd, fine, left }); try { localStorage.removeItem(KEY); } catch { } save(); };
 export const buy = k => { const l = P.tr[k]; if (l >= MAXLV || P.luck < cost(l)) return false; P.luck -= cost(l); P.tr[k]++; save(); return true; };
 export const canBuy = () => Object.values(P.tr).some(l => l < MAXLV && P.luck >= cost(l));
 export const reward = (lit, win, kills, d) => { const a = lit * 10, b = win ? 30 : 0, c = kills / 20 | 0; return { a, b, c, all: Math.round((a + b + c) * DIFF[d].luck) }; };

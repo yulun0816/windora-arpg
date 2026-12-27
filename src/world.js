@@ -37,7 +37,7 @@ const tower = (G, x, z, lit) => { // 燈塔：石座、紅柱、大燈籠
 };
 const tree = (G, x, z, s, i, lit) => { // 蓬蓬的樹冠，上亮下暗
   const C = c => lit ? new T.Color(c) : dim(c, .5), q = Math.hypot(x, z) < RAD + 5 ? 20 : 11; tap(G, [[x, -.05, z], [x + .06 * s, .4 * s, z], [x - .04 * s, .95 * s, z]], u => (.2 - .08 * u) * s, mat(C(0x8a5a44)), 1, null, 4, 6);
-  const [hi, lo] = [[0x9ad86a, 0x2f7f62], [0xc4d860, 0x4f8f48], [0xffd0e0, 0xd86a9a]][i], top = i === 2 ? 1.5 : 1.62; fluff(G, puffs(9, .6, .42, .62, 1.12, .82, 1.12), x, top * s, z, .88 * s, 14, C(hi), C(lo), q);
+  const [hi, lo] = [[0x9ad86a, 0x2f7f62], [0xc4d860, 0x4f8f48], [0xffd0e0, 0xd86a9a]][i], top = i === 2 ? 1.5 : 1.62; fluff(G, puffs(16, .56, .4, .66, 1.12, .85, 1.12), x, top * s, z, .88 * s, 14, C(hi), C(lo), q);
 };
 // 草地和石板的花紋：當場畫一小塊，重複鋪滿
 const tile = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };

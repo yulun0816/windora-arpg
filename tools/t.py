@@ -16,4 +16,7 @@ def page(p,w=390,h=760,d=1,touch=False,test=True):
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     g=b.new_context(viewport={'width':w,'height':h},device_scale_factor=d,has_touch=touch).new_page();g.route('**/*',cdn)
     g.on('pageerror',lambda e:ERR.append(str(e)));g.on('console',lambda m:m.type=='error' and 'favicon' not in m.text and ERR.append(m.text))
-    g.goto(f'http://127.0.0.1:{W.server_port}/index.html'+('#test' if test else ''));g.wait_for_function("!document.getElementById('play').disabled",timeout=60000);return b,g
+    g.goto(f'http://127.0.0.1:{W.server_port}/index.html'+('#test' if test else ''));
+    try: g.wait_for_function("!document.getElementById('play').disabled",timeout=25000)
+    except Exception: sys.exit('開不起來：'+str(ERR[:3]))
+    return b,g
