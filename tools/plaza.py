@@ -9,6 +9,7 @@ try:
   with sync_playwright() as p:
     b,g=page(p,d=1.5);h=b.new_context(viewport={'width':390,'height':760}).new_page();h.route('**/*',cdn);h.on('pageerror',lambda e:ERR.append('h '+str(e)));h.goto(g.url);h.wait_for_function("!document.getElementById('play').disabled",timeout=60000)
     for q in (g,h): q.set_default_timeout(120000);q.evaluate("()=>{self.__stop=1}")
+    g.evaluate("()=>{__t.setApi('');__t.home()}")
     chk('沒接後端時不顯示廣場',not g.is_visible('#pzb'))
     g.evaluate("a=>{const t=__t;t.setApi(a);t.P.plays=3;t.P.tips=1;t.P.win=[1,1,0];"+gear("['hat1','fan2']")+"t.home()}",API);chk('接上後看得到按鈕',g.is_visible('#pzb'));g.click('#pzb');chk('第一次先問暱稱',g.is_visible('#nick'));g.click('#nkb');chk('空白不能過','暱稱' in g.inner_text('#nke'));g.fill('#nki','<b>阿明小風風風風');g.click('#nkb');chk('進到廣場',g.is_visible('#pzx') and g.evaluate("__t.G.plaza")==1 and '<' not in g.evaluate("__t.P.nick"))
     h.evaluate("a=>{const t=__t;t.setApi(a);t.P.nick='小美';t.P.win=[1,1,0];t.P.buddy='king';"+gear("['hat2','cape1','charm1']")+"t.plaza();t.G.x=-1.4;t.G.z=4.2;t.G.a=.3}",API)

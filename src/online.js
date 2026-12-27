@@ -1,5 +1,5 @@
 // 燈籠廣場的連線。API 是空的就不顯示廣場按鈕
-let API = '';
+let API = 'https://script.google.com/macros/s/AKfycbwmNJJ84pJUCo_1gsArfui8V3v49hqXa3MCJjXOfJPQSu1wXsNyGqO00fnVKskdjTyZ/exec';
 export const setApi = u => API = u;
 // 只有公開網址（和電腦測試）連得出去，其他地方就不顯示按鈕
 export const canPlaza = () => !!API && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
