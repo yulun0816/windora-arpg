@@ -30,7 +30,7 @@ const house = (G, x, z, ry, s, i, lit) => {
   const TI = SN ? 1 : TD ? 2 : 0, WALL = WALLS[TI], ROOF = ROOFS[TI], wood = C(0x8a4a30), gold = C(0xf0b848), rc = new T.Color(ROOF[i]), roof = C(rc);
   box(H, 2.2, 1.6, 1.9, C(WALL[i]), 0, .8, 0); box(H, 2.36, .3, 2.06, C(0xa898a8), 0, .15, 0);
   const sh = new T.Shape; sh.moveTo(-1.65, 0); sh.quadraticCurveTo(-.6, .35, 0, 1.15); sh.quadraticCurveTo(.6, .35, 1.65, 0); const e = new T.ExtrudeGeometry(sh, { depth: 2.5, bevelEnabled: false, curveSegments: 6 }); e.translate(0, 1.5, -1.25); add(e, roof, H);
-  box(H, .2, .2, 2.7, gold, 0, 2.68, 0); const wm = lit ? FLAT(0xffc860) : mat(0x2a2450);
+  box(H, .2, .2, 2.7, gold, 0, 2.68, 0); const wm = lit ? FLAT(0xffc860) : mat(SN || TD ? 0x2a2450 : 0x643957);
   if (near) { // 瓦片、木柱、窗框、翹起的屋角
     const tile = C(rc.clone().lerp(new T.Color(0xffffff), .16)); for (const q of [-1, 1]) { for (let k = 0; k < 8; k++) { const w = -1.14 + k * .326; tap(H, [[q * .03, 2.68, w], [q * .33, 2.34, w], [q * .72, 2.02, w], [q * 1.16, 1.765, w], [q * 1.67, 1.55, w]], () => .068, tile, 1, null, 4, 5); } box(H, .13, 1.6, .13, wood, q * 1.08, .8, .95); box(H, .13, 1.6, .13, wood, q * 1.08, .8, -.95); for (const w of [-1.26, 1.26]) tap(H, [[q * .05, 2.72, w], [q * .8, 1.98, w], [q * 1.5, 1.6, w], [q * 1.92, 1.84, w]], u => .085 * (1 - u * .45), gold, 1, null, 5, 5); }
     box(H, 2.3, .13, .13, wood, 0, 1.5, .97); for (const q of [-.62, .62]) { box(H, .6, .64, .05, wood, q, .95, .95); } box(H, .66, 1.06, .05, wood, 0, .53, .95);
@@ -40,7 +40,12 @@ const house = (G, x, z, ry, s, i, lit) => {
     if (near) { const ic = mat(lit ? 0xbfe8ff : 0x6a9ae0); for (let k = 0; k < 7; k++) { const c = add(new T.ConeGeometry(.045, .2 + (k * 37 % 5) * .05, 4), ic, H, (k % 2 ? 1 : -1) * 1.6, 1.4, -1.1 + k * .36); c.rotation.x = Math.PI; } box(H, 2.5, .16, .4, snowC(lit), 0, .06, 1.15); }
   }
   for (const q of [-.62, .62]) { box(H, .48, .52, .06, wm, q, .95, .97); if (near) { box(H, .04, .52, .03, wood, q, .95, 1.01); box(H, .48, .04, .03, wood, q, .95, 1.01); } } box(H, .5, .95, .06, C(0x9a4424), 0, .48, .97); for (const q of [-1.11, 1.11]) box(H, .06, .52, .8, wm, q, .95, 0);
-  for (const q of [-1.2, 1.2]) { ball(H, lit ? FLAT(q < 0 ? 0xff5a28 : 0xffb030) : mat(0x54406e), q, 1.22, 1.24, .22, .2, .22, 10); if (near) for (const y of [1.03, 1.41]) add(new T.CylinderGeometry(.1, .1, .06, 8), gold, H, q, y, 1.24); }
+  for (const q of [-1.2, 1.2]) { ball(H, lit ? FLAT(q < 0 ? 0xff5a28 : 0xffb030) : mat(SN || TD ? 0x54406e : 0xb83642), q, 1.22, 1.24, .22, .2, .22, 10); if (near && !SN && !TD) {
+      box(H, .035, .19, .035, gold, q, 1.50, 1.24);
+      box(H, .046, .16, .046, gold, q, .93, 1.24);
+      ball(H, lit ? FLAT(0xffe891) : gold, q, .84, 1.24, .057, .06, .057, 6);
+    }
+    if (near) for (const y of [1.03, 1.41]) add(new T.CylinderGeometry(.1, .1, .06, 8), gold, H, q, y, 1.24); }
 };
 const tower = (G, x, z, lit) => { // 燈塔：石座、紅柱、大燈籠
   const H = new T.Group; H.position.set(x, 0, z); G.add(H); const C = c => mat(lit ? c : dim(c, .6)), g = lit ? mat(0xf2ab2c, { metalness: .8 }) : C(0xc09a50);
@@ -53,8 +58,12 @@ const tower = (G, x, z, lit) => { // 燈塔：石座、紅柱、大燈籠
 const pine = (G, x, z, s, i, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .5)), n = Math.hypot(x, z) < RAD + 5 ? 10 : 7; H.position.set(x, 0, z); H.rotation.y = x; H.scale.setScalar(s * 1.15); G.add(H); add(new T.CylinderGeometry(.13, .19, .6, 6), C(0x7a5040), H, 0, .3, 0); const g = C([0x2f7a78, 0x3a8a70, 0x2a6a88][i]); for (const [y, r, h] of [[.95, .95, 1.0], [1.55, .74, .9], [2.1, .52, .8], [2.55, .3, .6]]) { add(new T.ConeGeometry(r, h, n), g, H, 0, y, 0); add(new T.ConeGeometry(r * .8, h * .62, n), snowC(lit), H, 0, y + h * .24, 0); } };
 const snowman = (G, x, z, s, k, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .4)), w = snowC(lit); H.position.set(x, 0, z); H.rotation.y = -x * .06 + .1; H.scale.setScalar(s); G.add(H); ball(H, w, 0, .42, 0, .55, .48, .55, 14); ball(H, w, 0, 1.08, 0, .4, .38, .4, 14); for (const q of [-1, 1]) { ball(H, mat(0x20203a), q * .14, 1.16, .35, .045, .055, .04, 7); tap(H, [[q * .42, .6, 0], [q * .72, .82, .05], [q * .86, 1.05, .05]], () => .03, C(0x7a4a34), 1, null, 4, 4); } const n = add(new T.ConeGeometry(.06, .3, 6), C(0xff8a2a), H, 0, 1.06, .5); n.rotation.x = Math.PI / 2; const t = add(new T.TorusGeometry(.33, .085, 6, 14), C(k ? 0x3a78e8 : 0xe03a40), H, 0, .84, 0); t.rotation.x = Math.PI / 2; box(H, .16, .4, .07, C(k ? 0x3a78e8 : 0xe03a40), .16, .62, .4); add(new T.CylinderGeometry(.24, .27, .3, 9), C(0x3a3a6a), H, 0, 1.52, 0); add(new T.CylinderGeometry(.42, .42, .05, 9), C(0x3a3a6a), H, 0, 1.38, 0); };
 const tree = (G, x, z, s, i, lit) => { if (SN) return pine(G, x, z, s, i, lit); if (TD) { const n = Math.hypot(x, z) < RAD + 5 ? 20 : 11, hi = lit ? new T.Color(0xfff0f8) : new T.Color(0x9a86dc), lo = lit ? new T.Color(0xb080e0) : new T.Color(0x3a2a80); return fluff(G, puffs(12, .62, .42, .6, 1.7, .55, 1.3), x, .42 * s, z, .95 * s, 14, hi, lo, n); } // 蓬蓬的樹冠，上亮下暗
-  const C = c => lit ? new T.Color(c) : dim(c, .5), q = Math.hypot(x, z) < RAD + 5 ? 20 : 11; tap(G, [[x, -.05, z], [x + .06 * s, .4 * s, z], [x - .04 * s, .95 * s, z]], u => (.2 - .08 * u) * s, mat(C(0x8a5a44)), 1, null, 4, 6);
-  const [hi, lo] = [[0x9ad86a, 0x2f7f62], [0xc4d860, 0x4f8f48], [0xffd0e0, 0xd86a9a]][i], top = i === 2 ? 1.5 : 1.62; fluff(G, puffs(16, .56, .4, .66, 1.12, .85, 1.12), x, top * s, z, .88 * s, 14, C(hi), C(lo), q);
+  const C = c => lit ? new T.Color(c) : dim(c, .36), q = Math.hypot(x, z) < RAD + 5 ? 20 : 11; tap(G, [[x, -.05, z], [x + .06 * s, .4 * s, z], [x - .04 * s, .95 * s, z]], u => (.2 - .08 * u) * s, mat(C(0x8a5a44)), 1, null, 4, 6);
+  const [hi, lo] = [[0x97e89b, 0x196463], [0xe6d783, 0x438969], [0xffcee7, 0xbb528c]][i], top = i === 2 ? 1.5 : 1.62; // Keep one mesh per crown. Offset the lobes without changing the scene seed.
+  const crown = puffs(16, .52, .39, .67, 1.17, .87, 1.17);
+  crown.push([-.21,.57,.06,.66],[.58,.10,.35,.60],[-.63,-.04,.24,.56]);
+  const canopy = fluff(G, crown, x, top * s, z, .88 * s, 21, C(hi), C(lo), q);
+  canopy.rotation.y = x * .71 + z;
 };
 const lampPost = (G, x, z, lit) => { const H = new T.Group, C = c => mat(lit ? c : dim(c, .55)); H.position.set(x, 0, z); G.add(H); add(new T.CylinderGeometry(.3, .38, .22, 6), C(0xb8aeb4), H, 0, .11, 0); add(new T.CylinderGeometry(.11, .15, .75, 6), C(0xc8bec0), H, 0, .55, 0); add(new T.CylinderGeometry(.34, .24, .14, 6), C(0xb8aeb4), H, 0, .98, 0); add(new T.CylinderGeometry(.2, .2, .34, 6), lit ? FLAT(0xffb040) : mat(0x4a3c78), H, 0, 1.2, 0); add(new T.ConeGeometry(.46, .3, 6), C(0xa89ea8), H, 0, 1.52, 0); ball(H, C(0xc8bec0), 0, 1.72, 0, .09, .11, .09, 7); if (SN) add(new T.ConeGeometry(.42, .2, 6), snowC(lit), H, 0, 1.63, 0); };
 const string = (G, x, z, ax, az, bx, bz, lit) => { const p = []; for (let i = 0; i <= 8; i++) { const u = i / 8; p.push([ax + (bx - ax) * u, 3.1 - Math.sin(u * Math.PI) * .75, az + (bz - az) * u]); } const H = new T.Group; G.add(H); tap(H, p, () => .025, mat(0x4a2a30), 1, null, 8, 3); for (const i of [2, 4, 6]) { ball(H, lit ? FLAT([0xff4a28, 0xffb030, 0xff7a30][i / 2 - 1]) : mat(0x5a3a70), p[i][0], p[i][1] - .24, p[i][2], .2, .19, .2, 9); add(new T.CylinderGeometry(.09, .09, .44, 6), mat(lit ? 0xe8a830 : 0x6a5a70), H, p[i][0], p[i][1] - .24, p[i][2]); } };
@@ -62,8 +71,8 @@ const crates = (G, x, z, r, lit) => { const H = new T.Group, C = c => mat(lit ? 
 // 草地和石板的花紋：當場畫一小塊，重複鋪滿
 const tile = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 const grassT = () => tile(512, (g, n) => {
-  g.fillStyle = '#4f9a58'; g.fillRect(0, 0, n, n); const c = ['#3d8450', '#458f54', '#55a45a', '#68b45e', '#7cc266', '#94cf70']; g.lineCap = 'round';
-  for (let i = 0; i < 3400; i++) { const x = R() * n, y = R() * n, l = 9 + R() * 15, b = (R() - .5) * 13, k = Math.min(5, i / 3400 * 4.4 + R() * 1.7 | 0); g.strokeStyle = c[k]; g.lineWidth = 1.5 + R() * 2.2; for (const u of x < 26 ? [0, n] : x > n - 26 ? [0, -n] : [0]) for (const v of y < 26 ? [0, n] : y > n - 26 ? [0, -n] : [0]) { g.beginPath(); g.moveTo(x + u, y + v); g.quadraticCurveTo(x + u + b * .2, y + v - l * .6, x + u + b, y + v - l); g.stroke(); } }
+  g.fillStyle = '#488f69'; g.fillRect(0, 0, n, n); const c = ['#407e63','#438664','#53976a','#62a272','#76b07b','#8cbc83']; g.lineCap = 'round';
+  for (let i = 0; i < 3400; i++) { const x = R() * n, y = R() * n, l = 9 + R() * 15, b = (R() - .5) * 13, k = Math.min(5, i / 3400 * 4.4 + R() * 1.7 | 0); g.globalAlpha = .67; g.strokeStyle = c[k]; g.lineWidth = 1.5 + R() * 2.2; for (const u of x < 26 ? [0, n] : x > n - 26 ? [0, -n] : [0]) for (const v of y < 26 ? [0, n] : y > n - 26 ? [0, -n] : [0]) { g.beginPath(); g.moveTo(x + u, y + v); g.quadraticCurveTo(x + u + b * .2, y + v - l * .6, x + u + b, y + v - l); g.stroke(); } }
 });
 const snowT = () => tile(512, (g, n) => { g.fillStyle = '#c4d4f0'; g.fillRect(0, 0, n, n); const W = (x, y, r, f) => { for (const u of [-n, 0, n]) for (const v of [-n, 0, n]) if (x + u > -r && x + u < n + r && y + v > -r && y + v < n + r) f(x + u, y + v); };
   for (let i = 0; i < 90; i++) { const r = 22 + R() * 60, l = R() < .55; W(R() * n, R() * n, r, (x, y) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, l ? 'rgba(240,247,255,.55)' : 'rgba(150,176,222,.32)'); q.addColorStop(1, l ? 'rgba(240,247,255,0)' : 'rgba(150,176,222,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }); }
