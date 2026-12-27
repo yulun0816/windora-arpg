@@ -424,8 +424,21 @@ function draw(dt) {
   // 箭頭指向最近的暗燈塔
   let tx = null; if (mode === 'play' && !G.plaza && !G.boss && G.fight < 0 && G.lit < 3) { let q = 99; LAMPS.forEach((l, i) => { if (!world.zones[i].lit.visible) { const d = Math.hypot(l[0] - G.x, l[1] - G.z); if (d < q) { q = d; tx = l; } } }); } arrow.visible = !!tx; if (tx) { const a = Math.atan2(tx[0] - G.x, tx[1] - G.z), r = 2.95 + Math.sin(gt * 6) * .14; arrow.position.set(G.x + Math.sin(a) * r, .35, G.z + Math.cos(a) * r); arrow.rotation.set(Math.PI / 2, 0, -a, 'XYZ'); }
   // 鏡頭
-  shake = Math.max(0, shake - dt * 1.8); let camX = G.x + G.vx * .12, camZ = G.z + G.vz * .12; if (b && mode === 'play') { const w = VW / VH < .8 ? .32 : .45; camX += (b.x - camX) * w; camZ += (b.z - (w > .4 ? 1.5 : 0) - camZ) * w; } if (mode === 'end' && G.win) { camX = b.x; camZ = b.z; } cam.x += (camX - cam.x) * Math.min(1, dt * 6); cam.z += (camZ - cam.z) * Math.min(1, dt * 6); const sx = (Math.random() - .5) * shake * .7, sz = (Math.random() - .5) * shake * .7, D = camD * (b && mode === 'play' ? VW / VH < .8 ? 1.1 : 1.16 : mode === 'end' && G.win ? 1.12 : 1), an = mode === 'end' && G.win ? .55 : .83; C.position.set(cam.x + sx, D * Math.sin(an), cam.z + D * Math.cos(an) + sz); look.set(cam.x + sx, mode === 'end' && G.win ? (VW / VH < .8 ? (G.loot.length ? -2.5 : -1.2) : 2.4) : .8, cam.z + .8); if (menu && gearOn) { const wide = VW / VH > .95; C.position.set(wide ? 2.6 : 0, 2.2, G.z + (VH < 700 && !wide ? 11.5 : 9)); look.set(wide ? 2.6 : 0, wide ? 1.3 : VH < 700 ? -1.55 : -.62, G.z); G.a = .1 + Math.sin(gt * .7) * .95 + spinA; spinA *= Math.exp(-dt * 4); } else if (menu) { const wide = VW / VH > .95, w = wide ? 3 : .5; C.position.set(Math.sin(gt * .22) * .9 + w, 2.3, G.z + (wide ? 7.5 : P.plays ? (VH < 741 ? 12.5 : 10.5) : 9));
+  shake = Math.max(0, shake - dt * 1.8); let camX = G.x + G.vx * .12, camZ = G.z + G.vz * .12; if (b && mode === 'play') { const w = VW / VH < .8 ? .32 : .45; camX += (b.x - camX) * w; camZ += (b.z - (w > .4 ? 1.5 : 0) - camZ) * w; } if (mode === 'end' && G.win) { camX = b.x; camZ = b.z; } cam.x += (camX - cam.x) * Math.min(1, dt * 6); cam.z += (camZ - cam.z) * Math.min(1, dt * 6); const sx = (Math.random() - .5) * shake * .7, sz = (Math.random() - .5) * shake * .7, D = camD * (b && mode === 'play' ? VW / VH < .8 ? 1.1 : 1.16 : mode === 'end' && G.win ? 1.12 : 1), an = mode === 'end' && G.win ? .55 : .83; C.position.set(cam.x + sx, D * Math.sin(an), cam.z + D * Math.cos(an) + sz); look.set(cam.x + sx, mode === 'end' && G.win ? (VW / VH < .8 ? (G.loot.length ? -2.5 : -1.2) : 2.4) : .8, cam.z + .8); if (menu && gearOn) {
+    const {width, height} = turn.getBoundingClientRect();
+    const space = Math.max(100, Math.min(width, height - 38));
+    // 避免直式畫面把鏡頭拉進村莊前景的樹叢
+    const distance = 4.65 * VH / space;
+    C.zoom = Math.min(1, 8 / distance);
+    C.position.set(0, 2.2, G.z + Math.min(distance, 8));
+    look.set(0, 1.36, G.z);
+    C.setViewOffset(VW, VH, (VW-width)/2, (VH-height+38)/2, VW, VH);
+    G.a = turnAngle + spinA;
+    hero.rotation.y = G.a;
+    spinA *= Math.exp(-dt * 4);
+  } else if (menu) { const wide = VW / VH > .95, w = wide ? 3 : .5; C.position.set(Math.sin(gt * .22) * .9 + w, 2.3, G.z + (wide ? 7.5 : P.plays ? (VH < 741 ? 12.5 : 10.5) : 9));
     look.set(w, wide ? 1.5 : P.plays ? (VH < 741 ? -.13 : .38) : .85, G.z); }
+  if (!gearOn && C.view?.enabled) { C.zoom = 1; C.clearViewOffset(); }
   C.lookAt(look); world.dome.position.set(C.position.x, 0, C.position.z); if (menu) uBolt.value *= .9; { const q = 24 / 1024, X = Math.round(cam.x / q) * q, Y = Math.round(cam.z / q) * q; sun.target.position.set(X, 0, Y); sun.position.set(X - 11, 24, Y + 9); }
   post.tick(dt); if (P.fine > 1 || menu || drawN++ % 2 === 0) rn.shadowMap.needsUpdate = true;
   if (usePost) post.render(S, C); else rn.render(S, C); overlay(dt);
@@ -457,7 +470,7 @@ const up = e => { const q = aux.get(e.pointerId); if (q) { aux.delete(e.pointerI
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 $('plz').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) emote(+b.dataset.e); }); $('pzx').onclick = () => home();
 for (const i of ['dash', 'torn']) $(i).addEventListener('pointerdown', e => { e.preventDefault(); press(i); });
-document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop, #inspect')) e.preventDefault(); }, { passive: false });
 const keys = () => { if (joy) return; const x = (kb.d || kb.arrowright ? 1 : 0) - (kb.a || kb.arrowleft ? 1 : 0), z = (kb.s || kb.arrowdown ? 1 : 0) - (kb.w || kb.arrowup ? 1 : 0), l = Math.hypot(x, z) || 1; inp.x = x / l; inp.z = z / l; };
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (mode === 'pick' && '123'.includes(k)) return choose(+k - 1); if (mode !== 'play') return; if (k === ' ') { e.preventDefault(); dash(inp.x, inp.z); } else if (k === 'j' || k === 'e') torn(); else if (k === 'escape') pause(); else { kb[k] = 1; keys(); } }); addEventListener('keyup', e => { kb[e.key.toLowerCase()] = 0; if (mode === 'play') keys(); });
 const pause = () => { if (mode !== 'play' || G.plaza) return; mode = 'pause'; joy = null; aux.clear(); inp.x = inp.z = 0; setUI(); $('pause').hidden = false; };
@@ -480,29 +493,95 @@ const homeUI = () => { const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').
   $('diffs').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" class="${i === P.diff ? 'on' : ''}" aria-pressed="${i === P.diff}"${open(i) ? '' : ' disabled'}>${d.name}${open(i) ? '' : '<small>未開放</small>'}</button>`).join('');
   const b = R.best[P.diff]; $('rec').innerHTML = !P.plays ? '點亮三座燈塔，把燈籠王引出來' : `${(i => i > 0 && P.plays ? `<span class="nx">${LOCK[i]}，就開放${MAPS[i].name}</span><br>` : '')(MAPS.findIndex((_, i) => !mapOpen(i)))}${MAPS[P.map].note[P.diff]}<br>${b ? `最快 <b>${mmss(b)}</b>　` : ''}${R.top[P.diff] ? `最高 <b>Lv ${R.top[P.diff]}</b>` : '還沒有紀錄'}`;
 };
-const trainUI = () => {
-  $('tlk').textContent = P.luck; $('trl').innerHTML = Object.entries(TRAIN).map(([k, [n, d, per, un, g]]) => { const l = P.tr[k], c = cost(l), f = v => `${per < 0 ? '－' : '＋'}${Math.abs(v * per)}${un}`, mx = l >= MAXLV; return `<div class="tr"><em>${g}</em><div><b>${n}<small>${l} / ${MAXLV}</small></b><span>${d} ${l ? f(l) : ''}${mx ? '' : `${l ? ' → ' : ''}<i>${f(l + 1)}</i>`}</span><div class="dots">${Array.from({ length: MAXLV }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div><button data-k="${k}"${mx || P.luck < c ? ' disabled' : ''} aria-label="修行${n}">${mx ? '滿級' : `福氣<b>${c}</b>`}</button></div>`; }).join('');
+// 修行與裝備共用的徽章
+const motifs = {
+  hp: '<path fill="#ff6075" d="M20 35C-13 14 10-2 20 11 30-2 53 14 20 35Z"/><path stroke="#fff7ce" stroke-width="4" d="M20 14v12m-6-6h12"/>',
+  fan: '<path fill="#ff8751" d="M3 13Q20-6 37 13L20 33Z"/><path stroke="#ffe29b" stroke-width="2.5" d="M5 14Q20-2 35 14M5 14l18 21m12-21L17 35m3-3L15 9m5 23 5-23"/>',
+  move: '<path fill="#86f8ae" d="M5 31Q7 13 36 5Q35 13 25 16L33 15Q29 22 20 23L26 24Q20 31 5 31Z"/><path stroke="#fff7bf" stroke-width="3" d="M5 34Q14 21 26 14"/>',
+  hat: '<path fill="#ffca54" d="M7 30 3 10l10 7 7-12 7 12 10-7-4 20Z"/><path stroke="#ff8960" stroke-width="4" d="M8 33h24"/><path fill="#ed4e47" d="m20 16 4 6-4 5-4-5z"/>',
+  cape: '<path fill="#ff7360" d="m12 6 16 0 9 25-13 5-7-5-13 2Z"/><path fill="#b22751" d="m18 14 6 22-10-6Z"/><path stroke="#ffe797" stroke-width="4" d="m11 7 9 6 9-6"/>',
+  charm: '<path stroke="#ffd174" stroke-width="3" fill="none" d="M20 13C1 4 19 1 20 9Q24-2 30 6L20 13ZM20 26v11"/><path fill="#55edcc" d="m20 9 12 11-12 12L8 20Z"/><path fill="#fff3ab" d="m20 14 6 6-6 6-6-6Z"/>'
+};
+motifs.atk = motifs.fan;
+for (const id of ['dash','torn']) motifs[id] = $(id).querySelector('svg').innerHTML;
+const badge = k => `<svg aria-hidden="true" class="art" viewBox="0 0 40 40">${motifs[k]}</svg>`;
+const trainUI = (upgraded = '') => {
+  $('tlk').textContent = P.luck;
+  $('trl').innerHTML = Object.entries(TRAIN).map(([k, [name, stat, per, unit]]) => {
+    const level = P.tr[k], price = cost(level), max = level >= MAXLV, ready = !max && P.luck >= price;
+    const bonus = v => (v ? per < 0 ? '−' : '+' : '') + Math.abs(per * v) + unit;
+    const label = max ? '滿級' : ready ? '升級' : '需福氣';
+    return `<div class="tr ${upgraded === k ? 'raised' : ''}" data-stat="${k}">
+      <em>${badge(k)}</em><div><b>${name}<small>Lv.${level}</small></b>
+      <span>${stat.includes('冷卻') ? '冷卻' : k === 'hp' ? '生命加成' : stat} ${bonus(level)}${max ? '' : ` → <i>${bonus(level+1)}</i>`}</span>
+      <div class="dots">${Array.from({length:MAXLV},(_,idx)=>`<i class="${idx<level?'on':''}"></i>`).join('')}</div></div>
+      <button data-k="${k}" ${ready?'':'disabled'} aria-label="${name} ${max?'滿級':'升級需要 '+price+' 福氣'}">${label}${max?'':`<b>${price}</b>`}</button></div>`;
+  }).join('') + `<div class="trainingTotal">${$('trb').querySelector('svg').outerHTML}修行總等級<b>${Object.keys(TRAIN).reduce((sum,k)=>sum+P.tr[k],0)} / ${MAXLV*Object.keys(TRAIN).length}</b></div>`;
 };
 // 夥伴的照片：用真的模型拍一張
 const shots = {}, photo = k => { if (shots[k]) return shots[k]; const s = new T.Scene, c = new T.PerspectiveCamera(30, 1, .1, 50), m = make[{ king: 'kingHappy', ice: 'queenBud', thunder: 'thunderBud' }[k] || k](), l = new T.DirectionalLight(0xfff0dc, 2.4), t = S.environment; s.background = new T.Color(0x4a2f8a); s.environment = t; l.position.set(-3, 5, 6); m.rotation.y = -.18; s.add(m, l, new T.HemisphereLight(0xffffff, 0x806090, 1.2)); c.position.set(0, .3, { king: 10.2, ice: 10.6, thunder: 9.4 }[k] || 8.6); c.lookAt(0, { king: -.1, ice: .1 }[k] ?? .25, 0); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(320, 320, false); rn.render(s, c); shots[k] = rn.domElement.toDataURL('image/jpeg', .9); size(); draw(0); return shots[k]; };
-const budUI = () => { $('bdl').innerHTML = Object.entries(BUDDY).map(([k, [n, d, how]]) => { const has = own(k), l = blv(k), x = P.bx[k], on = P.buddy === k, lo = BLV[l - 1], hi = BLV[l]; return `<button class="bd${on ? ' on' : ''}" data-k="${k}"${has ? '' : ' disabled'} aria-pressed="${on}"><img alt="" src="${photo(k)}"><div><b>${has ? n : '？？？'}${has ? `<small>${l} 級</small>` : ''}</b><span>${has ? d : how}</span>${has ? `<div class="pg"><i style="width:${hi ? (x - lo) / (hi - lo) * 100 : 100}%"></i></div><span class="sm">${hi ? `再 ${hi - x} 點熟練度升級` : '滿級'}${on ? '・出戰中' : ''}</span>` : ''}</div></button>`; }).join(''); };
+// 嵌入式預覽可能禁止送出表單，直接關閉原生對話框。
+const inspectDialog = $('inspect');
+$('closeInspect').onclick = () => inspectDialog.close();
+inspectDialog.onclick = e => {
+  if (e.target !== inspectDialog) return;
+  const r = inspectDialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+    inspectDialog.close();
+};
+const budUI = () => {
+  $('bdl').innerHTML = Object.entries(BUDDY).map(([k, [name, skill, how]]) => {
+    const has = own(k), l = blv(k), x = P.bx[k], on = P.buddy === k, lo = BLV[l-1], hi = BLV[l];
+    const status = !has ? '未解鎖' : on ? '出戰中' : '可出戰';
+    const progress = hi ? (x-lo)/(hi-lo)*100 : 100;
+    return `<div class="bd ${on?'on':has?'':'locked'}">
+      <button class="zoom" data-photo="${k}" aria-label="放大${name}"><img alt="" src="${photo(k)}"></button>
+      <button class="selectPal" data-k="${k}" ${has?'':'disabled'} aria-pressed="${on}">
+        <b>${name}${has?`<small>Lv.${l}</small>`:''}<i>${status}</i></b><span>${skill}</span>
+        ${has ? `<span class="pg"><i style="width:${progress}%"></i></span><span class="sm">${hi ? '熟練度 '+x+' / '+hi : '熟練度滿級'}</span>` : `<span class="sm">${how}</span>`}
+      </button></div>`;
+  }).join('');
+};
 $('bdb').onclick = () => { unlock(); P.met = own('thunder') ? 3 : own('ice') ? 2 : own('king') ? 1 : 0; save(); budUI(); homeUI(); $('bud').hidden = false; }; $('bdx').onclick = () => { $('bud').hidden = true; };
-$('bdl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; P.buddy = b.dataset.k; G.bd = P.buddy; G.bl = blv(P.buddy); save(); sfx('orb'); budUI(); };
+$('bdl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const k = b.dataset.photo;
+  if (k) {
+    const [name, skill, how] = BUDDY[k];
+    $('iname').textContent = name;
+    $('inspect').querySelector('img').src = photo(k);
+    $('iskill').textContent = skill + '。' + (own(k) ? '' : how + '。');
+    inspectDialog.showModal();
+    return;
+  }
+  P.buddy = b.dataset.k; G.bd = P.buddy; G.bl = blv(P.buddy); save(); sfx('orb'); budUI(); };
 /* ---------- 裝備頁：下半部是背包，上半部是真的小風 ---------- */
 // 物品照片，一次拍完再還原畫面大小
 const SHADE = new T.MeshBasicMaterial({ color: 0x1c1040, side: T.DoubleSide, toneMapped: false }), pics = {}, snap = L => { const need = [...new Set(L)].filter(k => !pics[k]); if (!need.length) return; const s = new T.Scene, c = new T.PerspectiveCamera(30, 1, .1, 50), l = new T.DirectionalLight(0xfff0dc, 2.6); s.background = new T.Color(0x3a2670); s.environment = S.environment; l.position.set(-3, 5, 6); s.add(l, new T.HemisphereLight(0xffffff, 0x806090, 1.3)); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(144, 144, false); for (const q0 of need) { const k = q0.replace('?', ''), dark = q0 !== k; s.background.set(dark ? 0x7a66b8 : 0x3a2670); s.overrideMaterial = dark ? SHADE : null; const m = make[k](), w = new T.Group, q = new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere); m.position.sub(q.center); w.add(m); w.scale.setScalar(1 / q.radius); w.rotation.set(slot(k) === 'hat' ? .42 : .1, slot(k) === 'cape' ? Math.PI - .5 : -.35, 0); s.add(w); c.position.set(0, 0, { cape: 3.6, fan: 3.4, hat: 3.1 }[slot(k)] || 3.7); c.lookAt(0, 0, 0); rn.render(s, c); pics[q0] = rn.domElement.toDataURL('image/jpeg', .88); s.remove(w); } size(); draw(0); };
 const cell = (i, x = '') => `<button class="it${isOn(i) ? ' on' : ''}${sel === i.id ? ' sel' : ''}" data-id="${i.id}" style="--r:${RAR[i.r][1]}" aria-label="${RAR[i.r][0]}${GEAR[i.k][0]}"><img alt="" src="${pics[i.k]}">${i.p ? `<u>＋${i.p}</u>` : ''}${i.n ? '<s></s>' : ''}${isOn(i) ? '<em>穿</em>' : ''}${x}</button>`;
+// 拖曳只作用在預覽區，位置由面板外的可用空間決定
+let turnAngle = 0, dragging = null;
+const turn = $('turn');
+turn.onpointerdown = e => {
+  if (e.target !== turn || !e.isPrimary) return;
+  turn.setPointerCapture(e.pointerId);
+  dragging = {id:e.pointerId, start:e.clientX, angle:turnAngle};
+};
+turn.onpointermove = e => {
+  if (dragging?.id === e.pointerId) turnAngle = dragging.angle + (e.clientX - dragging.start) * .018;
+};
+turn.onlostpointercapture = () => { dragging = null; };
+$('front').onclick = () => { turnAngle = spinA = 0; };
 let sel = 0, part = 'hat', sellN = 0, bulkN = 0;
 const lootUI = () => { const L = G.loot; $('lootl').hidden = !L.length; $('ew').hidden = !!L.length; if (!L.length) return; snap(L.map(i => i.k)); sel = 0; $('lootl').innerHTML = L.slice(-6).map(i => `<div style="--r:${RAR[i.r][1]}"><img alt="" src="${pics[i.k]}"><span>${GEAR[i.k][0]}</span>${G.fst?.has(i.id) ? '<u>新！</u>' : ''}</div>`).join(''); };
 const gearUI = () => {
   const W = worn(), L = P.bag.filter(i => slot(i.k) === part).sort((a, b) => score(b) - score(a) || a.k.localeCompare(b.k)); snap(P.bag.map(i => i.k)); if (!L.some(i => i.id === sel)) sel = (L.find(isOn) || L[0])?.id || 0; const i = P.bag.find(q => q.id === sel), on = i && isOn(i), cur = W.find(q => slot(q.k) === part), g = gearSum();
   $('glk').textContent = P.luck; $('gsum').textContent = `生命＋${g.hat}　攻擊＋${g.fan}%　速度＋${g.cape}%　爆擊＋${g.charm}%`;
-  $('gsl').innerHTML = Object.entries(SLOT).map(([s, [n]]) => { const w = W.find(q => slot(q.k) === s), nw = P.bag.some(q => q.n && slot(q.k) === s); return `<button data-s="${s}" class="${s === part ? 'on' : ''}" style="--r:${w ? RAR[w.r][1] : '#8a7ab8'}" aria-pressed="${s === part}">${w ? `<img alt="" src="${pics[w.k]}">` : '<i></i>'}<span>${n}</span>${nw ? '<s></s>' : ''}</button>`; }).join('');
-  $('gdt').innerHTML = !i ? `<p>還沒有${SLOT[part][0]}。<br>打倒發光的菁英怪和王，一定會掉裝備。</p>` : `<div class="gn"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</b>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}</div><div>${mainT(i)}</div><div class="sp2">${specT(i)}</div><div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : '換福氣'}<small>＋${worth(i)}</small></button></div>`;
-  $('gbag').innerHTML = L.map(q => cell(q)).join(''); const junk = P.bag.filter(q => !q.r && !q.p && !isOn(q)); $('gbk').hidden = !junk.length; $('gbk').textContent = bulkN ? '再按一次就換掉' : `普通的都換福氣（${junk.length} 件）`; $('gct').textContent = `背包 ${P.bag.length} / ${BAG}`; $('dxb').textContent = `圖鑑 ${Object.keys(P.dex).length}/${Object.keys(GEAR).length}`; $('dxb').classList.toggle('hot', canClaim());
+  $('gsl').innerHTML = Object.entries(SLOT).map(([s, [n]]) => { const w = W.find(q => slot(q.k) === s), nw = P.bag.some(q => q.n && slot(q.k) === s); return `<button data-s="${s}" class="${s === part ? 'on' : ''}" style="--r:${w ? RAR[w.r][1] : '#8a7ab8'}" aria-pressed="${s === part}">${w ? `<img alt="" src="${pics[w.k]}">` : `<i>${badge(s)}</i>`}<span>${n}</span>${nw ? '<s></s>' : ''}</button>`; }).join('');
+  $('gdt').innerHTML = !i ? `<div class="emptyGear">${badge(part)}<b>還沒有${SLOT[part][0]}</b><span>擊敗發光的菁英怪或首領，必定掉落裝備。</span></div>` : `<div class="gn"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</b>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}</div><div>${mainT(i)}</div><div class="sp2">${specT(i)}</div><div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : '換福氣'}<small>＋${worth(i)}</small></button></div>`;
+  $('gbag').innerHTML = L.map(q => cell(q, cur && mainV(q) > mainV(cur) ? '<strong class="better" title="主屬性更高">↑</strong>' : '')).join(''); const junk = P.bag.filter(q => !q.r && !q.p && !isOn(q)); $('gbk').hidden = !junk.length; $('gbk').textContent = bulkN ? '再按一次就換掉' : `普通的都換福氣（${junk.length} 件）`; $('gct').textContent = `背包 ${P.bag.length} / ${BAG}`; $('dxb').textContent = `圖鑑 ${Object.keys(P.dex).length}/${Object.keys(GEAR).length}`; $('dxb').classList.toggle('hot', canClaim());
 };
 const seen = () => { let c = 0; for (const i of P.bag) if (i.n && slot(i.k) === part) { i.n = 0; c = 1; } if (c) save(); };
-const openGear = () => { unlock(); gearOn = true; $('start').hidden = true; $('gear').hidden = false; sellN = bulkN = 0; const n = P.bag.find(i => i.n); if (n) part = slot(n.k); sel = n?.id || 0; gearUI(); seen(); };
+const openGear = () => { unlock(); turnAngle = spinA = 0; gearOn = true; $('start').hidden = true; $('gear').hidden = false; sellN = bulkN = 0; const n = P.bag.find(i => i.n); if (n) part = slot(n.k); sel = n?.id || 0; gearUI(); seen(); };
 // 圖鑑：沒拿過的是黑影，只寫在哪裡掉
 let dxs = ''; const where = k => { const o = GEAR[k][3]; return !o ? '每張地圖' : o.df ? ['困難以上', '噩夢難度'][o.df - 1] : MAPS[o.map].name + (o.boss ? '的王' : ''); };
 const dexUI = () => { const K = Object.keys(GEAR), n = Object.keys(P.dex).length; snap(K.map(k => P.dex[k] ? k : k + '?')); $('dxn').textContent = `收集了 ${n} / ${K.length} 件`;
@@ -521,7 +600,7 @@ let wipeN = 0, quitN = 0;
 const snd = () => { unlock(); P.snd = toggle() ? 1 : 0; save(); setUI(); }; $('snd').onclick = $('snd2').onclick = snd; setOn(P.snd);
 $('diffs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; P.diff = +b.dataset.i; save(); homeUI(); };
 const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('trb').onclick = openTrain; $('etr').onclick = () => { home(); $('end').hidden = true; openTrain(); };
-$('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(); homeUI(); } };
+$('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
 $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('set').hidden = false; }; $('stx').onclick = () => { $('set').hidden = true; };
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); save(); setUI(); };
