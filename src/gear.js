@@ -21,10 +21,12 @@ export const upCost = i => (i.r + 1) * 8 * (i.p + 1);
 export const worth = i => { let n = [4, 10, 25, 60][i.r]; for (let p = 0; p < i.p; p++) n += (i.r + 1) * 4 * (p + 1); return n; };
 export const score = i => i.r * 10 + i.p;
 // 抽一件。luck 越高越容易出好的，min 是最低稀有度
-export const roll = (map, luck, min = 0, boss = false) => {
+// has 是圖鑑：還沒拿過的，抽中的機會加倍
+export const roll = (map, luck, min = 0, boss = false, has = {}) => {
   const w = [55, 32, 11, 2].map((n, r) => r < min ? 0 : n * (1 + luck) ** r); let q = Math.random() * w.reduce((a, b) => a + b), r = 0; while ((q -= w[r]) > 0 && r < 3) r++;
   const L = Object.keys(GEAR).filter(k => { const o = GEAR[k][3]; return !o || o.map === map && !o.boss; }), own = Object.keys(GEAR).find(k => GEAR[k][3]?.boss && GEAR[k][3].map === map);
-  return { k: boss && Math.random() < .4 ? own : L[Math.random() * L.length | 0], r, p: 0 };
+  const N = L.flatMap(k => has[k] ? [k] : [k, k]);
+  return { k: boss && Math.random() < .5 ? own : N[Math.random() * N.length | 0], r, p: 0 };
 };
 // 身上裝備加總：主要能力加特殊能力
 export const total = L => { const g = { hat: 0, fan: 0, cape: 0, charm: 0, sp: {}, leg: 0 }; for (const i of L) { g[slot(i.k)] += mainV(i); g.sp[i.k] = specV(i); if (i.r > 2) g.leg = 1; } return g; };
