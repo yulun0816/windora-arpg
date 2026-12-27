@@ -54,7 +54,7 @@ export const tap = (p, pts, rad, m, flat = 1, col, N = 26, K = 8) => {
 const spir = (x, y, r, turns, a0, dir, z = 0, shr = .8) => { const a = []; for (let i = 0; i <= 14; i++) { const u = i / 14, t = a0 + dir * u * turns * 6.2832, q = r * (1 - u * shr); a.push([x + Math.cos(t) * q, y + Math.sin(t) * q, z]); } return a; };
 const tassel = (p, x, y, z, s, m) => { const g = new T.LatheGeometry([[0, .05], [.2, 0], [.24, -.18], [.3, -.5], [.42, -1.05], [0, -1.02]].map(a => new T.Vector2(...a)), 14), o = mv(add(g, m, p, x, y, z), 6); o.scale.setScalar(s); return o; };
 const on = (g, f, ax, ay, off = 0) => { const d = v3(Math.sin(ax) * Math.cos(ay), Math.sin(ay), Math.cos(ax) * Math.cos(ay)); g.position.copy(d.clone().multiplyScalar(f(d) + off)); g.quaternion.setFromUnitVectors(v3(0, 0, 1), d); return g; };
-const eye = (p, f, ax, ay, s) => { const g = on(mv(grp(p), 1), f, ax, ay, -.02 * s), g2 = mv(grp(g), 2); ball(g, mat(0x24100a), 0, 0, 0, .17 * s, .225 * s, .07 * s); ball(g2, mat(0x9a4e1c), 0, -.09 * s, .045 * s, .105 * s, .085 * s, .035 * s, 12); ball(g2, FLAT(0xffffff), .055 * s, .085 * s, .066 * s, .055 * s, .066 * s, .02 * s, 10); };
+const eye = (p, f, ax, ay, s, ir = 0x9a4e1c) => { const g = on(mv(grp(p), 1), f, ax, ay, -.02 * s), g2 = mv(grp(g), 2); ball(g, mat(0x24100a), 0, 0, 0, .17 * s, .225 * s, .07 * s); ball(g2, mat(ir), 0, -.09 * s, .045 * s, .105 * s, .085 * s, .035 * s, 12); ball(g2, FLAT(0xffffff), .055 * s, .085 * s, .066 * s, .055 * s, .066 * s, .02 * s, 10); };
 const mouth = (p, f, ax, ay, s) => { const g = on(mv(grp(p), 3), f, ax, ay, -.015 * s), h = new T.Shape; h.moveTo(-.2, .06); h.quadraticCurveTo(0, 0, .2, .06); h.quadraticCurveTo(.2, -.24, 0, -.25); h.quadraticCurveTo(-.2, -.24, -.2, .06); const e = new T.ExtrudeGeometry(h, { depth: .04, bevelEnabled: false, curveSegments: 8 }); e.scale(s, s, s); add(e, mat(0x6e1f1f), g); ball(g, mat(0xff7f7c), 0, -.14 * s, .03 * s, .115 * s, .08 * s, .035 * s, 10); };
 const blush = (p, f, ax, ay, s, c = 0xffa49c) => ball(on(grp(p), f, ax, ay, -.035 * s), mat(c), 0, 0, 0, .17 * s, .11 * s, .05 * s, 12);
 const lerpc = (a, b, t) => new T.Color(a).lerp(new T.Color(b), T.MathUtils.clamp(t, 0, 1));
@@ -162,7 +162,47 @@ const cracker = () => { // 鞭炮怪
 const fire = () => { const G = new T.Group; flame(G, 0, -.5, 0, 1.15, 0x1a9cff, 0xd8f6ff); return G; };
 const skylan = () => { const G = new T.Group, g = new T.LatheGeometry([[0, .95], [.45, .93], [.72, .78], [.8, .5], [.72, .05], [.5, -.6], [.44, -.64]].map(a => new T.Vector2(...a)), 14), p = g.attributes.position, c = [], a = new T.Color(0xffd070), b = new T.Color(0xf0502a), k = new T.Color; for (let i = 0; i < p.count; i++) { k.copy(a).lerp(b, (p.getY(i) + .64) / 1.5); c.push(k.r, k.g, k.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = FLAT(0xffffff); m.vertexColors = true; add(g, m, G); return G; };
 
+// 雪花
+const flake = (p, x, y, z, r, m) => { const g = grp(p); g.position.set(x, y, z); for (let i = 0; i < 3; i++) { const a = add(new T.BoxGeometry(r * .2, r * 2, r * .16), m, g); a.rotation.z = i * Math.PI / 3; } for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = add(new T.BoxGeometry(r * .62, r * .15, r * .14), m, g, -Math.sin(a) * r * .66, Math.cos(a) * r * .66, 0); c.rotation.z = a; } return g; };
+const gem = (p, x, y, z, w, h, m, rz = 0, ry = 0) => { const o = add(new T.OctahedronGeometry(1), m, p, x, y, z); o.scale.set(w, h, w * .8); o.rotation.set(0, ry, rz); return o; };
+// 冰燈后：0 生氣、1 開心、2 夥伴（大眼睛）
+const queen = md => {
+  const G = new T.Group, g = GOLD(), ice = PAPER(0x2288f0), pale = PAPER(0x6cc4ff), blue = mat(0x3a78e8), deep = mat(0x2450b8), skin = mat(0xffeee8), sn = FLAT(0xe8f8ff), hair = mat(0xffffff), hc = (u, a) => lerpc(0xf0eeff, 0x9aa4f0, .28 + .32 * Math.sin(a * 2 + 1) + u * .4);
+  const o = lanBody(G, 0x6cc8ff, 1.3, 1.12, 40); o.position.y = -.42; { const R = grp(G); R.position.y = -.42; ribs(R, 1.31, 1.13, 10, .022, mat(0xe8f4ff), .2); }
+  ball(G, mat(0xb4b4f4), 0, .42, -.3, 1.42, 1.22, 1.12, 24); ball(G, skin, 0, .3, .42, 1.13, .93, .94, 26);
+  const ff = d => { for (let t = 2.2; t > 0; t -= .01) { const x = d.x * t, y = d.y * t - .3, z = d.z * t - .42; if (x * x / 1.277 + y * y / .865 + z * z / .884 < 1) return t; } return 1; };
+  for (const s of [-1, 1]) {
+    if (md === 0) angryEye(G, ff, s * .36, .24, 1.3, 0x3cd0ff); else if (md === 1) add(new T.TorusGeometry(.18, .045, 6, 14, Math.PI), mat(0x2a2450), on(mv(grp(G), 1), ff, s * .36, .22, 0), 0, -.05, .01); else eye(G, ff, s * .37, .2, 1.25, 0x3a86ff);
+    blush(G, ff, s * .62, .04, 1.4, 0xff9ab0);
+    // 瀏海、兩側捲髮、後面的長髮
+    tap(G, [[s * .04, 1.16, 1.0], [s * .5, 1.0, 1.3], [s * .95, .62, 1.12], [s * 1.2, .16, .86], [s * 1.12, -.1, .8]], u => .23 * Math.sin(Math.PI * Math.min(1, u * .72 + .24)) + .02, hair, .6, hc, 20, 8);
+    tap(G, [[s * .5, 1.25, .7], [s * 1.12, .98, .72], [s * 1.42, .42, .5], [s * 1.36, -.16, .5]], u => .25 * Math.sin(Math.PI * Math.min(1, u * .7 + .25)) + .02, hair, .7, hc, 18, 8);
+    { const q = mv(grp(G), 6, [s * 1.2, .5, -.2]); tap(q, [[s * 1.1, .7, -.1], [s * 1.75, .5, -.15], [s * 1.95, -.05, -.05], [s * 1.6, -.5, .1], [s * 1.95, -.95, .1], [s * 1.7, -1.3, .15]], u => .3 * (1 - u * .82), hair, .7, hc, 24, 8); tap(q, [[s * .9, .2, -.5], [s * 1.5, -.5, -.6], [s * 1.35, -1.2, -.5], [s * 1.75, -1.6, -.4]], u => .3 * (1 - u * .8), hair, .7, hc, 18, 8); tap(q, spir(s * 1.98, .72, .3, 1.2, s > 0 ? 3.4 : -.3, -s, -.1, .82), u => .13 * (1 - u * .6), hair, 1, hc, 16, 7); }
+    // 耳墜、蝴蝶結、手、緞帶
+    { const q = mv(grp(G), 6, [s * 1.3, .1, .75]); flake(q, s * 1.32, -.12, .82, .2, sn); tassel(q, s * 1.32, -.36, .8, .42, g); }
+    { const b = grp(G); b.position.set(s * .4, -.56, 1.2); b.rotation.set(.1, s * .25, s * .2); ball(b, blue, 0, 0, 0, .38, .25, .14); ball(b, deep, s * .04, 0, .06, .2, .12, .11); }
+    { const q = mv(grp(G), 6, [s * .3, -.7, 1.1]); tap(q, [[s * .2, -.7, 1.15], [s * .5, -1.05, 1.1], [s * .95, -1.35, .9], [s * 1.0, -1.75, .85]], u => .12 + .13 * u, blue, .22, null, 12, 7); flake(q, s * .93, -1.45, 1.02, .11, sn); }
+    ball(G, skin, s * .86, -.5, 1.0, .2, .19, .2, 12);
+  }
+  tap(G, [[-1.22, 1.02, .6], [-.66, 1.3, 1.06], [0, 1.38, 1.22], [.66, 1.3, 1.06], [1.22, 1.02, .6]], () => .14, g);
+  gem(G, 0, 1.85, .78, .3, .68, ice); gem(G, 0, 1.72, .98, .16, .36, pale); for (const s of [-1, 1]) { gem(G, s * .48, 1.7, .68, .23, .54, ice, -s * .22); gem(G, s * .88, 1.46, .5, .19, .44, pale, -s * .48); gem(G, s * 1.2, 1.18, .25, .15, .34, ice, -s * .75); }
+  flake(G, 0, 1.17, 1.33, .23, sn); flake(G, 0, -.56, 1.4, .24, sn); mouth(G, ff, 0, -.02, md ? 1.15 : 1.05); add(new T.CylinderGeometry(.42, .36, .16, 18), g, G, 0, -1.56, 0); ball(G, g, 0, -1.7, 0, .13); tassel(G, 0, -1.76, 0, .72, blue); return G;
+};
+const snow = () => { // 雪球怪
+  const G = new T.Group, b = fluff(G, puffs(14, .3, .62, .78), 0, 0, 0, .92, 12, 0xffffff, 0x86aef0, 30); const f = d => b.f(d) * .92; angryEye(G, f, -.34, .2, 1.25, 0xfff0a0); angryEye(G, f, .34, .2, 1.25, 0xfff0a0);
+  const n = add(new T.ConeGeometry(.12, .5, 8), mat(0xff8a2a), G, 0, .02, 1.02); n.rotation.x = Math.PI / 2; { const m = on(mv(grp(G), 3), f, 0, -.3, -.01); ball(m, mat(0x24306a), 0, 0, 0, .26, .11, .05, 12); for (const s of [-1, 1]) { const t = add(new T.ConeGeometry(.05, .13, 5), FLAT(0xffffff), m, s * .13, .02, .05); t.rotation.x = Math.PI; } }
+  const w = mat(0x7a4a34); for (const s of [-1, 1]) { tap(G, [[s * .8, .1, 0], [s * 1.12, .3, .1], [s * 1.36, .62, .1]], () => .045, w, 1, null, 6, 5); tap(G, [[s * 1.14, .34, .1], [s * 1.4, .36, .1]], () => .035, w, 1, null, 3, 4); } for (const [x, z] of [[-.3, -.1], [0, .1], [.3, -.05]]) gem(G, x, .92, z, .1, .3, PAPER(0x6cd0ff), -x); return G;
+};
+const frost = () => { // 冰燈籠
+  const G = new T.Group, f = ell(1, .92), g = mat(0xdfeaff, { metalness: .8 }); lanBody(G, 0x2a8ae0, 1, .92, 32); ribs(G, 1.01, .93, 8, .028, mat(0xd8f0ff), .4);
+  for (const s of [-1, 1]) { angryEye(G, f, s * .36, .14, 1.35, 0xc8f8ff); add(new T.CylinderGeometry(.42, .42, .16, 18), g, G, 0, s * .9, 0); gem(G, s * .46, 1.12, 0, .15, .42, PAPER(0x7adcff), -s * .4); gem(G, s * 1.02, -.1, 0, .13, .34, PAPER(0x7adcff), -s * 1.1); }
+  gem(G, 0, 1.36, 0, .2, .56, PAPER(0x9ae8ff)); ball(on(mv(grp(G), 3), f, 0, -.28, 0), mat(0x0c1c50), 0, 0, 0, .2, .09, .05, 10); flake(on(grp(G), f, .62, -.3, .05), 0, 0, 0, .17, FLAT(0xffffff)); tassel(G, 0, -.98, 0, .55, mat(0x5a8ae8)); return G;
+};
+const spike = () => { const G = new T.Group, m = PAPER(0x66c8ff), n = PAPER(0xc0f0ff); const c = (x, z, r, h, tx, tz, k) => { const o = add(new T.ConeGeometry(r, h, 5), k ? n : m, G, x + tx * h * .4, h / 2 - .1, z + tz * h * .4); o.rotation.set(tz * .8, x * 9, -tx * .8); }; c(0, 0, .42, 2.5, 0, 0, 1); c(.5, .2, .27, 1.5, .4, .2); c(-.45, .25, .28, 1.65, -.35, .2); c(.05, -.45, .26, 1.4, .05, -.35); c(.1, .5, .22, 1.1, .1, .45, 1); return G; };
+
+// 用到才捏，開遊戲比較快
+const lazy = (f, o) => { let b; return () => (b ||= bake(f(), o))(); };
 export const make = {
-  feng: bake(feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: bake(arm(), { rough: .95, env: .42 }), scarf: bake(scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
-  cloud: bake(cloud(), { rough: .9 }), bad: bake(bad(), { rough: .4 }), cracker: bake(cracker(), { rough: .45 }), sky: bake(skylan()), fire: bake(fire())
+  feng: lazy(() => feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: lazy(() => arm(), { rough: .95, env: .42 }), scarf: lazy(() => scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: lazy(() => king(true), { rough: .4 }), kingHappy: lazy(() => king(false), { rough: .4 }), rabbit: lazy(() => rabbit(), { rough: .55 }),
+  cloud: lazy(() => cloud(), { rough: .9 }), bad: lazy(() => bad(), { rough: .4 }), cracker: lazy(() => cracker(), { rough: .45 }), sky: lazy(() => skylan()), fire: lazy(() => fire()), queen: lazy(() => queen(0), { rough: .5 }), queenHappy: lazy(() => queen(1), { rough: .5 }), queenBud: lazy(() => queen(2), { rough: .5 }), snow: lazy(snow, { rough: .85 }), frost: lazy(frost, { rough: .35 }), spike: lazy(spike, { rough: .2 })
 };

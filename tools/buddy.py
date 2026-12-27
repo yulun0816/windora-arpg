@@ -15,7 +15,7 @@ if __name__=='__main__':
     I=Image.new('RGB',(2400,760))
     for i,s in enumerate(L):
       g.evaluate("()=>{"+F+s+"}");g.screenshot(path=OUT+f'b{i}.png');I.paste(Image.open(OUT+f'b{i}.png').convert('RGB').resize((390,760)),(i*400,0))
-    chk('打贏收服',X("document.getElementById('neu').textContent").startswith('燈籠王加入夥伴了'));s=X(S);chk('熟練度＋7',s['bx']['rabbit']==16,s)
+    chk('打贏收服',X("document.getElementById('neu').textContent").startswith('燈籠王加入夥伴'));s=X(S);chk('熟練度＋7',s['bx']['rabbit']==16,s)
     X("document.getElementById('hm').click()");X("document.getElementById('bdb').click()");X("document.querySelector('.bd[data-k=king]').click()");chk('換夥伴會存',X(S)['buddy']=='king');g.reload();g.wait_for_function("!document.getElementById('play').disabled");X("self.__stop=1;document.getElementById('play').click()");chk('重開後帶小燈籠王',X("__t.G.bd")=='king')
     X("localStorage.setItem('windora_arpg_save','{\"luck\":50,\"win\":[1,1,0],\"fine\":1,\"tr\":{\"hp\":3}}')");g.reload();g.wait_for_function("!document.getElementById('play').disabled");chk('舊存檔能用，福氣還在、王已加入',X("__t.P.luck==50&&__t.P.tr.hp==3&&__t.P.buddy=='rabbit'") and X("(()=>{self.__stop=1;document.getElementById('bdb').click();return !document.querySelector('.bd[data-k=king]').disabled})()"))
     I.save(OUT+'b.png');print(ERR);b.close()
