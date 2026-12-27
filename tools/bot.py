@@ -1,6 +1,6 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map){t.P.win1=[1,1,1];t.P.win2=[1,1,1]}t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map){t.P.win1=[1,1,1];t.P.win2=[1,1,1]}t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});if(sk.kit){t.P.bag.length=0;t.P.eq={};for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0})}for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
 while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;

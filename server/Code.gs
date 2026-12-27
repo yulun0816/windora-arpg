@@ -45,7 +45,7 @@ function plaza_(b) {
       if (r < 0) return { ok: 1, full: 1, list: [], past: [] };
     }
     const me = { s: now, n: name_(b.n), x: num_(b.x, 21), z: num_(b.z, 21), a: num_(b.a, 7),
-      g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-4]$/.test(k)).slice(0, 4),
+      g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-6]$/.test(k)).slice(0, 4),
       b: ['rabbit', 'king', 'ice', 'thunder'].indexOf(b.b) >= 0 ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535 };
     rooms[r][id] = me; cache.put(keys[r], JSON.stringify(rooms[r]), 120);
     let past = []; try { past = JSON.parse(got.past || '[]'); } catch (e) { }
