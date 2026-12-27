@@ -29,7 +29,7 @@
 - https://claude.ai/artifact/H5aLyj2FmHrByAyyawMdyp （只有使用者看得到）
 - slug `8235be2d-cbe5-4dd8-b793-2be538336f0f`，0.1 的版本是 `1798309958-3243`，0.2 的版本是 `1798328940-4261`，0.2.1 是 `1798331986-acef`，0.2.2 是 `1798333030-c691`，0.3 是 `1798333732-4e77`，0.3.1 是 `1798334695-4d5e`，0.4 是 `1798337010-1277`（目前線上）
 - 更新時沿用同一個 slug，先查目前版本再送。版本如果不是上面那個，代表有人改過，要先讀過再動。
-- 現在由八個檔案組成（0.2.1 多了 `fx.js`）：`index.html`、`game.js`、`chars.js`、`world.js`、`sound.js`、`save.js`、`post.js`。
+- 現在由八個檔案組成（0.2.1 多了 `fx.js`）：`index.html`、`game.js`、`chars.js`、`world.js`、`sound.js`、`save.js`、`post.js`、`fx.js`。
 
 ### 檔案放哪裡
 
