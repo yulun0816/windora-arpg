@@ -13,6 +13,13 @@ const FUNNEL = N2 + 'void main(){float a=v.x*6.2832;float s=pow(.5+.5*sin(a*2.+v
 export const bladeMat = () => sh(N2 + 'void main(){vec2 p=(v*2.-1.)*1.3+vec2(.5,0.);float r=length(p),a=abs(atan(p.y,p.x)),w=smoothstep(1.3,.35,a);float e=smoothstep(.1*w+.01,0.,abs(r-1.02+a*a*.08));float d=1.02-r;float tail=step(0.,d)*smoothstep(.75,0.,d)*(.25+1.1*pow(ns(vec2(atan(p.y,p.x)*9.,r*2.5)),2.));vec3 k=mix(c,vec3(1.),e*.45);gl_FragColor=vec4(k,1.)*(e*1.5+tail*1.1)*w*o;');
 export const bladeGeo = flat.clone();
 
+// 燈籠王頭上的火：兩層會往上燒的火牆。r 是生氣程度
+export const kingFire = (cold = 0) => {
+  const N = 40, M = 10, g = new T.BufferGeometry, p = [], u = [], ix = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const a = (i / N - .5) * 3.3, y = j / M, r = 1.12 + y * 2.1; p.push(Math.sin(a) * r * (1 - y * .22), Math.cos(a) * r * .92 + .15 + y * y * .5, -.35 - Math.abs(Math.sin(a)) * .25 - y * .35); u.push(i / N, y); if (i < N && j < M) { const k = j * (N + 1) + i; ix.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } } g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix);
+  const F = N2 + `uniform float r;void main(){float x=v.x*9.+q*3.7,y=v.y;float w=ns(vec2(x*.8,y*2.-t*1.6))-.5;x+=w*2.2*y;float n=ns(vec2(x*1.2,y*2.6-t*3.2))*.62+ns(vec2(x*2.6,y*5.-t*5.6))*.38;float tall=(.34+.3*ns(vec2(x*.75,t*1.3+q*9.))+.16*r)*smoothstep(0.,.16,v.x)*smoothstep(1.,.84,v.x)*(1.1-.5*abs(v.x-.5));float f=smoothstep(0.,.42,tall-y+(n-.5)*.85*(.35+y));vec3 A=mix(vec3(.75,.03,.0),vec3(.02,.12,.9),c.x),B=mix(vec3(1.15,.2,.01),vec3(.08,.5,1.2),c.x),D=mix(vec3(1.5,.72,.1),vec3(.6,1.2,1.5),c.x);vec3 k=mix(A,B,smoothstep(.25,.75,f));k=mix(k,D,smoothstep(.75,1.,f)*smoothstep(.5,.0,y));gl_FragColor=vec4(k,f*.94);`;
+  const G = new T.Group, ms = [0, 1].map(i => { const m = new T.Mesh(g, sh(F, { r: { value: 0 } })); m.material.blending = T.NormalBlending; m.material.uniforms.q.value = i; m.material.uniforms.c.value.setRGB(cold, 0, 0); m.position.z = i ? -.18 : .1; if (i) m.scale.set(1.1, 1.14, 1); m.renderOrder = 1 - i; G.add(m); return m; });
+  G.tick = (t, r) => ms.forEach((m, i) => { m.material.uniforms.t.value = t * (1 + r * .35) + i * 5; m.material.uniforms.r.value = r; }); return G;
+};
 export const makeFx = S => {
   const live = [], pool = {}, fx = { lite: false };
   const take = (k, mk) => { const m = (pool[k] ||= []).pop() || (() => { const m = mk(); m.renderOrder = 1; S.add(m); return m; })(); m.visible = true; return m; };
