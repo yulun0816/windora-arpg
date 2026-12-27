@@ -1,6 +1,7 @@
 // 技能特效：只管好看，不影響規則。全部重複使用，超過上限就丟掉最舊的
 import * as T from 'three';
 import { glowMat } from './world.js';
+import { make } from './chars.js';
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), END = '\n#include <colorspace_fragment>\n}';
 const sh = (fs, u = {}, vs = 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}') => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: vs, fragmentShader: 'varying vec2 v;uniform vec3 c;uniform float q,o,t;' + fs + END, uniforms: { c: { value: new T.Color }, q: { value: 0 }, o: { value: 1 }, t: { value: 0 }, ...u } });
 const N2 = 'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}';
@@ -27,6 +28,7 @@ export const makeFx = S => {
   fx.sparks = (x, y, z, n, c, sp = 9, up = 4, a0 = 0, w = TAU) => { if (fx.lite) n = n / 2 | 0; for (let i = 0; i < n; i++) { const a = a0 + (Math.random() - .5) * w, v = sp * rnd(.4, 1.1); Object.assign(P[pi], { x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: up * rnd(.1, 1.2), l: 1, d: rnd(2, 4), s: rnd(.06, .12) }); sg.setColorAt(pi, C.set(c).multiplyScalar(1.25)); pi = (pi + 1) % NS; } sg.instanceColor.needsUpdate = true; };
   // 花瓣：龍捲風帶著轉，結束時炸開
   const NP = 90, pg = new T.InstancedMesh(new T.CircleGeometry(.13, 5).scale(1, .62, 1), new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), NP), E = new T.Euler, Q = new T.Quaternion, PC = [0xffb0d0, 0xffe090, 0xffffff, 0x9adcff]; pg.frustumCulled = false; for (let i = 0; i < NP; i++) pg.setColorAt(i, C.set(PC[i % 4])); S.add(pg);
+  const s0 = make.sky().children[0], sl = new T.InstancedMesh(s0.geometry, s0.material, 10); let n2 = 0; sl.frustumCulled = false; S.add(sl);
   // 衝刺風尾
   const NT = 18, tg = new T.BufferGeometry, tp = new Float32Array(NT * 6), tu = new Float32Array(NT * 4), ti = [], tr = []; for (let i = 0; i < NT; i++) { tu.set([i / (NT - 1), 0, i / (NT - 1), 1], i * 4); if (i < NT - 1) ti.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } tg.setAttribute('position', new T.BufferAttribute(tp, 3)); tg.setAttribute('uv', new T.BufferAttribute(tu, 2)); tg.setIndex(ti);
   const tm = new T.Mesh(tg, sh(N2 + 'void main(){float e=abs(v.y*2.-1.);float s=pow(ns(vec2(v.x*3.-t*5.,v.y*13.)),2.)*2.2+smoothstep(.5,0.,e)*.45;gl_FragColor=vec4(mix(c+.25,c,smoothstep(0.,.3,v.x)),1.)*s*(1.-v.x)*smoothstep(1.,.6,e)*o;')); tm.frustumCulled = false; tm.visible = false; tm.renderOrder = 1; S.add(tm);
@@ -37,11 +39,14 @@ export const makeFx = S => {
   const TC = [[0x1464ff, 0x28c8ff], [0x1464ff, 0xffa820], [0x18a0ff, 0xff8a18], [0xff5a18, 0xffc030], [0xff2a80, 0xffa820]];
   fx.tornCol = l => TC[Math.min(4, l)];
   fx.update = (dt, t, tors, cam) => {
-    for (let i = live.length; i--;) { const f = live[i]; f.a += dt; const q = f.a / f.t; if (q >= 1) { drop(f); live.splice(i, 1); continue; } if (f.k === 'flash') { f.m.scale.setScalar(f.s * (.6 + .4 * Math.sqrt(q))); f.m.material.opacity = f.o * (1 - q) ** 2; } else { f.m.material.uniforms.q.value = q; } }
+    for (let i = live.length; i--;) { const f = live[i]; f.a += dt; const q = f.a / f.t; if (q >= 1) { drop(f); live.splice(i, 1); continue; } if (f.k === 'mark') f.m.material.uniforms.o.value = .55 * (1 - q); else if (f.k === 'flash') { f.m.scale.setScalar(f.s * (.6 + .4 * Math.sqrt(q))); f.m.material.opacity = f.o * (1 - q) ** 2; } else { f.m.material.uniforms.q.value = q; } }
     let any = false; for (let i = 0; i < NS; i++) { const p = P[i]; if (p.l > 0) { any = true; p.l -= dt * p.d; const f = Math.exp(-dt * 3.2); p.vx *= f; p.vz *= f; p.vy = p.vy * f - dt * 7; p.x += p.vx * dt; p.y = Math.max(.1, p.y + p.vy * dt); p.z += p.vz * dt; Y.set(p.vx, p.vy, p.vz); const v = Y.length() || 1; Y.divideScalar(v); O.set(p.x, p.y, p.z); Z.subVectors(cam.position, O).normalize(); X.crossVectors(Y, Z).normalize().multiplyScalar(p.s * Math.max(0, p.l)); Y.multiplyScalar(Math.min(1.5, .12 + v * .1) * Math.max(.15, p.l)); M.makeBasis(X, Y, Z).setPosition(O); } else M.makeScale(0, 0, 0); sg.setMatrixAt(i, M); } sg.visible = any; sg.instanceMatrix.needsUpdate = true;
     let n = 0; const per = fx.lite ? 14 : 30; for (const w of tors) { const k = w.m.children[1], cs = fx.tornCol(w.lv); k.children.forEach((m, i) => { if (i < 3) { tint(m, cs[i === 1 ? 1 : 0], i === 2 ? .8 : 1.15); m.material.uniforms.t.value = t; m.material.uniforms.o.value = i === 2 ? .75 : 1; } else { m.material.color.set(cs[1]); m.material.opacity = .16 + .05 * Math.sin(t * 17); } }); k.rotation.y = -w.m.rotation.y; k.children[1].rotation.y = -t * 3; for (let i = 0; i < per && n < NP; i++) { const u = (i * .618 + t * (.35 + i % 3 * .1)) % 1, a = -t * (7 - u * 2) + i * 2.4, r = (.35 + 1.25 * u ** 1.1) * w.r / 1.75 * 1.05 * w.g, s = Math.sin(u * Math.PI) * Math.min(1, w.l * 4); Q.setFromEuler(E.set(t * 5 + i, i, t * 7)); M.compose(O.set(w.x + Math.cos(a) * r, .2 + u * 3.3 * w.r / 1.75, w.z + Math.sin(a) * r), Q, X.setScalar(s * 1.45)); pg.setMatrixAt(n++, M); } }
+    n2 = 0; for (const w of tors) if (w.lv > 1) for (let i = 0; i < Math.min(5, w.lv + 1) && n2 < 10; i++) { const a = -t * 3.4 + i / Math.min(5, w.lv + 1) * TAU, r = (1 + .35 * Math.sin(t * 2 + i)) * w.r / 1.75 * w.g, s = .3 * w.g * Math.min(1, w.l * 4); Q.setFromEuler(E.set(.25, t + i, .2)); M.compose(O.set(w.x + Math.cos(a) * r, 1.2 + i * .42, w.z + Math.sin(a) * r), Q, X.setScalar(s)); sl.setMatrixAt(n2++, M); } sl.count = n2; sl.visible = n2 > 0; sl.instanceMatrix.needsUpdate = true;
     pg.count = n; pg.visible = n > 0; pg.instanceMatrix.needsUpdate = true;
   };
+  // 地上慢慢淡掉的痕跡
+  fx.mark = (x, z, r, c, t = 2.2) => { const m = take('mark', () => new T.Mesh(flat, sh(SWIRL))); tint(m, c, .8); m.material.uniforms.t.value = Math.random() * 9; m.position.set(x, .09, z); m.scale.setScalar(r); play({ k: 'mark', m, t }); };
   fx.clear = () => { live.forEach(drop); live.length = 0; tr.length = 0; P.forEach(p => p.l = 0); };
   return fx;
 };

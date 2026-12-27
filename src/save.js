@@ -18,7 +18,7 @@ const load = () => {
   const s = fresh(); let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
   for (const k of ['win', 'best', 'top']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
-  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === 0 ? 0 : 1; s.left = o.left ? 1 : 0; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
+  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
 };
 export const open = (i, s = P) => i < 1 || s.win[i - 1] > 0;
 export let P = load();

@@ -7,6 +7,8 @@ let sd = 11;
 const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 export const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, ...o });
 const GOLD = () => mat(0xf2ab2c, { metalness: .8 });
+const PAPER = (c, g = 1) => { const m = mat(c); m.userData.g = g; return m; }; // 燈籠紙：從裡面透出光
+export const uW = { value: 0 };
 const FLAT = c => new T.MeshBasicMaterial({ color: c });
 export const add = (g, m, p, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 export const grp = p => { const g = new T.Group; p.add(g); return g; };
@@ -34,7 +36,7 @@ export const tap = (p, pts, rad, m, flat = 1, col, N = 26, K = 8) => {
     }
   }
   const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(q, 3)); if (col) g.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals();
-  m = m.clone(); if (col) m.vertexColors = true; return add(g, m, p);
+  const ug = m.userData.g; m = m.clone(); if (ug) m.userData.g = ug; if (col) m.vertexColors = true; return add(g, m, p);
 };
 const spir = (x, y, r, turns, a0, dir, z = 0, shr = .8) => { const a = []; for (let i = 0; i <= 14; i++) { const u = i / 14, t = a0 + dir * u * turns * 6.2832, q = r * (1 - u * shr); a.push([x + Math.cos(t) * q, y + Math.sin(t) * q, z]); } return a; };
 const tassel = (p, x, y, z, s, m) => { const g = new T.LatheGeometry([[0, .05], [.2, 0], [.24, -.18], [.3, -.5], [.42, -1.05], [0, -1.02]].map(a => new T.Vector2(...a)), 14), o = add(g, m, p, x, y, z); o.scale.setScalar(s); return o; };
@@ -55,17 +57,19 @@ export const bake = (G, o = {}) => {
     if (!m.material.vertexColors) { const c = m.material.color, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new T.BufferAttribute(a, 3)); }
     g.applyMatrix4(m.matrixWorld);
     if (o.ao) { const P = g.attributes.position, N = g.attributes.normal, A = g.attributes.color; for (let i = 0; i < n; i++) { const y = T.MathUtils.smoothstep(P.getY(i), -.1, 1.7), k = m.material.isMeshBasicMaterial ? 1 : (.52 + .48 * y) * (.86 + .14 * N.getY(i)); A.setXYZ(i, A.getX(i) * k, A.getY(i) * k, A.getZ(i) * (k * .85 + .15)); } }
-    const k = m.material.isMeshBasicMaterial ? 'u' : m.material.metalness > .5 ? 'm' : 'd'; (by[k] ||= []).push(g);
+    const k = m.material.isMeshBasicMaterial ? 'u' : m.material.userData.g ? 'g' : m.material.metalness > .5 ? 'm' : 'd'; (by[k] ||= []).push(g);
   });
   const out = {}; for (const k in by) out[k] = mergeGeometries(by[k]);
   const base = { rough: .62, env: .55, ...o };
   // 邊緣光：角色輪廓有一圈亮邊，從背景跳出來
   const rim = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rm = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6); outgoingLight += (diffuseColor.rgb * .6 + .4) * vec3(.55, .66, 1.) * rm * (.4 + .6 * clamp(normal.y + .3, 0., 1.)) * (.95 - .75 * min(1., dot(diffuseColor.rgb, vec3(.33))));\n#include <opaque_fragment>'); };
+  const glowIn = s => { rim(s); s.fragmentShader = s.fragmentShader.replace('float rm =', 'float gi = max(0., dot(normalize(vViewPosition), normal)); outgoingLight += diffuseColor.rgb * (.12 + 1.15 * gi * gi) * vec3(1.15, .95, .8); float rm ='); };
+  const wave = s => { rim(s); s.uniforms.uW = uW; s.vertexShader = 'uniform float uW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat wk = smoothstep(-.45, -1.4, position.z); transformed.y += sin(uW * 9. + position.z * 4.) * .2 * wk; transformed.x += sin(uW * 7. + position.z * 3.) * .16 * wk;'); };
   return () => {
     const H = new T.Group; H.mats = [];
     for (const k in out) {
       const M = k === 'u' ? new T.MeshBasicMaterial({ color: new T.Color(1.7, 1.7, 1.7), vertexColors: true, toneMapped: false }) : k === 'm' ? new T.MeshStandardMaterial({ vertexColors: true, metalness: .75, roughness: .28, envMapIntensity: 1.4 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: base.rough, envMapIntensity: base.env, side: base.side ?? T.FrontSide });
-      if (k !== 'u' && !o.ao) M.onBeforeCompile = rim; const m = new T.Mesh(out[k], M); m.castShadow = k !== 'u'; H.add(m); if (k !== 'u') H.mats.push(M);
+      if (k !== 'u' && !o.ao) M.onBeforeCompile = k === 'g' ? glowIn : o.wave ? wave : rim; const m = new T.Mesh(out[k], M); m.castShadow = k !== 'u'; H.add(m); if (k !== 'u') H.mats.push(M);
     }
     return H;
   };
@@ -74,18 +78,22 @@ export const bake = (G, o = {}) => {
 const feng = () => {
   const G = new T.Group, W = 0xf4eef0, B = 0x7f98ea;
   const hb = puffs(26, .86, .36, .9, 1.14, .86, .86).filter(b => !(b[2] > .42 && Math.abs(b[0]) < .72 && b[1] < .5)); hb.push([.26, -.1, .26, .82], [-.26, -.1, .26, .82]);
-  const h = fluff(G, hb, 0, 1.55, 0, 1, 30, W, B, 72);
-  fluff(G, puffs(20, .56, .27, .58, 1, .95, .95), 0, .38, 0, 1, 30, W, B, 48);
-  for (const s of [-1, 1]) { eye(h, h.f, s * .34, .03, 1.12); blush(h, h.f, s * .66, -.2, 1.1); fluff(G, puffs(9, .2, .14, .22), s * .8, .66, .5, 1.05, 30, W, B, 28); ball(G, mat(0xdfe6ff), s * .27, -.36, .16, .17, .2, .22); }
+  const h = fluff(G, hb, 0, 1.55, 0, 1, 30, W, B, 56);
+  fluff(G, puffs(20, .56, .27, .58, 1, .95, .95), 0, .38, 0, 1, 30, W, B, 40);
+  for (const s of [-1, 1]) { eye(h, h.f, s * .34, .03, 1.12); blush(h, h.f, s * .66, -.2, 1.1); ball(G, mat(0xdfe6ff), s * .27, -.36, .16, .17, .2, .22); }
   mouth(h, h.f, 0, -.17, .74);
   tap(G, [[.42, 2.1, .5], [.02, 2.26, .42], [-.34, 2.62, .16], [-.26, 3.0, 0], [.14, 3.2, 0], [.48, 3.06, 0], [.52, 2.8, 0], [.33, 2.72, 0]], u => .36 * Math.pow(1 - u, .62) * Math.min(1, .45 + u * 4) + .03, mat(0xffffff), 1, curl, 36, 14);
   tap(G, spir(.12, 2.02, .3, 1.15, 2.8, 1, .82, .78), u => .13 * (1 - u * .7), mat(0xffffff), 1, curl);
   const red = mat(0xe0332c), t = add(new T.TorusGeometry(.7, .15, 10, 30), red, G, 0, .8, .06); t.rotation.x = Math.PI / 2;
-  for (const [a, b] of [[0, .2], [-.42, -.1]]) tap(G, [[.42, .84, -.5], [.75, .86 + a * .3, -.85], [1.0, .62 + a * .5, -1.15], [1.35, .84 + a + b * .3, -1.4]], u => .08 + .17 * u, red, .25);
+  const air = mat(0xc4dcff); tap(G, [[-.55, .55, -.5], [-1.15, .5, -.55], [-1.6, .78, -.35], [-1.5, 1.12, -.2], [-1.2, 1.02, -.2]], u => .11 * Math.sin(Math.PI * Math.min(1, u * .8 + .16)), air, .45); tap(G, [[.75, 1.5, -.5], [1.35, 1.75, -.5], [1.62, 2.2, -.35], [1.3, 2.42, -.25], [1.12, 2.2, -.25]], u => .1 * Math.sin(Math.PI * Math.min(1, u * .8 + .16)), air, .45);
   ball(G, GOLD(), 0, .7, .9, .17); ball(G, mat(0x3a1a08), 0, .63, 1.06, .035, .035, .035, 8);
   return G;
 };
-const lanBody = (G, c, rx, ry, seg = 48) => { const g = new T.SphereGeometry(1, seg, 24), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = 1 - .05 * Math.pow(Math.abs(Math.sin(Math.atan2(z, x) * 8)), 6); q.setX(i, x * k); q.setZ(i, z * k); } g.computeVertexNormals(); const o = add(g, mat(c), G); o.scale.set(rx, ry, rx); return o; };
+const arm = () => { const G = new T.Group; fluff(G, puffs(9, .2, .14, .22), 0, 0, 0, 1.05, 30, 0xf4eef0, 0x7f98ea, 22); return G; };
+const scarf = () => { const G = new T.Group, red = mat(0xe0332c), hem = mat(0xffc040); for (const [a, b] of [[0, .2], [-.42, -.1]]) { const p = [[.3, .84, -.5], [.55, .88 + a * .3, -.9], [.75, .66 + a * .5, -1.3], [1.0, .84 + a + b * .3, -1.75]]; tap(G, p, u => .09 + .2 * u, red, .25); const e = p[3]; ball(G, hem, e[0], e[1], e[2] + .02, .3, .1, .05, 10); } return G; };
+const lanBody = (G, c, rx, ry, seg = 48) => { const g = new T.SphereGeometry(1, seg, 24), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), k = 1 - .05 * Math.pow(Math.abs(Math.sin(Math.atan2(z, x) * 8)), 6); q.setX(i, x * k); q.setZ(i, z * k); } g.computeVertexNormals(); const o = add(g, PAPER(c), G); o.scale.set(rx, ry, rx); return o; };
+const ribs = (G, rx, ry, n, r, m, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, p = []; for (let k = 0; k <= 6; k++) { const t = .32 + k / 6 * 2.5; p.push([Math.sin(a) * Math.sin(t) * rx, Math.cos(t) * ry, Math.cos(a) * Math.sin(t) * rx]); } tap(G, p, () => r, m, 1, null, 10, 4); } };
+const flame = (G, x, y, z, s, a, b) => { for (const [c, k, o] of [[a, 1, 0], [b, .58, .06]]) tap(G, [[x, y, z + o], [x + .12 * s, y + .4 * s * k, z + o], [x - .06 * s, y + .8 * s * k, z + o], [x + .1 * s, y + 1.25 * s * k, z + o]], u => .3 * s * k * Math.pow(1 - u, .8) * Math.min(1, .55 + u * 3) + .01, FLAT(c), 1, null, 8, 7); };
 const ell = (a, b) => d => 1 / Math.sqrt((d.x * d.x + d.z * d.z) / (a * a) + d.y * d.y / (b * b));
 
 const king = angry => {
@@ -105,21 +113,26 @@ const king = angry => {
   }
   tap(G, [[-1.12, .98, .72], [-.6, 1.16, 1.08], [0, 1.22, 1.2], [.6, 1.16, 1.08], [1.12, .98, .72]], () => .15, g);
   ball(G, g, 0, 1.3, 1.17, .31, .31, .16); ball(G, mat(0xe0201c), 0, 1.3, 1.28, .2, .2, .13); ball(G, mat(0xe0201c), 0, 1.95, .5, .33); add(new T.CylinderGeometry(.3, .4, .3, 18), g, G, 0, 1.6, .5);
+  ribs(G, 1.515, 1.335, 10, .028, g, 1.1); for (const s of [-1, 1]) { blush(G, ff, s * .56, .03, 1.5, angry ? 0xff7a50 : 0xff9a90); for (const [a, q] of [[.62, 1], [1.05, .8]]) { const e = on(grp(G), f, s * a, -.5, -.01); ball(e, FLAT(0xffb428), 0, 0, 0, .2 * q, .3 * q, .05, 12); ball(e, FLAT(0xffe890), 0, -.05, .03, .1 * q, .17 * q, .04, 10); } }
+  if (angry) for (const [x, y, s] of [[-1.05, .95, .8], [1.05, .95, .8], [-.55, 1.35, .95], [.55, 1.35, .95], [0, 1.55, 1.15]]) flame(G, x, y, -.55, s * 1.25, 0xff4a10, 0xffc030);
   mouth(G, ff, 0, -.1, 1.25); const r = add(new T.TorusGeometry(.72, .13, 8, 30), g, G, 0, -1.14, .12); r.rotation.x = Math.PI / 2; ball(G, g, 0, -1.42, .55, .2); tassel(G, 0, -1.6, .5, .85, red); return G;
 };
 const rabbit = () => {
-  const G = new T.Group, cr = mat(0xf9d38e), f = ell(1.22, 1.08), red = mat(0xd9252a), ln = mat(0xd9a662); ball(G, cr, 0, 0, 0, 1.22, 1.08, 1.22, 34);
+  const G = new T.Group, cr = PAPER(0xf2bc74), f = ell(1.22, 1.08), red = mat(0xd9252a), ln = mat(0xd9a662); ball(G, cr, 0, 0, 0, 1.22, 1.08, 1.22, 34);
   for (let i = 0; i < 6; i++) { const o = add(new T.TorusGeometry(1.212, .018, 4, 40), ln, G); o.scale.y = 1.08 / 1.22; o.rotation.y = i / 6 * Math.PI + .26; }
   for (const s of [-1, 1]) { const e = grp(G); e.position.set(s * .52, 1.45, 0); e.rotation.z = -s * .3; ball(e, cr, 0, 0, 0, .34, .78, .2); ball(e, mat(0xf58a84), 0, -.02, .13, .19, .55, .1); eye(G, f, s * .38, .1, 1.2); blush(G, f, s * .72, -.14, 1.1, 0xff9088); ball(G, cr, s * .78, -.82, .72, .25); const b = grp(G); b.position.set(s * .27, -.62, 1.12); b.rotation.set(.25, s * .25, s * .12); ball(b, red, 0, 0, 0, .27, .2, .13); }
   ball(G, red, 0, -.62, 1.2, .12); mouth(G, f, 0, -.1, 1); const fl = grp(G); fl.position.set(.62, .98, .66); fl.rotation.set(-.45, .5, 0); for (let i = 0; i < 5; i++) { const a = i * 1.2566 + .3; ball(fl, mat(0xff9cb8), Math.cos(a) * .19, Math.sin(a) * .19, 0, .165, .165, .07, 10); } ball(fl, GOLD(), 0, 0, .07, .085, .085, .085, 8);
   add(new T.CylinderGeometry(.42, .42, .16, 20), GOLD(), G, 0, -1.12, 0); tassel(G, 0, -1.3, 0, .6, red); return G;
 };
 const cloud = () => { // 烏雲怪
-  const G = new T.Group, b = fluff(G, puffs(16, .62, .36, .7, 1.25, .75, .9), 0, 0, 0, 1, 20, 0x9a86c4, 0x3a2a66, 46); angryEye(G, b.f, -.36, .1, 1.3); angryEye(G, b.f, .36, .1, 1.3);
+  const G = new T.Group, b = fluff(G, puffs(16, .62, .36, .7, 1.25, .75, .9), 0, 0, 0, 1, 20, 0xb49cf0, 0x2a1a5c, 40); angryEye(G, b.f, -.36, .1, 1.45); angryEye(G, b.f, .36, .1, 1.45);
+  const hn = mat(0xffc84a), sw = mat(0xcdbcff), dk = mat(0x1a0f38); for (const s of [-1, 1]) { tap(G, [[s * .42, .55, .1], [s * .62, .92, .1], [s * .5, 1.22, .12]], u => .15 * (1 - u) + .015, hn, 1, null, 7, 6); tap(G, spir(s * .92, .12, .3, 1.2, s > 0 ? 2.4 : .7, -s, .42, .85), u => .085 * (1 - u * .6), sw, 1, null, 14, 5); }
+  { const m = on(grp(G), b.f, 0, -.3, -.02); ball(m, dk, 0, 0, 0, .24, .1, .05, 12); for (const s of [-1, 1]) { const t = add(new T.ConeGeometry(.045, .12, 5), FLAT(0xffffff), m, s * .13, .01, .05); t.rotation.x = Math.PI; } }
   const h = new T.Shape;[[.12, 0], [-.22, -.5], [0, -.5], [-.12, -1], [.32, -.36], [.08, -.36], [.34, 0]].forEach((a, i) => i ? h.lineTo(...a) : h.moveTo(...a)); const e = new T.ExtrudeGeometry(h, { depth: .12, bevelEnabled: false }); for (const x of [-.6, .3]) add(e, FLAT(0xffd23a), G, x, -.6, -.05); return G;
 };
 const bad = () => { // 黑燈籠
-  const G = new T.Group, f = ell(1, .92), g = GOLD(), red = mat(0xd8303a); lanBody(G, 0x5a4a86, 1, .92, 48);
+  const G = new T.Group, f = ell(1, .92), g = GOLD(), red = mat(0xd8303a); lanBody(G, 0x4a2a8a, 1, .92, 32); ribs(G, 1.01, .93, 8, .025, mat(0x1c1036), .4); flame(G, 0, .95, 0, .62, 0x7a30ff, 0xe0a0ff);
+  { const e = on(grp(G), f, .62, -.28, .02); e.rotateZ(.2); add(new T.BoxGeometry(.24, .5, .02), mat(0xffd860), e); for (const y of [-.12, 0, .12]) add(new T.BoxGeometry(.13, .035, .03), mat(0xd02a20), e, 0, y, .005); }
   for (const s of [-1, 1]) { const e = on(grp(G), f, s * .36, .12, 0); ball(e, mat(0x120a1c), 0, 0, 0, .3, .2, .09, 14); ball(e, FLAT(0xff5a8a), s * .06, .05, .08, .09, .045, .02, 8); const y = add(new T.CylinderGeometry(.42, .42, .16, 20), g, G, 0, s * .9, 0); }
   ball(on(grp(G), f, 0, .14, .03), mat(0x120a1c), 0, 0, 0, .14, .04, .05, 8);
   tap(on(grp(G), f, .08, -.32, 0), [[-.24, -.02, 0], [0, -.09, .03], [.26, .1, 0]], () => .035, FLAT(0xffffff));
@@ -128,11 +141,14 @@ const bad = () => { // 黑燈籠
 const cracker = () => { // 鞭炮怪
   const G = new T.Group, g = GOLD(), r = mat(0xf03a34), f = d => .6 / Math.hypot(d.x, d.z); add(new T.CylinderGeometry(.6, .6, 1.7, 24), r, G);
   for (const y of [-.72, .72]) add(new T.CylinderGeometry(.65, .65, .2, 24), g, G, 0, y, 0); angryEye(G, f, -.42, .12, .95, 0xffffff); angryEye(G, f, .42, .12, .95, 0xffffff); ball(on(grp(G), f, 0, -.42, 0), mat(0x4a0c10), 0, 0, 0, .2, .1, .05, 10);
+  for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) { const c = add(new T.CylinderGeometry(.11, .11, .34, 8), r, G, s * (.76 + i * .1), .2 - i * .26, .12); c.rotation.z = s * (.9 - i * .15); const q = add(new T.CylinderGeometry(.118, .118, .06, 8), g, G, s * (.76 + i * .1), .2 - i * .26, .12); q.rotation.z = c.rotation.z; } const t = add(new T.ConeGeometry(.05, .13, 5), FLAT(0xffffff), on(grp(G), f, s * .15, -.34, .04)); t.rotation.x = Math.PI; }
+  for (const a of [2.2, 3.14, 4.1]) { const p = add(new T.BoxGeometry(.34, .34, .03), g, G, Math.sin(a) * .6, 0, Math.cos(a) * .6); p.rotation.order = 'YXZ'; p.rotation.y = a; p.rotation.z = Math.PI / 4; }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, k = add(new T.ConeGeometry(.055, i % 2 ? .3 : .42, 4), FLAT(i % 2 ? 0xff8a20 : 0xffe880), G, .32 + Math.sin(a) * .22, 1.34 + Math.cos(a) * .22, 0); k.rotation.z = -a; }
   for (const s of [-1, 1]) ball(G, mat(0x7a1c24), s * .3, -1.0, .1, .2, .16, .28, 10); tap(G, [[0, .85, 0], [.05, 1.15, 0], [.3, 1.3, 0]], () => .05, mat(0xe8d0a0)); ball(G, FLAT(0xffe060), .32, 1.34, 0, .17, .17, .17, 8); return G;
 };
 const skylan = () => { const G = new T.Group, g = new T.LatheGeometry([[0, .95], [.45, .93], [.72, .78], [.8, .5], [.72, .05], [.5, -.6], [.44, -.64]].map(a => new T.Vector2(...a)), 14), p = g.attributes.position, c = [], a = new T.Color(0xffd070), b = new T.Color(0xf0502a), k = new T.Color; for (let i = 0; i < p.count; i++) { k.copy(a).lerp(b, (p.getY(i) + .64) / 1.5); c.push(k.r, k.g, k.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = FLAT(0xffffff); m.vertexColors = true; add(g, m, G); return G; };
 
 export const make = {
-  feng: bake(feng(), { rough: .95, env: .42, side: T.DoubleSide }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
+  feng: bake(feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: bake(arm(), { rough: .95, env: .42 }), scarf: bake(scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
   cloud: bake(cloud(), { rough: .9 }), bad: bake(bad(), { rough: .4 }), cracker: bake(cracker(), { rough: .45 }), sky: bake(skylan())
 };
