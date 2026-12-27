@@ -315,10 +315,23 @@ const COMP1 = [[['cloud', 5]], [['snow', 3], ['cloud', 2]], [['cloud', 3], ['fro
 const pair = (x, z) => { spawn('spark', x - 1.6, z); spawn('spark', x + 1.6, z); };
 const waveIn = () => { const COMP = [COMP0, COMP1, COMP2][G.map], i = G.fight, L = LAMPS[i], c = G.wave === 0 && G.lit === 0 ? COMP[0] : G.wave === 0 ? pickR(COMP.slice(1, 4)) : pickR(COMP.slice(2)); for (const [k, n] of c) for (let j = 0; j < n + (k === c[0][0] ? G.df.n : 0) + (G.lit > 0 ? 1 : 0) + (G.lit > 1 && k === 'cloud' ? 1 : 0); j++) { const a = Math.random() * TAU, r = rnd(5, 8); later(j * .12, () => spawn(k, L[0] + Math.cos(a) * r, L[1] + Math.sin(a) * r, 1)); } if (G.lit > G.el && G.wave === 1) { G.el++; const a = Math.random() * TAU, k = pickR([['cloud', 'bad'], ['cloud', 'snow', 'frost'], ['cloud', 'drum']][G.map]); later(.7, () => { spawn(k, L[0] + Math.cos(a) * 6.5, L[1] + Math.sin(a) * 6.5, 1, 1); msg('菁英怪出現！', '打倒一定掉裝備', 1.8); sfx('king'); }); } G.wave++; G.grace = 1.4; };
 const lampOn = () => { G.joy = 2; const i = G.fight, L = LAMPS[i]; G.fight = -1; G.wave = 0; G.lit++; world.zones[i].set(true); light(G.lit); puff(L[0], 2.5, L[1], 40, 0xffc850, 9, 6, 1.5); fx.burst(L[0], L[1], 13, 1.3, 0xff7a10, .8); wob(L[0], 2, L[1], 1.4); fx.pillar(L[0], L[1], 2.2, 16, 1.8, 0xff8a20, 1.1); fx.flash(L[0], 2.5, L[1], 16, .6, 0xffb050); fx.sparks(L[0], 3, L[1], 40, 0xffd070, 13, 10); shake = .4; sfx('lamp'); msg('燈塔亮了！', G.lit < 3 ? `還有 ${3 - G.lit} 座` : '有什麼東西要來了…'); heal(35); O.forEach(o => o.g = 1); B.forEach(b => b.l = 0); hud(); if (!P.gid) drop(L[0] + (G.x - L[0]) * .5, L[1] + (G.z - L[1]) * .5); later(1.1, () => showPick(true)); if (G.lit === 3) later(3.2, bossIn); };
-const finish = win => {
+function showReport(visible) {
+  $('end').classList.toggle('photo', !visible);
+  $('viewScene').textContent = visible ? '看合照' : '回結算';
+  $('viewScene').setAttribute('aria-expanded', String(visible));
+}
+$('viewScene').onclick = () => showReport($('end').classList.contains('photo'));
+const finish = (win, retired = false) => {
   if (mode === 'end') return; mode = 'end'; G.win = win; for (const i of ['dash', 'torn', 'tip']) $(i).hidden = true; $('boss').hidden = true; inp.x = inp.z = 0; joy = null; setMood(win ? 1 : 0); Z.forEach(z => z.t = 0); B.forEach(b => b.l = 0);
-  if (win) { sfx('win'); slow = .35; shake = .8; bA.visible = false; bB.visible = true; shield.visible = false; uStorm.value = 0; $('storm').style.opacity = 0; G.boss.y = 0; G.boss.a = 0; const b = G.boss; puff(b.x, 2.5, b.z, 60, 0xffd060, 12, 8, 1.6); fx.burst(b.x, b.z, 14, 1.6, 0xffc040); fx.pillar(b.x, b.z, 3.4, 20, 2.4, 0xffc860, 1.2); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; fx.flash(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 6, 1 + i * .2, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3]); fx.sparks(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 26, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3], 9, 8); } E.slice().forEach(die); light(3.6); world.sky.forEach(s => { s.visible = true; s.position.y = -2 - s.dl * 2; }); msg(`${MAPS[G.map].name}亮起來了！`, `${MAPS[G.map].boss}變回好朋友`, 3); } else { sfx('lose'); slow = .5; msg('小風累倒了…', '', 1.6); }
-  const tm = `${G.t / 60 | 0}:${String(G.t % 60 | 0).padStart(2, '0')}`; $('et').textContent = win ? `${MAPS[G.map].name}亮起來了！` : '差一點點！'; $('ew').textContent = win ? `${MAPS[G.map].boss}恢復笑容，村民都回來了。` : G.boss ? `${MAPS[G.map].boss}還剩 ${Math.ceil(G.boss.hp / G.boss.mhp * 100)}% 生命` : `點亮了 ${G.lit} 座燈塔，再試一次`; $('es').innerHTML = `<div><b>${tm}</b>時間</div><div><b>${G.kills}</b>打倒</div><div><b>Lv ${G.lv}</b>等級</div>`;
+  if (win) { sfx('win'); slow = .35; shake = .8; bA.visible = false; bB.visible = true; shield.visible = false; uStorm.value = 0; $('storm').style.opacity = 0; G.boss.y = 0; G.boss.a = 0; const b = G.boss; puff(b.x, 2.5, b.z, 60, 0xffd060, 12, 8, 1.6); fx.burst(b.x, b.z, 14, 1.6, 0xffc040); fx.pillar(b.x, b.z, 3.4, 20, 2.4, 0xffc860, 1.2); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; fx.flash(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 6, 1 + i * .2, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3]); fx.sparks(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 26, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3], 9, 8); } E.slice().forEach(die); light(3.6); world.sky.forEach(s => { s.visible = true; s.position.y = -2 - s.dl * 2; }); msg(`${MAPS[G.map].name}亮起來了！`, `${MAPS[G.map].boss}變回好朋友`, 3); } else { sfx('lose'); slow = .5; msg(retired ? '本次冒險結束' : '小風累倒了…', '', 1.6); }
+  const tm = `${G.t / 60 | 0}:${String(G.t % 60 | 0).padStart(2, '0')}`;
+  showReport(true);
+  $('viewScene').hidden = !win;
+  $('trip').innerHTML = `<span>${MAPS[G.map].name} ・ ${G.df.name}</span><span id="tripLamps" role="img" aria-label="點亮 ${G.lit} 座燈塔">${$('lamps').innerHTML}</span>`;
+  [...$('tripLamps').children].forEach((lamp,i) => lamp.className = i < G.lit ? 'on' : '');
+  $('et').textContent = win ? '燈火重燃！' : retired ? '冒險結束' : G.boss ? '再戰一次！' : '小風累了，歇一歇';
+  $('ew').textContent = win ? `${MAPS[G.map].boss}恢復笑容，村民都回來了。` : G.boss ? `${MAPS[G.map].boss}還剩 ${Math.ceil(G.boss.hp / G.boss.mhp * 100)}% 生命` : `已點亮 ${G.lit} / 3 座燈塔`;
+  $('es').innerHTML = `<div><b>${tm}</b>時間</div><div><b>${G.kills}</b>打倒</div><div><b>Lv ${G.lv}</b>等級</div>`;
   // 地上沒撿的一起帶走，打贏王再多一件好的
   DR.forEach(d => { loot(d.it); dropOff(d); }); DR = []; if (win) { loot(roll(G.map, dropLuck() + .8, 1, true, P.dex, G.di)); }
   lootUI();
@@ -366,7 +379,7 @@ const people = o => {
   const past = (Array.isArray(o.past) ? o.past : []).filter(ok).slice(0, Math.max(0, 4 - seen.size)); past.forEach((q, i) => { if (seen.has(q.p)) return; seen.add(q.p); let v = AV.get(q.p); if (!v) { v = avatar(); v.live = false; const a = -2.3 + i * 1.5; v.x = v.tx = Math.sin(a) * 6.4; v.z = v.tz = 2 + Math.cos(a) * 5; v.a = v.ta = Math.atan2(-v.x, 9 - v.z); AV.set(q.p, v); } else if (v.live) { v.live = false; } v.n = q.n.slice(0, 16); v.wear(kinds(q), bd(q)); });
   for (const [k, v] of AV) if (!seen.has(k)) { fx.burst(v.x, v.z, 2, .5, 0x9ab0ff); v.off(); AV.delete(k); } peopleUI();
 };
-const peopleUI = () => { const n = [...AV.values()].filter(v => v.live).length + 1; $('pzn').textContent = net < 0 ? '連不上，自己先逛逛' : !net ? '連線中…' : n > 1 ? `現在有 ${n} 個人` : '現在只有你，找朋友一起來'; };
+const peopleUI = () => { const n = [...AV.values()].filter(v => v.live).length + 1; $('pzn').textContent = net < 0 ? '連不上，自己先逛逛' : !net ? '連線中…' : n > 1 ? `現在有 ${n} 個人` : '目前只有你'; };
 const plaza = () => { start(); G.plaza = 1; G.x = rnd(-3, 3); G.z = rnd(6, 9); G.vx = G.vz = 0; Object.assign(G.pal, { x: G.x - 1.3, z: G.z + .6 }); cam.x = G.x; cam.z = G.z; world.zones.forEach(z => z.set(true)); light(3); world.sky.forEach(s => { s.visible = true; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip', 'start']) $(i).hidden = true; $('msg').style.opacity = 0; msgT = 0; $('plz').hidden = false; net = 0; emT = 0; peopleUI(); setMood(0); enter(() => ({ n: P.nick, x: Math.round(G.x * 100) / 100, z: Math.round(G.z * 100) / 100, a: Math.round(G.a * 100) / 100, g: worn().map(i => i.k), b: G.bd || '', e: emE, k: emK }), people); };
 const plazaOff = () => { leave(); for (const v of AV.values()) v.off(); AV.clear(); FLY.forEach(f => f.m && lanP.put(f.m)); FLY.length = 0; $('plz').hidden = true; };
 const stepPlaza = dt => { G.t += dt; G.inv = 0; if (G.dN < 1 && (G.dCd -= dt) <= 0) { G.dN = 1; G.dCd = 0; } G.wv = Math.max(0, (G.wv || 0) - dt); const slip = G.map === 1 && onIce(G.x, G.z); if (G.dashT > 0) { G.dashT -= dt; G.x += G.dx * 21 * dt; G.z += G.dz * 21 * dt; G.a = Math.atan2(G.dx, G.dz); } else { const k = Math.min(1, dt * (slip ? 2.6 : 14)); G.vx += (inp.x * 5 - G.vx) * k; G.vz += (inp.z * 5 - G.vz) * k; G.x += G.vx * dt; G.z += G.vz * dt; } block(G, .55); if (Math.hypot(inp.x, inp.z) > .1) { const q = Math.atan2(inp.x, inp.z) - G.a; G.a += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 16); } const p = G.pal, d = Math.hypot(G.x - p.x, G.z - p.z); if (d > 1.7) { p.x += (G.x - p.x) * dt * 3; p.z += (G.z - p.z) * dt * 3; p.a = Math.atan2(G.x - p.x, G.z - p.z); } world.sky.forEach(s => { s.position.y += s.sp * dt; if (s.position.y > 26) s.position.y = -1; });
@@ -447,7 +460,7 @@ function step(dt) {
   // 清掉用完的
   const sweep = (a, dead, put) => { let n = 0; for (const o of a) if (dead(o)) put(o); else a[n++] = o; a.length = n; };
   for (const z of Z) z.t -= dt; sweep(Z, z => z.t <= 0, z => { { const q = Math.hypot(G.x - z.x, G.z - z.z), dead = z.own && (z.own.hp <= 0 || z.own.frz > 0); if (z.d && !dead && mode === 'play' && q < z.r && !(z.ri && q < z.ri)) harm(z.d); if (mode === 'play') { if (z.bolt) strikeAt(z); if (z.beat && !dead) { fx.burst(z.x, z.z, z.r, .5, 0xff7a40); sfx('drum'); shake = Math.max(shake, .2); } if (z.ann) { fx.burst(z.x, z.z, z.r, .5, 0xa060ff); shake = Math.max(shake, .3); sfx('drum'); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, k = (z.ri + z.r) / 2; fx.pillar(z.x + Math.sin(a) * k, z.z + Math.cos(a) * k, .5, 4, .4, 0xb080ff); } } if (z.zap) { const X = Math.sin(z.a), Y = Math.cos(z.a), k = (G.x - z.x) * X + (G.z - z.z) * Y; if (k > 0 && k < z.len && Math.abs((G.x - z.x) * Y - (G.z - z.z) * X) < .75) harm(z.zap); for (const e of [...E]) if (e.born <= 0 && Math.abs((e.x - z.x) * Y - (e.z - z.z) * X) < .75 + e.r) hurt(e, 30); G.beams = (G.beams || []).filter(b => b.t > 0); G.beams.push({ x0: z.x, z0: z.z, x1: z.x + X * z.len, z1: z.z + Y * z.len, t: .26 }); if (!(G.zs > G.t)) { G.zs = G.t + .2; sfx('thun'); uBolt.value = calm ? .15 : .6; shake = Math.max(shake, .3); } } } if (mode !== 'play') { z.bolt = z.chill = 0; } } if (z.ice && mode === 'play') spike(z.x, z.z, z.r); if (z.chill && mode === 'play') chillAt(z.x, z.z, z.r); if (z.fall) { lanP.put(z.fall); if (mode === 'play') { puff(z.x, .4, z.z, 12, 0xffa040, 7, 4, 1.2); ring(z.x, z.z, .4, 2, .3, 0xffa040); sfx('boom'); } } (z.ann || (z.line ? lineP : zoneP)).put(z.m); });
-  sweep(B, b => b.l <= 0, b => shotP.put(b.m)); sweep(K, b => b.l <= 0, b => bladeP.put(b.m)); sweep(W, w => w.dead || mode === 'end', w => waveP.put(w.m)); sweep(DR, d => d.dead, dropOff); sweep(R, f => f.t <= 0 || mode === 'end', f => fireP.put(f.m)); sweep(F, f => f.t <= 0 || mode === 'end', f => chP.put(f.m)); sweep(H, f => f.l <= 0 || mode === 'end', f => { fx.flash(f.x, .8, f.z, 1.8, .2, 0x40b0ff, .6); fireP.put(f.m); }); sweep(X, t => t.l <= 0 || mode === 'end', t => tornP.put(t.m)); sweep(O, o => o.dead, o => orbP.put(o.m)); if (mode === 'end' && G.endT > 0) { G.endT -= dt / slow; if (G.endT <= 0) { $('end').classList.toggle('win', G.win); $('end').hidden = false; $('hud').hidden = true; if (G.win) { const b = G.boss, w = VW / VH < .8 ? 3.6 : 4.6; G.x = b.x - w; G.z = b.z - .6; G.vx = G.vz = 0; G.a = .15; G.pal = { x: b.x + w, z: b.z - .6, y: 0, a: -.15 }; for (const s of [-w, w]) { fx.burst(b.x + s, b.z - .6, 2.4, .5, 0xffb040); fx.sparks(b.x + s, 1, b.z - .6, 14, 0xffd070, 6, 9); } } $('msg').style.opacity = 0; } }
+  sweep(B, b => b.l <= 0, b => shotP.put(b.m)); sweep(K, b => b.l <= 0, b => bladeP.put(b.m)); sweep(W, w => w.dead || mode === 'end', w => waveP.put(w.m)); sweep(DR, d => d.dead, dropOff); sweep(R, f => f.t <= 0 || mode === 'end', f => fireP.put(f.m)); sweep(F, f => f.t <= 0 || mode === 'end', f => chP.put(f.m)); sweep(H, f => f.l <= 0 || mode === 'end', f => { fx.flash(f.x, .8, f.z, 1.8, .2, 0x40b0ff, .6); fireP.put(f.m); }); sweep(X, t => t.l <= 0 || mode === 'end', t => tornP.put(t.m)); sweep(O, o => o.dead, o => orbP.put(o.m)); if (mode === 'end' && G.endT > 0) { G.endT -= dt / slow; if (G.endT <= 0) { $('end').classList.toggle('win', G.win); $('end').hidden = false; $('summary').scrollTop = 0; $('hud').hidden = true; if (G.win) { const b = G.boss, w = VW / VH < .8 ? 3.6 : 4.6; G.x = b.x - w; G.z = b.z - .6; G.vx = G.vz = 0; G.a = .15; G.pal = { x: b.x + w, z: b.z - .6, y: 0, a: -.15 }; for (const s of [-w, w]) { fx.burst(b.x + s, b.z - .6, 2.4, .5, 0xffb040); fx.sparks(b.x + s, 1, b.z - .6, 14, 0xffd070, 6, 9); } } $('msg').style.opacity = 0; } }
 }
 
 /* ---------- 畫 ---------- */
@@ -599,8 +612,43 @@ const home = () => { if (G?.plaza) plazaOff(); start(); mode = 'menu'; G.a = .16
 // 換地圖：先蓋上淡入畫面，再換，手機才不會看起來當掉
 const setMap = i => { if (!mapOpen(i)) return; P.map = i; if (!open(P.diff)) P.diff = 0; save(); setKey(i); if (world.id !== i) { clear(); world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; } home(); };
 $('maps').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || +b.dataset.i === P.map) return; $('veil').classList.add('on'); setTimeout(() => { setMap(+b.dataset.i); requestAnimationFrame(() => setTimeout(() => $('veil').classList.remove('on'), 120)); }, 260); };
-const goPlaza = () => { unlock(); if (!P.nick) { $('nki').value = ''; $('nke').textContent = ''; $('nick').hidden = false; return; } plaza(); };
-$('pzb').onclick = goPlaza; $('nkx').onclick = () => { $('nick').hidden = true; }; $('nkb').onclick = () => { const s = [...$('nki').value.replace(/[<>&"'`]/g, '').trim()].slice(0, 8).join(''); if (!s) { $('nke').textContent = '先幫自己取個暱稱。'; return; } P.nick = s; save(); $('nick').hidden = $('set').hidden = true; if (canPlaza() && mode === 'menu') plaza(); }; $('nkc').onclick = () => { $('nki').value = P.nick; $('nke').textContent = ''; $('nick').hidden = false; };
+// 分享的網址只有目的地，不帶暱稱、玩家編號或存檔。
+const gameUrl = 'https://yulun0816.github.io/windora-arpg/';
+function showLink(invite) {
+  $('linkTitle').textContent = invite ? '邀朋友來廣場' : '分享風燈島';
+  $('linkInfo').textContent = invite ? '把連結傳給朋友，約好同時進場，靠暱稱認出彼此。這是公開廣場，人多時會分流。' : '和小風一起點亮三座燈塔，收集裝備、挑戰首領，還能和朋友在廣場放天燈！';
+  $('linkUrl').value = invite ? gameUrl + 'src/?plaza=1' : gameUrl;
+  $('linkStatus').textContent = '';
+  $('sendUrl').hidden = !navigator.share;
+  $('sendLink').hidden = false;
+}
+$('shareGame').onclick = () => showLink(false);
+$('invite').onclick = () => showLink(true);
+$('closeLink').onclick = () => $('sendLink').hidden = true;
+$('linkUrl').onclick = e => e.target.select();
+$('copyUrl').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('linkUrl').value);
+    $('linkStatus').textContent = '已複製連結，可以貼給朋友了！';
+  } catch {
+    $('linkUrl').select();
+    $('linkStatus').textContent = '請長按網址，選擇「複製」。';
+  }
+};
+$('sendUrl').onclick = async () => {
+  const url = $('linkUrl').value;
+  try {
+    await navigator.share({title:'風燈島 ARPG', text:url === gameUrl ? $('linkInfo').textContent : '我在風燈島的燈籠廣場等你，一起來放天燈吧！', url});
+  } catch (e) {
+    if (e.name !== 'AbortError') $('linkStatus').textContent = '請改用「複製連結」。';
+  }
+};
+$('notNow').onclick = () => $('join').hidden = true;
+$('joinNow').onclick = () => { $('join').hidden = true; goPlaza(); };
+
+let editingNick = false;
+const goPlaza = () => { editingNick = false; unlock(); if (!P.nick) { $('nki').value = ''; $('nke').textContent = ''; $('nick').hidden = false; return; } plaza(); };
+$('pzb').onclick = goPlaza; $('nkx').onclick = () => { $('nick').hidden = true; }; $('nkb').onclick = () => { const s = [...$('nki').value.replace(/[<>&"'`]/g, '').trim()].slice(0, 8).join(''); if (!s) { $('nke').textContent = '先幫自己取個暱稱。'; return; } P.nick = s; save(); $('nick').hidden = true; if (editingNick) { setUI(); return; } if (canPlaza() && mode === 'menu') plaza(); }; $('nkc').onclick = () => { editingNick = true; $('nki').value = P.nick; $('nke').textContent = ''; $('nick').hidden = false; };
 // 加到主畫面：安卓直接跳安裝，其他的說明怎麼按
 let inst = null; const isApp = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 $('apb').hidden = !self.__pwa || isApp(); $('apb').onclick = async () => { if (inst) { const i = inst; inst = null; i.prompt(); return; } $('apm').hidden = false; $('apm').textContent = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '用 Safari 打開，按「分享」，再選「加入主畫面」。' : '按瀏覽器右上角的選單，再選「加到主畫面」或「安裝」。'; };
@@ -688,7 +736,20 @@ turn.onpointermove = e => {
 turn.onlostpointercapture = () => { dragging = null; };
 $('front').onclick = () => { turnAngle = spinA = 0; };
 let sel = 0, part = 'hat', sellN = 0, bulkN = 0;
-const lootUI = () => { const L = G.loot; $('lootl').hidden = !L.length; $('ew').hidden = !!L.length; if (!L.length) return; snap(L.map(i => i.k)); sel = 0; $('lootl').innerHTML = L.slice(-6).map(i => `<div style="--r:${RAR[i.r][1]}"><img alt="" src="${pics[i.k]}"><span>${GEAR[i.k][0]}</span>${G.fst?.has(i.id) ? '<u>新！</u>' : ''}</div>`).join(''); };
+const lootUI = () => {
+  const items = G.loot;
+  $('spoils').hidden = !items.length;
+  $('lootl').replaceChildren();
+  if (!items.length) return;
+  snap(items.map(i => i.k));
+  sel = 0;
+  const kept = new Set(P.bag.map(i => i.id));
+  $('lootCount').textContent = `戰利品 ・ ${items.length} 件`;
+  $('lootl').innerHTML = items.map(i => {
+    const state = !kept.has(i.id) ? '已售出' : isOn(i) ? '已穿戴' : RAR[i.r][0];
+    return `<div style="--r:${RAR[i.r][1]}"><img alt="${RAR[i.r][0]}" src="${pics[i.k]}"><span>${GEAR[i.k][0]}</span><small>${state}</small>${G.fst?.has(i.id) ? '<u>新</u>' : ''}</div>`;
+  }).join('');
+};
 const gearUI = () => {
   const W = worn(), L = P.bag.filter(i => slot(i.k) === part).sort((a, b) => score(b) - score(a) || a.k.localeCompare(b.k)); snap(P.bag.map(i => i.k)); if (!L.some(i => i.id === sel)) sel = (L.find(isOn) || L[0])?.id || 0; const i = P.bag.find(q => q.id === sel), on = i && isOn(i), cur = W.find(q => slot(q.k) === part), g = gearSum();
   $('glk').textContent = P.luck; $('gsum').textContent = `生命＋${g.hat}　攻擊＋${g.fan}%　速度＋${g.cape}%　爆擊＋${g.charm}%`;
@@ -699,29 +760,49 @@ const gearUI = () => {
 const seen = () => { let c = 0; for (const i of P.bag) if (i.n && slot(i.k) === part) { i.n = 0; c = 1; } if (c) save(); };
 const openGear = () => { unlock(); turnAngle = spinA = 0; gearOn = true; $('start').hidden = true; $('gear').hidden = false; sellN = bulkN = 0; const n = P.bag.find(i => i.n); if (n) part = slot(n.k); sel = n?.id || 0; gearUI(); seen(); };
 // 圖鑑：沒拿過的是黑影，只寫在哪裡掉
-let dxs = ''; const where = k => { const o = GEAR[k][3]; return !o ? '每張地圖' : o.df ? ['困難以上', '噩夢難度'][o.df - 1] : MAPS[o.map].name + (o.boss ? '的王' : ''); };
-const dexUI = () => { const K = Object.keys(GEAR), n = Object.keys(P.dex).length; snap(K.map(k => P.dex[k] ? k : k + '?')); $('dxn').textContent = `收集了 ${n} / ${K.length} 件`;
-  $('dxl').innerHTML = Object.entries(SLOT).map(([s, [nm]]) => { const L = K.filter(k => slot(k) === s), c = L.filter(k => P.dex[k]).length, st = L.filter(k => P.dex[k] === 4).length, ok = prize(s); return `<div class="dx"><div class="dh"><b>${nm}　${c} / ${L.length}</b>${ok ? `<button data-c="${s}">領 ${ok} 福氣</button>` : P.set[s] > 1 ? '<span class="st5">★ 傳說全收滿</span>' : P.set[s] ? `<span class="st5">★ 傳說 ${st} / ${L.length}，集滿送 ${LEGP} 福氣</span>` : `<span>收滿送 ${SETP} 福氣</span>`}</div><div class="dg">${L.map(k => { const r = P.dex[k]; return `<button data-k="${k}" class="${dxs === k ? 'on' : ''}" style="--r:${r ? RAR[r - 1][1] : '#0000'}"><img alt="" src="${pics[r ? k : k + '?']}">${r === 4 ? '<u>★</u>' : ''}<i>${r ? GEAR[k][0] : where(k).replace('的王', '<br>的王')}</i></button>`; }).join('')}</div></div>`; }).join('');
+let dxPart = 'hat', dxs = ''; const where = k => { const o = GEAR[k][3]; return !o ? '每張地圖' : o.df ? ['困難以上', '噩夢難度'][o.df - 1] : MAPS[o.map].name + (o.boss ? '的王' : ''); };
+const dexUI = () => { const K = Object.keys(GEAR), n = Object.keys(P.dex).length; snap(K.filter(k => slot(k) === dxPart).map(k => P.dex[k] ? k : k + '?')); $('dxn').textContent = `${n} / ${K.length}`;
+  $('dexTabs').innerHTML = Object.entries(SLOT).map(([s,[name]]) =>
+    `<button data-part="${s}" aria-pressed="${dxPart === s}" class="${prize(s) ? 'ready' : ''}">${name}</button>`).join('');
+  $('dxl').innerHTML = Object.entries(SLOT).filter(([s]) => s === dxPart).map(([s, [nm]]) => { const L = K.filter(k => slot(k) === s), c = L.filter(k => P.dex[k]).length, st = L.filter(k => P.dex[k] === 4).length, ok = prize(s); return `<div class="dx"><div class="dh"><b>${nm}　${c} / ${L.length}</b>${ok ? `<button data-c="${s}">領 ${ok} 福氣</button>` : P.set[s] > 1 ? '<span class="st5">★ 傳說全收滿</span>' : P.set[s] ? `<span class="st5">★ 傳說 ${st} / ${L.length}，集滿送 ${LEGP} 福氣</span>` : `<span>收滿送 ${SETP} 福氣</span>`}</div><div class="dg">${L.map(k => { const r = P.dex[k]; return `<button data-k="${k}" class="${dxs === k ? 'on' : ''}" style="--r:${r ? RAR[r - 1][1] : '#0000'}"><img alt="" src="${pics[r ? k : k + '?']}">${r === 4 ? '<u>★</u>' : ''}<i>${r ? GEAR[k][0] : where(k).replace('的王', '<br>的王')}</i></button>`; }).join('')}</div></div>`; }).join('');
   const r = P.dex[dxs]; $('dxd').innerHTML = !dxs ? '點一件看說明' : r ? `<b style="color:${RAR[r - 1][1]}">${GEAR[dxs][0]}</b>（最好拿過${RAR[r - 1][0]}）<br>${specT({ k: dxs, r: r - 1 })}・${where(dxs)}${GEAR[dxs][3] ? '' : '都'}會掉` : `<b>還沒拿過</b><br>${where(dxs)}${GEAR[dxs][3] ? '' : '都'}會掉${GEAR[dxs][3]?.boss ? '，打贏才有機會' : GEAR[dxs][3]?.df ? '，每張地圖都有機會' : ''}`; };
-$('dxb').onclick = () => { dxs = ''; $('dex').hidden = false; $('dxl').innerHTML = ''; $('dxn').textContent = '準備中…'; $('dxd').textContent = ''; requestAnimationFrame(() => setTimeout(dexUI)); }; $('dxx').onclick = () => { $('dex').hidden = true; gearUI(); };
-$('dxl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { if (claim(b.dataset.c)) { sfx('lv'); $('dxn').textContent = ''; } } else { dxs = b.dataset.k; sfx('orb'); } dexUI(); };
+$('dexTabs').onclick = e => {
+  const tab = e.target.closest('[data-part]');
+  if (!tab || dxPart === tab.dataset.part) return;
+  dxPart = tab.dataset.part;
+  dxs = '';
+  dexUI();
+  $('dxl').scrollTop = 0;
+};
+$('dxb').onclick = () => { dxPart = part; $('dexTabs').replaceChildren(); dxs = ''; $('dex').hidden = false; $('dxl').innerHTML = ''; $('dxn').textContent = '準備中…'; $('dxd').textContent = ''; requestAnimationFrame(() => setTimeout(() => { if (!$('dex').hidden) dexUI(); })); }; $('dxx').onclick = () => { $('dex').hidden = true; gearUI(); };
+$('dxl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { if (claim(b.dataset.c)) { sfx('lv'); $('dxn').textContent = ''; } } else { dxs = b.dataset.k; sfx('orb'); } dexUI();
+  $('dxd').scrollTop = 0;
+  $('dxl').querySelector('.on')?.scrollIntoView({block:'nearest'});
+};
 const reDress = () => { const h0 = G.g.hat; G.g = gearSum(); G.mhp += G.g.hat - h0; G.hp = G.mhp; dress(); };
 $('grb').onclick = openGear; $('egr').onclick = () => { home(); $('end').hidden = true; openGear(); }; $('gx').onclick = () => { gearOn = false; $('gear').hidden = true; home(); };
 $('gsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; part = b.dataset.s; sel = sellN = bulkN = 0; gearUI(); seen(); sfx('orb'); };
 $('gbag').onclick = e => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.id; sellN = bulkN = 0; gearUI(); sfx('orb'); };
 $('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q => q.id === sel); if (!b || b.disabled || !i) return; if (b.id === 'gon') { equip(i); reDress(); if (isOn(i)) { spinA = -TAU; fx.burst(G.x, G.z, 2.6, .6, RAR[i.r][2]); fx.sparks(G.x, 1, G.z, 24, RAR[i.r][2], 5, 10); sfx('lv'); G.joy = 1.4; } else sfx('orb'); } else if (b.id === 'gup') { if (enhance(i)) { reDress(); fx.pillar(G.x, G.z, 1.3, 6, .8, 0xffb020); fx.sparks(G.x, .6, G.z, 20, 0xffd060, 5, 11); sfx('lamp'); G.joy = 1.4; } } else { if ((i.r > 1 || i.p) && sellN !== i.id) { sellN = i.id; gearUI(); return; } sell(i); sfx('orb'); sel = 0; } sellN = bulkN = 0; gearUI(); };
 $('gbk').onclick = () => { if (!bulkN) { bulkN = 1; gearUI(); return; } bulkN = 0; P.bag.filter(q => !q.r && !q.p && !isOn(q)).forEach(sell); sfx('lv'); gearUI(); };
-const setUI = () => { for (const i of ['snd', 'snd2']) $(i).textContent = '聲音：' + (P.snd ? '開' : '關'); $('fine').textContent = '畫質：' + ['省電', '均衡', '精緻'][P.fine]; $('hand').textContent = '按鈕：' + (P.left ? '左邊' : '右邊'); document.body.classList.toggle('left', !!P.left); $('wipe').textContent = '清除進度'; wipeN = 0; $('quit').textContent = '結束這局'; quitN = 0; };
+const setUI = () => {
+  $('snd').textContent = '聲音：' + (P.snd ? '開' : '關');
+  $('snd2').innerHTML = `遊戲聲音<b>${P.snd ? '開啟' : '關閉'}</b>`;
+  $('snd2').setAttribute('aria-pressed', String(!!P.snd));
+  $('fine').innerHTML = `畫質<b>${['省電', '均衡', '精緻'][P.fine]}</b>`;
+  $('hand').innerHTML = `技能按鈕<b>${P.left ? '左側' : '右側'}</b>`;
+  $('nkc').textContent = P.nick ? '更改暱稱 ・ ' + P.nick : '設定廣場暱稱';
+  document.body.classList.toggle('left', !!P.left); $('wipe').textContent = '清除進度'; wipeN = 0; $('quit').textContent = '結束這局'; quitN = 0; };
 let wipeN = 0, quitN = 0;
 const snd = () => { unlock(); P.snd = toggle() ? 1 : 0; save(); setUI(); }; $('snd').onclick = $('snd2').onclick = snd; setOn(P.snd);
 $('diffs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; P.diff = +b.dataset.i; save(); homeUI(); };
 const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('trb').onclick = openTrain; $('etr').onclick = () => { home(); $('end').hidden = true; openTrain(); };
 $('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
-$('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('set').hidden = false; }; $('stx').onclick = () => { $('set').hidden = true; };
+$('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('apm').hidden = true; $('set').hidden = false; $('prefs').scrollTop = 0; }; $('stx').onclick = () => { $('set').hidden = true; };
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); save(); setUI(); };
 $('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
-$('quit').onclick = () => { if (!quitN++) { $('quit').textContent = '再按一次就結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false); };
+$('quit').onclick = () => { if (!quitN++) { $('quit').textContent = '再按一次就結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
 // 搬進度
 $('mvb').onclick = () => { $('mvt').value = ''; $('mvm').textContent = '複製這裡的碼，到另一個網址貼上。'; impN = 0; $('mvi').textContent = '貼好了，匯入'; $('move').hidden = false; }; $('mvx').onclick = () => { $('move').hidden = true; }; let impN = 0;
 $('mvc').onclick = async () => { const c = toCode(); $('mvt').value = c; try { await navigator.clipboard.writeText(c); $('mvm').textContent = '已複製！到另一個網址的「設定 → 搬進度」貼上。'; } catch { $('mvt').select(); $('mvm').textContent = '請長按上面的碼，選「拷貝」。'; } };
@@ -740,5 +821,6 @@ function loop(now) {
   if (mode === 'play' || mode === 'end') step(g); music(); draw(mode === 'pick' || mode === 'pause' ? 0 : g);
 }
 setKey(P.map); home();
+if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
 draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
 if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, solids, rn, showPick, finish, lampOn };
