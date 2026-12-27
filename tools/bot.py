@@ -1,6 +1,6 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;t.P.diff=sk.d||0;for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;t.P.diff=sk.d||0;for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
 while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;
@@ -18,11 +18,11 @@ while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.ra
 const G=t.G;return{luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
 SK={'新手':{'re':.42,'nz':5,'see':0,'dash':.12,'torn':.3},'一般':{'re':.25,'nz':2,'see':1,'dash':.4,'torn':.6},'高手':{'re':.1,'nz':.5,'see':1,'dash':.9,'torn':1}}
 if __name__=='__main__':
-  # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級
-  n,d,tr=[int(x) for x in (sys.argv[1:]+['12','0','0'][len(sys.argv)-1:])][:3];print('難度',d,'修行',tr)
+  # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級、夥伴（none rabbit king）、夥伴等級
+  n,d,tr=[int(x) for x in (sys.argv[1:4]+['12','0','0'][len(sys.argv[1:4]):])][:3];bd=sys.argv[4] if len(sys.argv)>4 else 'rabbit';bl=int(sys.argv[5]) if len(sys.argv)>5 else 1;print('難度',d,'修行',tr,'夥伴',bd,bl)
   with sync_playwright() as p:
     b,g=page(p)
     for k,s in SK.items():
-      r=[g.evaluate(BOT,{**s,'d':d,'tr':tr}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
+      r=[g.evaluate(BOT,{**s,'d':d,'tr':tr,'bd':bd,'bl':bl}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
       print(k,'贏',len(w),'/',n,'時間',m('t'),'贏時',m('t',w),'王開始',m('boss'),'等級',m('lv'),'打倒',m('k'),'受傷',m('hurt'),'輸在',[(x['lit'],x['bh']) for x in r if not x['win']][:9],'燈',r[0]['l'])
     print(ERR[:4]);b.close()

@@ -146,9 +146,10 @@ const cracker = () => { // 鞭炮怪
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, k = add(new T.ConeGeometry(.055, i % 2 ? .3 : .42, 4), FLAT(i % 2 ? 0xff8a20 : 0xffe880), G, .32 + Math.sin(a) * .22, 1.34 + Math.cos(a) * .22, 0); k.rotation.z = -a; }
   for (const s of [-1, 1]) ball(G, mat(0x7a1c24), s * .3, -1.0, .1, .2, .16, .28, 10); tap(G, [[0, .85, 0], [.05, 1.15, 0], [.3, 1.3, 0]], () => .05, mat(0xe8d0a0)); ball(G, FLAT(0xffe060), .32, 1.34, 0, .17, .17, .17, 8); return G;
 };
+const fire = () => { const G = new T.Group; flame(G, 0, -.5, 0, 1.15, 0x1a9cff, 0xd8f6ff); return G; };
 const skylan = () => { const G = new T.Group, g = new T.LatheGeometry([[0, .95], [.45, .93], [.72, .78], [.8, .5], [.72, .05], [.5, -.6], [.44, -.64]].map(a => new T.Vector2(...a)), 14), p = g.attributes.position, c = [], a = new T.Color(0xffd070), b = new T.Color(0xf0502a), k = new T.Color; for (let i = 0; i < p.count; i++) { k.copy(a).lerp(b, (p.getY(i) + .64) / 1.5); c.push(k.r, k.g, k.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = FLAT(0xffffff); m.vertexColors = true; add(g, m, G); return G; };
 
 export const make = {
   feng: bake(feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: bake(arm(), { rough: .95, env: .42 }), scarf: bake(scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
-  cloud: bake(cloud(), { rough: .9 }), bad: bake(bad(), { rough: .4 }), cracker: bake(cracker(), { rough: .45 }), sky: bake(skylan())
+  cloud: bake(cloud(), { rough: .9 }), bad: bake(bad(), { rough: .4 }), cracker: bake(cracker(), { rough: .45 }), sky: bake(skylan()), fire: bake(fire())
 };
