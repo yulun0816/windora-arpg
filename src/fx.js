@@ -10,7 +10,20 @@ const BURST = N2 + 'void main(){vec2 p=v*2.-1.;float r=length(p),a=atan(p.y,p.x)
 const SWIRL = 'void main(){vec2 p=v*2.-1.;float r=length(p),a=atan(p.y,p.x);float s=pow(.5+.5*sin(a*3.+log(r+.05)*7.+t*11.),3.)+.4*pow(.5+.5*sin(a*5.+log(r+.05)*4.+t*7.),4.);gl_FragColor=vec4(c,1.)*s*smoothstep(1.,.45,r)*smoothstep(.05,.3,r)*o;';
 const PILLAR = N2 + 'void main(){float s=pow(ns(vec2(v.x*16.,v.y*2.-q*5.)),2.)*1.8+.25;gl_FragColor=vec4(c,1.)*s*pow(max(0.,1.-v.y),1.6)*smoothstep(0.,.12,q)*.75*(1.-q)*o;';
 const FUNNEL = N2 + 'void main(){float a=v.x*6.2832;float s=pow(.5+.5*sin(a*2.+v.y*10.-t*12.),4.)+.7*pow(.5+.5*sin(a*3.+v.y*15.-t*17.),7.);s*=.6+.7*ns(vec2(v.x*9.,v.y*5.-t*3.));gl_FragColor=vec4(mix(c,vec3(1.),min(.5,s*.12)),1.)*s*.72*smoothstep(0.,.12,v.y)*smoothstep(1.,.7,v.y)*o;';
-export const bladeMat = () => sh(N2 + 'void main(){vec2 p=(v*2.-1.)*1.3+vec2(.5,0.);float r=length(p),a=abs(atan(p.y,p.x)),w=smoothstep(1.3,.35,a);float e=smoothstep(.1*w+.01,0.,abs(r-1.02+a*a*.08));float d=1.02-r;float tail=step(0.,d)*smoothstep(.75,0.,d)*(.25+1.1*pow(ns(vec2(atan(p.y,p.x)*9.,r*2.5)),2.));vec3 k=mix(c,vec3(1.),e*.45);gl_FragColor=vec4(k,1.)*(e*1.5+tail*1.1)*w*o;');
+// 同一張風刃平面畫出白色刃尖、內弧與向後收束的風痕。
+export const bladeMat = () => sh(`
+void main(){
+  vec2 p=(v*2.-1.)*1.3+vec2(.5,0.);
+  float r=length(p), a=abs(atan(p.y,p.x));
+  float arc=1.-smoothstep(.22,1.38,a);
+  float d=1.06-r-.075*a*a;
+  float rim=1.-smoothstep(.012,.032+arc*.09,abs(d));
+  float inner=1.-smoothstep(.005,.055,abs(d-.18-.05*sin(4.*a)));
+  float tail=smoothstep(0.,.09,d)*(1.-smoothstep(.1,.84,d));
+  float streak=pow(.5+.5*sin(24.*d+5.*a-t*24.),3.);
+  vec3 hue=mix(c,vec3(.85,1.,1.),rim*.78);
+  gl_FragColor=vec4(hue,1.)*(rim*1.48+inner*.76+tail*(.35+streak*.58))*arc*o;
+`);
 export const bladeGeo = flat.clone();
 
 // 燈籠王頭上的火：兩層會往上燒的火牆。r 是生氣程度

@@ -42,7 +42,63 @@ const puff = (x, y, z, n, c, sp = 5, up = 3, s = 1) => { for (let i = 0; i < n; 
 // 每個角色腳下的柔和影子
 const NB = 48, blob = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float a=max(0.,1.-length(v));gl_FragColor=vec4(.05,.03,.14,a*a*(3.-2.*a)*.72);}' }), NB); blob.frustumCulled = false; S.add(blob);
 const rings = []; const ring = (x, z, r0, r1, t, c, y = .12, o = r1 > 6 ? .2 : .75) => { const m = ringP.get(); m.material.color.set(c); m.position.set(x, y, z); rings.push({ m, r0, r1, t, T: t, o }); };
-const nums = []; const num = (x, y, z, s, c, big) => { if (nums.length > 40) nums.shift(); nums.push({ x: x + rnd(-.3, .3), y, z, s, c, big, t: 0 }); };
+// 只改顯示。新數字先選一個空位，之後沿同一條軌跡上浮。
+const nums = [];
+const num = (x,y,z,s,c,big,critical=false) => {
+  const jitter = rnd(-.3,.3);
+  const label = critical ? '爆擊 '+s : String(s);
+  const life = big ? .82 : .68;
+  const cap = fx.lite ? 17 : 32;
+  if (nums.length >= cap) {
+    const old = nums.findIndex(n=>!n.big);
+    if (old < 0 && !big) return;
+    nums.splice(Math.max(0,old),1);
+  }
+  const [sx,sy] = toScr(x,y,z);
+  const width = label.length*12+14;
+  const offsets = [[0,0],[-34,-25],[34,-25],[0,-52],[-59,0],[59,0],[-44,-74],[44,-74]];
+  let best = offsets[0], score = Infinity;
+  for (const off of offsets) {
+    const a = sx+off[0], b = sy+off[1];
+    let penalty = a<width/2 || a>VW-width/2 || b<42 ? 3 : 0;
+    for (const n of nums) {
+      if (Math.abs(a-n.sx)<(width+n.width)/2 && Math.abs(b-n.sy)<25) penalty += n.big ? 2 : 1;
+    }
+    if (penalty<score) { score=penalty; best=off; }
+    if (!score) break;
+  }
+  const [dx,dy]=best;
+  nums.push({x:x+jitter,y,z,label,c,big,critical,life,t:0,width,dx,dy,sx:sx+dx,sy:sy+dy});
+};
+function drawNumbers(dt) {
+  ov.save();
+  ov.textBaseline='middle';
+  const small=VW<380 || VH<360;
+  for (let i=nums.length-1;i>=0;i--) {
+    const n=nums[i];
+    n.t+=dt;
+    if(n.t>=n.life){nums.splice(i,1);continue;}
+    const t=n.t/n.life, [x,y,depth]=toScr(n.x,n.y,n.z);
+    if(depth>1 || depth<-1 || x<0 || x>VW || y>VH+20 || y<0) continue;
+    const pop=calm ? 1 : 1+.22*Math.max(0,1-t*5);
+    const size=Math.round((n.critical?21:n.big?20:16)*(small ? .89 : 1)*pop);
+    const rise=(calm?11:36)*(1-(1-t)**2);
+    const side=calm?0:Math.sign(n.dx)*9*t;
+    ov.font=`900 ${size}px system-ui,sans-serif`;
+    const half=n.width*.5+3;
+    n.sx=clamp(x+n.dx+side,half,VW-half);
+    const roof=G.boss && Math.abs(n.sx-VW/2)<VW*.31 ? (VH<=500?65:136) : 18;
+    n.sy=clamp(y-18+n.dy-rise,roof,VH-15);
+    ov.globalAlpha=Math.min(1,(1-t)*3.7);
+    ov.lineWidth=n.big?5:3.5;
+    ov.strokeStyle=n.critical?'#7d270d':'#231036';
+    ov.strokeText(n.label,n.sx,n.sy);
+    ov.fillStyle=n.critical?'#ffdf63':n.c;
+    ov.fillText(n.label,n.sx,n.sy);
+  }
+  ov.restore();
+}
+
 
 // 龍捲風模型：會轉的風帶
 const tornGeo = (() => { const p = [], ix = [], cl = []; let o = 0; for (let k = 0; k < 7; k++) { const N = 40, ph = k * .9, st = k * .09; for (let i = 0; i <= N; i++) { const u = i / N, t = Math.min(1, st + u * .5), a = ph + u * 9, r = .22 + 1.25 * Math.pow(t, 1.2), w = .3 * Math.sin(u * Math.PI) * (.4 + t); for (const q of [-1, 1]) { p.push(Math.cos(a) * r, t * 3 + q * w * .5, Math.sin(a) * r); const c = k % 2 ? 1 : .7; cl.push(c * .5, c * .72, .95); } if (i < N) { const b = o + i * 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } o += (N + 1) * 2; } const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); g.setIndex(ix); return g; })();
@@ -140,7 +196,9 @@ const crit = () => Math.random() < .12 + G.g.charm / 100, critX = () => 1.8 + gs
 // 扇子的特殊能力：打中時炸火花、凍住
 const fanHit = e => { if (gs('fan4') && e.lastCr && Math.random() * 100 < gs('fan4')) strike(e); if (gs('fan2') && Math.random() * 100 < gs('fan2')) { fx.burst(e.x, e.z, 2.4, .4, 0xff8a20); fx.flash(e.x, 1, e.z, 4, .2, 0xffb040); fx.sparks(e.x, .8, e.z, 14, 0xffc050, 9, 7); for (const o of [...E]) if (o !== e && o.born <= 0 && Math.hypot(o.x - e.x, o.z - e.z) < 2 + o.r) hurt(o, pow() * .7); e === G.boss ? hurtBoss(pow() * .7) : hurt(e, pow() * .7); } if (gs('fan3') && e !== G.boss && Math.random() * 100 < gs('fan3')) { e.frz = Math.max(e.frz || 0, .9); fx.burst(e.x, e.z, 1.8, .35, 0x50b8ff); fx.sparks(e.x, 1, e.z, 8, 0xc0f0ff, 6, 6); sfx('ice'); } };
 const hurt = (e, d, kx = 0, kz = 0) => {
-  if (e.hp <= 0) return; const cr = crit(); e.lastCr = cr; if (cr) d *= critX(); if (e.el) { kx *= .35; kz *= .35; } e.hp -= d; e.fl = 1; const h = e.k === 'cracker' && e.st ? 1.3 : 1; e.kx += kx * h; e.kz += kz * h; if (e.k === 'snow' && e.st === 3) { e.hp -= d * .5; d *= 1.5; } num(e.x, 2.2, e.z, Math.round(d), cr ? '#ffd24a' : '#fff', cr); sfx('hit'); { const a = Math.atan2(e.x - G.x, e.z - G.z); fx.sparks(e.x, 1.1, e.z, cr ? 9 : 4, cr ? 0xffc040 : 0x58b8ff, cr ? 13 : 9, 3, a, 1.8); if (cr) fx.flash(e.x, 1.3, e.z, 3.4, .16, 0xffc050); }
+  if (e.hp <= 0) return; const cr = crit(); e.lastCr = cr; if (cr) d *= critX(); if (e.el) { kx *= .35; kz *= .35; } e.hp -= d; e.fl = 1;
+  e.recoil = Math.atan2(kx || kz ? kx : e.x-G.x, kx || kz ? kz : e.z-G.z);
+  e.impact = .21; const h = e.k === 'cracker' && e.st ? 1.3 : 1; e.kx += kx * h; e.kz += kz * h; if (e.k === 'snow' && e.st === 3) { e.hp -= d * .5; d *= 1.5; } num(e.x, 2.2, e.z, Math.round(d), cr ? '#ffd24a' : '#fff', cr, cr); sfx('hit'); { const a = Math.atan2(e.x - G.x, e.z - G.z); fx.sparks(e.x, 1.1, e.z, cr ? 9 : 4, cr ? 0xffc040 : 0x58b8ff, cr ? 13 : 9, 3, a, 1.8); if (cr) fx.flash(e.x, 1.3, e.z, 3.4, .16, 0xffc050); }
   if (e.hp <= 0) die(e);
 };
 const die = e => { const i = E.indexOf(e); if (i < 0) return; E.splice(i, 1); free(e); G.kills++; if (gs('hat5') && mode === 'play' && G.kills % gs('hat5') === 0) later(.05, () => { nova(G.x, G.z, 4.4, pow() * 1.3); fx.burst(G.x, G.z, 5, .6, 0xff5a30); fx.sparks(G.x, 1, G.z, 24, 0xffd060, 13, 6); G.joy = 1; sfx('drum'); }); if (mode === 'play') { if (e.el) { drop(e.x, e.z, 1); stop = Math.max(stop, .08); shake = Math.max(shake, .4); fx.pillar(e.x, e.z, 1.4, 9, .9, 0xffb020); fx.burst(e.x, e.z, 5, .7, 0xffa020); for (let j = 0; j < 5; j++) orb(e.x + rnd(-1, 1), e.z + rnd(-1, 1), j > 3 ? 1 : 0); } else if (Math.random() < .0015) drop(e.x, e.z); } const c = { cloud: 0xb8a0ff, bad: 0xff9a50, cracker: 0xff5a4a, snow: 0xc8e4ff, frost: 0x50b8ff, drum: 0xff7a50, spark: 0xc080ff }[e.k]; puff(e.x, 1, e.z, 12, c, 6, 4); fx.burst(e.x, e.z, 2.1, .38, c, .8); fx.sparks(e.x, 1, e.z, 7, c, 10, 6); fx.flash(e.x, 1.1, e.z, 3, .2, c, .7); sfx('kill'); stop = Math.max(stop, .02); const n = ED[e.k].xp; for (let j = 0; j < n; j++) orb(e.x + rnd(-.4, .4), e.z + rnd(-.4, .4), 0); if (Math.random() < .05) orb(e.x, e.z, 1); if (G.rare.tea && Math.random() < .14) heal(5); if (e.k === 'cracker' && e.st) boom(e); };
@@ -197,8 +255,17 @@ const zone = (x, z, r, t, d, fn) => { const m = zoneP.get(); m.position.x = x; m
 const line = (x, z, a, len, t) => { const zz = { }; const m = lineP.get(); m.position.x = x; m.position.z = z; m.rotation.y = a; m.children[0].scale.set(.9, 1, len); Object.assign(zz, { x, z, a, len, t, T: t, m, line: 1 }); Z.push(zz); return zz; };
 
 /* ---------- 燈籠王 ---------- */
-const bossIn = () => { E.slice().forEach(e => { puff(e.x, 1, e.z, 6, 0x8a6ad8); free(e); }); E = []; const q = G.map === 1, th = G.map === 2; bA = [kingA, queenA, thunA][G.map]; bB = [kingB, queenB, thunB][G.map]; for (const m of [kingA, kingB, queenA, queenB, thunA, thunB]) m.visible = m === bA; kGlow.material.color.set([0xff6a20, 0x2a90ff, 0x9a50ff][G.map]); const a = Math.atan2(-G.x, -G.z), x = clamp(G.x + Math.sin(a) * 6, -12, 12), z = clamp(G.z + Math.cos(a) * 6 - 1, -12, 12); const bh = G.map ? [0, 9000, 12800][G.map] * (1 + (G.df.boss - 1) * .5) : 7200 * G.df.boss; G.boss = { q, th, sn: 0, x, z, y: 22, hp: bh, mhp: bh, st: 'in', t: 1.5, hit: false, a: 0, last: '', fl: 0, n: 0, dizzy: 0 }; kingG.visible = true; zone(x, z, 3, 1.5, 15); msg(`${MAPS[G.map].boss}來了！`, '紅色地方快閃開', 2.6); sfx('king'); setMood(2); $('boss').hidden = false; hud(); };
-const hurtBoss = (d, big) => { const b = G.boss; if (!b || !b.hit || b.hp <= 0) return; if (b.shd > 0) { if (!(b.png > G.t)) { b.png = G.t + .5; num(b.x, 4.6, b.z, '盾', '#a8e4ff', 1); sfx('hit'); fx.sparks(b.x, 2, b.z + 1.6, 4, 0xb0e8ff, 7, 4); } return; } if (b.dizzy > 0) d *= 1.5; if (G.rare.drum) d *= 1.3; d *= 1 + gs('hat2') / 100; const cr = crit(); b.lastCr = cr; if (cr) d *= critX(); b.hp -= d; b.fl = 1; num(b.x + rnd(-1, 1), 4.4, b.z, Math.round(d), b.dizzy > 0 ? '#ffb040' : cr ? '#ffd24a' : '#fff', cr || big); sfx('hit'); { const a = Math.atan2(G.x - b.x, G.z - b.z); fx.sparks(b.x + Math.sin(a) * 1.9, 1.6, b.z + Math.cos(a) * 1.9, cr ? 8 : 3, cr ? 0xffd050 : 0xffb070, 9, 5, a, 2.4); if (cr) fx.flash(b.x + Math.sin(a) * 2, 2, b.z + Math.cos(a) * 2, 3.4, .16, 0xffc050); } if (b.hp <= 0) { b.hp = 0; b.hit = false; finish(true); } $('boss').querySelector('i').style.transform = `scaleX(${b.hp / b.mhp})`; };
+const bossIn = () => { E.slice().forEach(e => { puff(e.x, 1, e.z, 6, 0x8a6ad8); free(e); }); E = []; const q = G.map === 1, th = G.map === 2; bA = [kingA, queenA, thunA][G.map]; bB = [kingB, queenB, thunB][G.map]; for (const m of [kingA, kingB, queenA, queenB, thunA, thunB]) m.visible = m === bA; kGlow.material.color.set([0xff6a20, 0x2a90ff, 0x9a50ff][G.map]); const a = Math.atan2(-G.x, -G.z), x = clamp(G.x + Math.sin(a) * 6, -12, 12), z = clamp(G.z + Math.cos(a) * 6 - 1, -12, 12); const bh = G.map ? [0, 9000, 12800][G.map] * (1 + (G.df.boss - 1) * .5) : 7200 * G.df.boss; G.boss = { q, th, sn: 0, x, z, y: 22, hp: bh, mhp: bh, st: 'in', t: 1.5, hit: false, a: 0, last: '', fl: 0, n: 0, dizzy: 0 }; kingG.visible = true; zone(x, z, 3, 1.5, 15); msgT = 0; $('msg').style.opacity = 0;
+  const panel = $('boss');
+  panel.dataset.map = G.map;
+  panel.classList.add('arrival');
+  panel.querySelector('i').style.transform = 'scaleX(1)';
+  $('bossPct').textContent = '100%';
+  $('incoming').textContent = '即將落地，快離開紅圈';
+  $('bn').textContent = MAPS[G.map].boss; sfx('king'); setMood(2); $('boss').hidden = false; hud(); };
+const hurtBoss = (d, big) => { const b = G.boss; if (!b || !b.hit || b.hp <= 0) return; if (b.shd > 0) { if (!(b.png > G.t)) { b.png = G.t + .5; num(b.x, 4.6, b.z, '盾', '#a8e4ff', 1); sfx('hit'); fx.sparks(b.x, 2, b.z + 1.6, 4, 0xb0e8ff, 7, 4); } return; } if (b.dizzy > 0) d *= 1.5; if (G.rare.drum) d *= 1.3; d *= 1 + gs('hat2') / 100; const cr = crit(); b.lastCr = cr; if (cr) d *= critX(); b.hp -= d; b.fl = 1; num(b.x + rnd(-1, 1), 4.4, b.z, Math.round(d), b.dizzy > 0 ? '#ffb040' : cr ? '#ffd24a' : '#fff', cr || big, cr); sfx('hit'); { const a = Math.atan2(G.x - b.x, G.z - b.z); fx.sparks(b.x + Math.sin(a) * 1.9, 1.6, b.z + Math.cos(a) * 1.9, cr ? 8 : 3, cr ? 0xffd050 : 0xffb070, 9, 5, a, 2.4); if (cr) fx.flash(b.x + Math.sin(a) * 2, 2, b.z + Math.cos(a) * 2, 3.4, .16, 0xffc050); } const percent = Math.ceil(Math.max(0,b.hp)/b.mhp*100)+'%';
+  if ($('bossPct').textContent !== percent) $('bossPct').textContent = percent;
+  if (b.hp <= 0) { b.hp = 0; b.hit = false; finish(true); } $('boss').querySelector('i').style.transform = `scaleX(${b.hp / b.mhp})`; };
 const bossStep = dt => {
   const b = G.boss; if (!b) return; b.t -= dt; b.fl = Math.max(0, b.fl - dt * 9); if (b.dizzy > 0) b.dizzy -= dt; const dx = G.x - b.x, dz = G.z - b.z, d = Math.hypot(dx, dz) || 1, rage = b.hp < b.mhp * .5, w = rage ? .8 : 1;
   if (b.st !== 'spin' && !(b.dizzy > 0)) { let q = Math.atan2(dx, dz) - b.a; q = Math.atan2(Math.sin(q), Math.cos(q)); b.a += q * Math.min(1, dt * 4); }
@@ -212,7 +279,7 @@ const bossStep = dt => {
     if (b.hit && b.st === 'walk' && !(b.dizzy > 0) && b.sn < 2 && b.hp < b.mhp * [.7, .35][b.sn]) { b.sn++; b.shd = 3; b.sc = 1.2; msg('雷盾！', '站到大鼓旁引落雷，或用龍捲風', 2.8); sfx('king'); fx.burst(b.x, b.z, 5, .7, 0xa060ff); }
     b.sc = (b.sc ?? 3) - dt; if (b.hit && b.sc <= 0) { b.sc = b.shd > 0 ? 2.1 : rage ? 3.2 : 4.6; bolt(G.x + G.vx * .25, G.z + G.vz * .25, 1.7, 1.05, 17); }
   }
-  if (b.st === 'in') { b.y = Math.max(0, 22 * Math.pow(Math.max(0, b.t) / 1.5, 2)); if (b.t <= 0) { b.y = 0; b.hit = true; land(b, 0); b.st = 'walk'; b.t = 1.4; } return; }
+  if (b.st === 'in') { b.y = Math.max(0, 22 * Math.pow(Math.max(0, b.t) / 1.5, 2)); if (b.t <= 0) { b.y = 0; b.hit = true; $('boss').classList.remove('arrival'); land(b, 0); b.st = 'walk'; b.t = 1.4; } return; }
   if (b.st === 'walk') { if (d > 3.4) { b.x += dx / d * dt * (rage ? 2.4 : 1.8); b.z += dz / d * dt * (rage ? 2.4 : 1.8); } if (d < 2.5) harm(10); if (b.t <= 0) { const o = [...(b.q ? ['spike', 'ice8', 'fan', 'crack', ...(b.frz > 0 ? [] : ['freeze'])] : b.th ? ['chase', 'net', 'beat', 'slam', 'crack'] : ['fan', 'slam', 'spin', 'crack']), ...['rain', 'wave'].slice(0, G.di)].filter(k => k !== b.last); b.st = b.last = b.n < 1 ? (b.q ? 'spike' : b.th ? 'beat' : 'fan') : b.n < 2 ? (b.q ? 'freeze' : b.th ? 'net' : 'slam') : b.n === 2 && G.di ? 'rain' : b.n === 3 && G.di > 1 ? 'wave' : pickR(o); b.n++; b.ph = 0; b.t = { fan: .85, slam: 1.15, spin: .7, crack: .6, rain: .8, wave: .2, spike: .35, ice8: .35, freeze: 1, chase: .4, net: .5, beat: .4 }[b.st] * w; if (b.st === 'freeze') { msg('地面要結冰了！', '會滑，提早轉彎', 1.8); sfx('king'); fx.burst(b.x, b.z, 4, .9, 0x40a8ff); } if (b.st === 'rain') { b.sh = 0; msg(b.q ? '冰錐雨！' : b.th ? '雷雨！' : '天燈雨！', '別停在紅圈裡', 1.4); sfx('king'); } if (b.st === 'wave' && !b.sawW) { b.sawW = 1; msg(b.q ? '寒冰環！' : b.th ? '雷環！' : '火環！', '從缺口走出去，或衝刺穿過', 2); } if (b.st === 'fan') aimFan(b, rage); if (b.st === 'slam') { b.sx = b.x; b.sz = b.z; b.tx = G.x; b.tz = G.z; b.T = b.t; zone(b.tx, b.tz, 3.1, b.t, 0); sfx('warn'); } if (b.st === 'spin') { sfx('warn'); zone(b.x, b.z, 2.6, b.t, 12); } if (b.st === 'crack') sfx('king'); } return; }
   if (b.st === 'fan') { if (b.t <= 0) { for (const a of b.fan) shot(b.x + Math.sin(a) * 1.8, b.z + Math.cos(a) * 1.8, a, 9, b.q ? 17 : 19, b.q ? 0xff4a9a : 0xff7a20, .45); sfx('boom'); if (rage && b.ph++ < 1) { b.t = .65; aimFan(b, rage, .5); } else rest(b, 1.3 * w); } return; }
   if (b.st === 'slam') { const q = 1 - b.t / b.T; b.x = b.sx + (b.tx - b.sx) * Math.min(1, q * 1.25); b.z = b.sz + (b.tz - b.sz) * Math.min(1, q * 1.25); b.y = Math.sin(Math.min(1, q) * Math.PI) * 8; b.hit = b.y < 3; if (b.t <= 0) { b.y = 0; b.hit = true; land(b, 28); if (rage && b.ph++ < 1) { b.t = b.T = .85; b.sx = b.x; b.sz = b.z; b.tx = G.x; b.tz = G.z; zone(b.tx, b.tz, 3.1, b.t, 0); } else { b.dizzy = 2; msg('他頭昏了，快打！', '', 1.3); rest(b, 2.1); } } return; }
@@ -233,7 +300,15 @@ const bossStep = dt => {
 };
 const aimFan = (b, rage, o = 0) => { const n = rage ? 7 : 5, a = Math.atan2(G.x - b.x, G.z - b.z); b.fan = []; for (let i = 0; i < n; i++) { const q = a + (i - (n - 1) / 2 + o) * .34; b.fan.push(q); line(b.x, b.z, q, 11, b.t); } sfx('warn'); };
 const rest = (b, t) => { b.st = 'walk'; b.t = b.q ? t * .7 : b.th ? t * .75 : t; };
-const land = (b, d) => { b.sqz = 1; shake = .8; sfx('boom'); puff(b.x, .4, b.z, 26, 0xffb870, 11, 4, 1.5); fx.burst(b.x, b.z, 7.5, .7, 0xff8a40); fx.mark(b.x, b.z, 3.2, 0xff5a10); wob(b.x, .5, b.z, 1.3); fx.sparks(b.x, .4, b.z, 26, 0xffc070, 17, 6); if (d && Math.hypot(G.x - b.x, G.z - b.z) < 3.1) harm(d); };
+const land = (b, d) => {
+  const hue = b.q ? 0x5edaff : b.th ? 0xbb7aff : 0xff8a40;
+  const shine = b.q ? 0xc0faff : b.th ? 0xe6c3ff : 0xffc070;
+  b.sqz = 1; shake = calm ? 0 : .8; sfx('boom');
+  puff(b.x, .4, b.z, 26, shine, 11, 4, 1.5);
+  fx.burst(b.x, b.z, 7.5, .7, hue);
+  fx.mark(b.x, b.z, 3.2, hue);
+  wob(b.x, .5, b.z, 1.3);
+  fx.sparks(b.x, .4, b.z, 26, shine, 17, 6); if (d && Math.hypot(G.x - b.x, G.z - b.z) < 3.1) harm(d); };
 
 /* ---------- 流程 ---------- */
 const COMP1 = [[['cloud', 5]], [['snow', 3], ['cloud', 2]], [['cloud', 3], ['frost', 2]], [['snow', 2], ['frost', 2]], [['cloud', 4], ['snow', 2]], [['snow', 3], ['frost', 2]], [['frost', 2], ['cloud', 3], ['cracker', 2]]], COMP2 = [[['cloud', 5]], [['drum', 2], ['cloud', 3]], [['spark', 2], ['cloud', 3]], [['drum', 3], ['cloud', 2]], [['spark', 2], ['drum', 2]], [['cloud', 4], ['drum', 2]], [['spark', 4], ['cloud', 2]], [['drum', 3], ['bad', 2]]], COMP0 = [[['cloud', 5]], [['cloud', 3], ['bad', 2]], [['cloud', 3], ['cracker', 3]], [['bad', 3], ['cracker', 2]], [['cloud', 5], ['bad', 2]], [['cloud', 3], ['bad', 2], ['cracker', 3]]];
@@ -337,7 +412,7 @@ function step(dt) {
     const tk = P.tips ? '' : G.moved < 3 ? '按住畫面拖動，小風就會走' : G.t > 9 && !G.torned && E.length > 1 ? '點一下畫面：放龍捲風' : G.t > 18 && G.torned && !G.dashed && E.length ? '快速滑一下：衝刺閃躲' : ''; if (tk !== G.tk) { G.tk = tk; tip(tk); }
     // 小怪
     for (const e of [...E]) {
-      if (e.hp <= 0) continue; if (e.born > 0) { e.born -= dt; continue; } const dx = G.x - e.x, dz = G.z - e.z, d = Math.hypot(dx, dz) || 1, D = ED[e.k]; e.t -= dt; e.fl = Math.max(0, e.fl - dt * 9); e.slow = Math.max(0, e.slow - dt); if (e.frz > 0) { e.frz -= dt; e.kx *= .9; e.kz *= .9; if (e.st && e.k !== 'cracker') { e.st = 0; e.t = 1; e.gr = 1; } if (e.k !== 'cracker' || !e.st) continue; } let s = e.sp * (e.slow > 0 ? .5 : 1), ax = dx / d, az = dz / d; if (e.st < 2) e.a = Math.atan2(dx, dz);
+      if (e.hp <= 0) continue; if (e.born > 0) { e.born -= dt; continue; } const dx = G.x - e.x, dz = G.z - e.z, d = Math.hypot(dx, dz) || 1, D = ED[e.k]; e.t -= dt; e.fl = Math.max(0, e.fl - dt * 9); e.impact = Math.max(0,(e.impact || 0)-dt); e.slow = Math.max(0, e.slow - dt); if (e.frz > 0) { e.frz -= dt; e.kx *= .9; e.kz *= .9; if (e.st && e.k !== 'cracker') { e.st = 0; e.t = 1; e.gr = 1; } if (e.k !== 'cracker' || !e.st) continue; } let s = e.sp * (e.slow > 0 ? .5 : 1), ax = dx / d, az = dz / d; if (e.st < 2) e.a = Math.atan2(dx, dz);
       if (e.k === 'cloud') { if (e.st === 0) { if (d < 3 && e.t <= 0) { e.st = 1; e.t = .5; e.ax = ax; e.az = az; } } else if (e.st === 1) { s = -.6; if (e.t <= 0) { e.st = 2; e.t = .32; e.ax = ax; e.az = az; } } else { s = 10; ax = e.ax; az = e.az; if (e.t <= 0) { e.st = 0; e.t = rnd(1, 2); } } if (d < e.r + .5 && e.st === 2) harm(D.d + G.lit * 2); else if (d < e.r + .4) harm(5 + G.lit); }
       if (e.k === 'bad') { if (e.st === 0) { s *= d > 6 ? 1 : d < 3.6 ? -.8 : 0; if (d < 7.5 && e.t <= 0) { e.st = 1; e.t = .65; } } else { s = 0; if (e.t <= 0) { shot(e.x, e.z, e.a, 5.2, D.d + G.lit * 2, 0xd070ff); if (G.lit > 1) shot(e.x, e.z, e.a + .3, 5.2, D.d, 0xd070ff); e.st = 0; e.t = rnd(1.7, 2.8); } } }
       if (e.k === 'snow') { // 雪球：預告一條線，越滾越大直衝，撞到東西就碎開頭昏
@@ -390,7 +465,15 @@ function draw(dt) {
     if (won || G.joy > 0) face(hb, dt, .32, 1.25 + .2 * Math.sin(gt * 9), 0, 1); else if (lose) face(hb, dt, .07, .35); else if (hurtT) face(hb, dt, .1, 1.5); else if (dsh) face(hb, dt, .6, .55, 0, 0, 0, 0, 0, 30); else face(hb, dt, blink(.7) * (low ? .7 : 1), G.sq > .2 || G.up2 > .3 ? 1.6 : menu ? 1 + .3 * Math.max(0, Math.sin(gt * 2.2)) : low ? .5 : .9, 0, menu && Math.sin(gt * .9) > .45 ? 1 : 0, gl, menu ? .02 : 0);
     if (G.bd) { const p = G.pal, m = pals[G.bd], act = p.w > 0 || p.j > 0; face(m, dt, won || G.joy > 0 || p.hop > .1 ? .32 : act ? 1.15 : blink(.23), act ? 1.8 : won ? 1.4 : 1 + .25 * Math.sin(gt * 2.7), act ? -.8 : .3 * Math.sin(gt * 1.7), G.bd === 'rabbit' && (won || G.joy > 0 || p.hop > .1) ? 1 : 0, -gl, 0, Math.sin(gt * 5) * .12 * (menu ? .5 : run)); } }
   for (const e of E) { { const ang = Math.atan2(G.x - e.x, G.z - e.z) - e.a, lx = Math.sin(ang) * .07 + Math.sin(gt * 1.3 + e.ph) * .015, sw = -Math.sin(e.a) * .1; if (e.fl > .25) face(e.m, dt, .15, .5, 1.6, 0, 0, 0, .3, 40); else if (e.st === 1) face(e.m, dt, e.k === 'cracker' ? 1.5 : .62, 1.9 + .3 * Math.sin(gt * 30), -1.1, 0, lx, 0, 0); else if (e.st === 2) face(e.m, dt, 1.35, 2.5, -1.3, 0, 0, 0, .35, 30); else face(e.m, dt, blink(e.ph), .9 + .3 * Math.sin(gt * 3 + e.ph), -.25 + .3 * Math.sin(gt * 1.9 + e.ph), 0, lx, 0, sw); }
-    const m = e.m, D = { s: ED[e.k].s, y: ED[e.k].y * (e.sc ? 1.3 : 1) }, b = e.born > 0 ? 1 - e.born / .45 : 1; let s = D.s * b * (e.gr || 1) * (e.sc || 1), sy = s; if (e.gl) { e.gl.position.set(e.x, 1.5, e.z); e.gl.material.opacity = (.42 + .12 * Math.sin(gt * 5)) * b; if (Math.random() < dt * 9) fx.sparks(e.x + rnd(-.9, .9), rnd(.3, 2), e.z + rnd(-.9, .9), 1, 0xffc040, .6, 6); } if (e.k === 'snow') { m.position.set(e.x, D.y * (e.gr || 1) + (e.st === 0 ? Math.abs(Math.sin(gt * 7 + e.ph)) * .22 : 0), e.z); } else if (e.k === 'drum') { const j = Math.abs(Math.sin(gt * 6 + e.ph)), u = e.st === 1 ? 1 - e.t / .95 : 0; m.position.set(e.x, D.y + (e.st === 0 ? j * .3 : e.st === 1 ? Math.sin(u * Math.PI) * 1.1 : 0), e.z); if (e.st === 1) { sy *= 1 + .15 * u; } if (e.st === 3) { sy *= .84; s *= 1.1; } } else if (e.k === 'cracker') { const j = Math.abs(Math.sin(gt * 9 + e.ph)); m.position.set(e.x, D.y + j * .25, e.z); if (e.st) { s *= 1 + .18 * Math.sin(gt * 40); sy = s; } } else { m.position.set(e.x, D.y + Math.sin(gt * 4 + e.ph) * .14, e.z); if (e.st === 1) { s *= 1.16; sy *= .86; } } { const q = Math.sin(gt * 5.5 + e.ph) * .035 + e.fl * .16; s *= 1 + q; sy *= 1 - q; } m.scale.set(s, sy, s); m.rotation.order = 'YXZ'; m.rotation.z = Math.sin(gt * 3.2 + e.ph) * .09 + e.fl * .2 * Math.sin(e.ph * 9); m.rotation.y = e.a; m.rotation.x = e.k === 'snow' && e.st === 2 ? (e.rl = (e.rl || 0) + dt * e.v * 1.3) : (e.st === 2 ? .4 : 0) + up2(e.a); if (e.st !== 2) e.rl = 0; if (e.k === 'snow' && e.st === 3) m.rotation.z += Math.sin(gt * 12) * .25; const w = e.fl > 0 ? e.fl : e.st === 1 ? .35 + .3 * Math.sin(gt * 30) : 0; for (const q of m.mats) { q.emissive.set(e.fl > 0 ? 0xffffff : e.frz > 0 || e.slow > 0 ? 0x3090ff : 0xff3020); q.emissiveIntensity = Math.max(w, e.frz > 0 ? .8 : e.slow > 0 ? .35 : 0); } }
+    const m = e.m, D = { s: ED[e.k].s, y: ED[e.k].y * (e.sc ? 1.3 : 1) }, b = e.born > 0 ? 1 - e.born / .45 : 1; let s = D.s * b * (e.gr || 1) * (e.sc || 1), sy = s; if (e.gl) { e.gl.position.set(e.x, 1.5, e.z); e.gl.material.opacity = (.42 + .12 * Math.sin(gt * 5)) * b; if (Math.random() < dt * 9) fx.sparks(e.x + rnd(-.9, .9), rnd(.3, 2), e.z + rnd(-.9, .9), 1, 0xffc040, .6, 6); } if (e.k === 'snow') { m.position.set(e.x, D.y * (e.gr || 1) + (e.st === 0 ? Math.abs(Math.sin(gt * 7 + e.ph)) * .22 : 0), e.z); } else if (e.k === 'drum') { const j = Math.abs(Math.sin(gt * 6 + e.ph)), u = e.st === 1 ? 1 - e.t / .95 : 0; m.position.set(e.x, D.y + (e.st === 0 ? j * .3 : e.st === 1 ? Math.sin(u * Math.PI) * 1.1 : 0), e.z); if (e.st === 1) { sy *= 1 + .15 * u; } if (e.st === 3) { sy *= .84; s *= 1.1; } } else if (e.k === 'cracker') { const j = Math.abs(Math.sin(gt * 9 + e.ph)); m.position.set(e.x, D.y + j * .25, e.z); if (e.st) { s *= 1 + .18 * Math.sin(gt * 40); sy = s; } } else { m.position.set(e.x, D.y + Math.sin(gt * 4 + e.ph) * .14, e.z); if (e.st === 1) { s *= 1.16; sy *= .86; } } { const q = Math.sin(gt * 5.5 + e.ph) * .035 + e.fl * .16; s *= 1 + q; sy *= 1 - q; } m.scale.set(s, sy, s); m.rotation.order = 'YXZ'; m.rotation.z = Math.sin(gt * 3.2 + e.ph) * .09 + e.fl * .2 * Math.sin(e.ph * 9); m.rotation.y = e.a; m.rotation.x = e.k === 'snow' && e.st === 2 ? (e.rl = (e.rl || 0) + dt * e.v * 1.3) : (e.st === 2 ? .4 : 0) + up2(e.a); if (e.st !== 2) e.rl = 0; if (e.k === 'snow' && e.st === 3) m.rotation.z += Math.sin(gt * 12) * .25; // 受擊只偏移模型，不移動判定位置或取消怪物的蓄力。
+    if (e.impact > 0 && !calm) {
+      const t = 1-e.impact/.21;
+      const kick = Math.sin(t*TAU)*Math.pow(1-t,2)*(e.lastCr ? .37 : .23)*(e.el ? .55 : 1);
+      m.position.x += Math.sin(e.recoil)*kick;
+      m.position.z += Math.cos(e.recoil)*kick;
+      m.rotation.z -= Math.sin(e.recoil-e.a)*kick;
+    }
+    const w = e.fl > 0 ? e.fl : e.st === 1 ? .35 + .3 * Math.sin(gt * 30) : 0; for (const q of m.mats) { q.emissive.set(e.fl > 0 ? (e.lastCr ? 0xffbb46 : 0x98dcff) : e.frz > 0 || e.slow > 0 ? 0x3090ff : 0xff3020); q.emissiveIntensity = Math.max(w, e.frz > 0 ? .8 : e.slow > 0 ? .35 : 0); } }
   const b = G.boss; if (b) { const hz = b.dizzy > 0; kingG.position.set(b.x, 2.95 + b.y + Math.sin(gt * 2.6) * .16 - (hz ? .35 : 0), b.z); kingG.rotation.set((hz ? .1 : 0) + up2(b.a), b.a, hz ? Math.sin(gt * 9) * .22 : Math.sin(gt * 2) * .04); const w = b.fl * .5; for (const q of bA.mats) { q.emissive.set(b.fl > .3 ? 0xffffff : b.q ? 0x1060ff : b.th ? 0x7a20ff : 0xff3a10); q.emissiveIntensity = Math.max(w, b.rage ? .22 + .1 * Math.sin(gt * 8) : 0); } kGlow.material.opacity = b.rage ? .75 : .45; if (mode === 'end' && G.win) { kingG.rotation.y = Math.sin(gt * 2) * .3; kingG.position.y += Math.abs(Math.sin(gt * 4)) * .5; } }
   if (b) { // 王的表情和身體：蓄力吸氣、起跳壓扁、落地彈、頭昏轉眼珠
     const won = mode === 'end' && G.win, hz = b.dizzy > 0, r = b.rage ? 1 : 0, q = b.T ? clamp(1 - b.t / b.T, 0, 1) : 0, br = Math.sin(gt * 2.6) * .022; b.sqz = Math.max(0, (b.sqz || 0) - dt * 2.4); let sx = 1 - br, sy = 1 + br; shield.material.color.set(b.th ? 0xb070ff : 0x7ad0ff); if (b.shd > 0 && b.th && dt > 0 && Math.random() < dt * 14) fx.sparks(b.x + rnd(-2.5, 2.5), rnd(1, 5), b.z + rnd(-2, 2), 2, 0xffe060, 5, 3); (b.q ? qFire : kFire).tick(gt, r + (b.st === 'spin' || b.st === 'rain' ? .5 : 0)); qFire.visible = !!b.rage; shield.visible = b.shd > 0; if (b.shd > 0) { shield.position.set(b.x, 2.9 + b.y, b.z); shield.rotation.y = gt * .7; shield.scale.setScalar(1.35 + .04 * Math.sin(gt * 6)); } uStorm.value += ((b.storm && !won ? 1 : 0) - uStorm.value) * Math.min(1, dt * 1.5); $('storm').style.opacity = (uStorm.value * .9).toFixed(2); if (bA.visible && dt > 0 && Math.random() < dt * (r ? 26 : 12)) fx.sparks(b.x + rnd(-1.8, 1.8), 4.6 + b.y + rnd(0, 1), b.z - .6, 1, b.q ? 0x80d8ff : b.th ? (r ? 0xffe060 : 0xc090ff) : r ? 0xff5a18 : 0xffa030, 1.6, 9);
@@ -403,7 +486,7 @@ function draw(dt) {
     else face(bA, dt, b.fl > .6 ? .35 : blink(.4), .85 + .25 * Math.sin(gt * 2.3) + r * .35, (r ? -1.2 : -.35) + .35 * Math.sin(gt * 1.4), 0, lx, 0, Math.sin(gt * 2) * .08);
     const z = b.sqz * Math.cos((1 - b.sqz) * 11) * .26; kingG.scale.set(1.35 * sx * (1 + z), 1.35 * sy * (1 - z), 1.35 * sx * (1 + z)); }
   for (const q of FL) { q.m.position.set(q.x, q.moon ? 1 : 1.2 + Math.min(1, q.t * 2.2) * 1.3, q.z); q.m.rotation.y = q.moon ? gt * 14 : gt * 2; if (q.moon) q.m.rotation.z = .25; }
-  for (const b of K) { b.m.position.set(b.x, .95, b.z); b.m.rotation.y = b.a - Math.PI / 2; b.m.scale.setScalar(b.r * 1.75 * b.v); b.m.rotation.y += (.46 - b.l) * (b.v > 1 ? 1.2 : 0); b.m.material.uniforms.o.value = Math.min(1, b.l * 7); }
+  for (const b of K) { b.m.position.set(b.x, .95, b.z); b.m.rotation.y = b.a - Math.PI / 2; b.m.scale.setScalar(b.r * 1.75 * b.v); b.m.rotation.y += (.46 - b.l) * (b.v > 1 ? 1.2 : 0); b.m.material.uniforms.t.value = calm ? 0 : .46 - b.l; b.m.material.uniforms.o.value = Math.min(1, b.l * 7); }
   for (const k in pals) { const m = pals[k]; m.visible = G.bd === k && !gearOn; if (!m.visible) continue; const p = G.pal, kg = k !== 'rabbit', b = k === 'ice' ? .42 : k === 'thunder' ? .42 : kg ? .4 : .45, w = p.w > 0 ? 1.22 : 1, q = p.hop || 0; m.position.set(p.x, (kg ? 1.12 : .85) + p.y + Math.abs(Math.sin(gt * (menu ? 2.4 : 5))) * .13, p.z); m.rotation.order = 'YXZ'; m.rotation.set(up2(p.a) * (menu ? 0 : .8) - (p.w > 0 ? .3 : 0), p.a + (menu ? Math.sin(gt * 1.3) * .15 : 0), Math.sin(gt * 3) * .06); m.scale.set(b * w * (1 + q * .2), b * w * (1 - q * .25), b * w * (1 + q * .2)); }
   for (const f of R) { const k = Math.min(1, f.t * 1.6, (1.8 - f.t) * 9); f.m.position.set(f.x, .42 * k, f.z); f.m.rotation.y = f.ph; f.m.scale.setScalar(.85 * k * (1 + .12 * Math.sin(gt * 30 + f.ph))); }
   for (const d of DR) { const k = Math.min(1, d.t * 3), w = d.m.k * k; d.m.position.set(d.x, 1.15 + Math.sin(gt * 3) * .13 + Math.sin(k * Math.PI) * 1.4, d.z); d.m.rotation.set(.25, gt * 1.8, 0); d.m.scale.setScalar(w); d.b.scale.set(k, k * (1 + d.it.r * .25), k); }
@@ -446,8 +529,41 @@ function draw(dt) {
   const dc = G.dN > 0 ? 0 : G.dCd / G.dMax, tc = G.tCd / (G.tMax || 8); $('dash').children[0].style.setProperty('--c', dc * 360 + 'deg'); $('torn').children[0].style.setProperty('--c', tc * 360 + 'deg'); for (const [i, c, s] of [['dash', dc, G.dCd], ['torn', tc, G.tCd]]) { const e = $(i), off = c > 0; if (e.off && !off && mode === 'play') { e.classList.remove('rdy'); void e.offsetWidth; e.classList.add('rdy'); } e.off = off; e.classList.toggle('off', off); const n = off && s > .9 ? String(Math.ceil(s)) : ''; if (e.n !== n) e.children[2].textContent = e.n = n; }
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; }
 }
+// 落點外側的符號跟著原本的紅圈計時。中央留空，讓玩家看見小風。
+function drawArrival(b) {
+  const phase=clamp(1-b.t/1.5,0,1);
+  const count=fx.lite?6:10;
+  ov.save();
+  ov.fillStyle=b.q?'#b9f6ff':b.th?'#e8baff':'#ffd684';
+  ov.strokeStyle='#291334';
+  ov.lineWidth=1.5;
+  for (let i=0;i<count;i++) {
+    const a=TAU*i/count+(calm?0:phase*.6);
+    const r=calm?3.4:3.32+1.22*(1-phase)**2;
+    const [x,y,z]=toScr(b.x+r*Math.cos(a),.18,b.z+r*Math.sin(a));
+    if (z>1 || z< -1) continue;
+    ov.save();ov.translate(x,y);
+    const scale=clamp(VH/500,.7,1.12);
+    ov.scale(scale,scale);
+    ov.beginPath();
+    if(b.th) {
+      ov.moveTo(1,-8);ov.lineTo(-5,1);ov.lineTo(-1,1);ov.lineTo(-2,8);ov.lineTo(5,-2);ov.lineTo(1,-2);
+    } else if(b.q) {
+      for(let k=0;k<12;k++){
+        const angle=k*TAU/12, len=k%2?2.4:7;
+        ov.lineTo(Math.cos(angle)*len,Math.sin(angle)*len);
+      }
+    } else {
+      ov.moveTo(0,-8);ov.quadraticCurveTo(0,-2,6,0);ov.quadraticCurveTo(0,2,0,8);
+      ov.quadraticCurveTo(0,2,-6,0);ov.quadraticCurveTo(0,-2,0,-8);
+    }
+    ov.closePath();ov.stroke();ov.fill();ov.restore();
+  }
+  ov.restore();
+}
 function overlay(dt) {
   ov.clearRect(0, 0, VW, VH); ov.textAlign = 'center'; ov.lineJoin = 'round';
+  if (G.boss?.st === 'in' && mode === 'play') drawArrival(G.boss);
   for (const e of E) if (e.hp < e.mhp && e.born <= 0) { const [x, y] = toScr(e.x, 2.5, e.z); if (e.el) { ov.fillStyle = '#1a0f38cc'; ov.fillRect(x - 35, y - 9, 70, 8); ov.fillStyle = '#ffb52e'; ov.fillRect(x - 34, y - 8, 68 * Math.max(0, e.hp / e.mhp), 6); ov.font = '900 15px system-ui,sans-serif'; ov.lineWidth = 4; ov.strokeStyle = '#3a1c08'; ov.strokeText('菁英', x, y - 14); ov.fillStyle = '#ffd870'; ov.fillText('菁英', x, y - 14); continue; } ov.fillStyle = '#1a0f38cc'; ov.fillRect(x - 17, y, 34, 5); ov.fillStyle = '#ff7a5a'; ov.fillRect(x - 16, y + 1, 32 * Math.max(0, e.hp / e.mhp), 3); }
   if (G.bolts) for (const b of G.bolts) { b.t -= dt; if (b.t <= 0) continue; let [x, y] = toScr(b.x, .3, b.z); ov.globalAlpha = Math.min(1, b.t * 9); for (const [w, c] of [[15, '#ffd04040'], [7, '#ffe880b0'], [2.5, '#ffffff']]) { ov.strokeStyle = c; ov.lineWidth = w; ov.beginPath(); ov.moveTo(x, y); b.s.forEach((q, i) => ov.lineTo(x + q, y - (i + 1) * (b.big ? 46 : 32))); ov.moveTo(x + b.s[2], y - 96); ov.lineTo(x + b.s[2] + 26, y - 70); ov.lineTo(x + b.s[2] + 34, y - 46); ov.stroke(); } ov.globalAlpha = 1; }
   if (G.plaza) { for (const v of AV.values()) nameTag(v.live ? v.n : v.n + '（來過）', v.x, v.z, v.live ? '#fff' : '#b8acd8'); nameTag(P.nick || '小風', G.x, G.z, '#ffd878'); }
@@ -455,7 +571,7 @@ function overlay(dt) {
   const zigzag = (x0, z0, x1, z1, y, A, W) => { const [a, b] = toScr(x0, y, z0), [c, d] = toScr(x1, y, z1), n = 12, P = []; for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? rnd(-A, A) : 0; P.push([a + (c - a) * u + j, b + (d - b) * u + (i && i < n ? rnd(-A, A) : 0)]); } for (const [w, q] of W) { ov.strokeStyle = q; ov.lineWidth = w; ov.beginPath(); P.forEach((p, i) => i ? ov.lineTo(...p) : ov.moveTo(...p)); ov.stroke(); } };
   for (const e of E) if (e.k === 'spark' && e.mate && e.bm > 1.3 && e.ph > e.mate.ph && E.includes(e.mate) && Math.hypot(e.x - e.mate.x, e.z - e.mate.z) < 8) { if (e.bm > 2.2) zigzag(e.x, e.z, e.mate.x, e.mate.z, 1, 7, [[14, '#ff3a7040'], [6, '#ff70c0d0'], [2.5, '#fff']]); else zigzag(e.x, e.z, e.mate.x, e.mate.z, .2, 0, [[5, `rgba(255,50,50,${.35 + .3 * Math.sin(gt * 26)})`]]); }
   if (G.beams) for (const b of G.beams) { b.t -= dt; if (b.t > 0) { ov.globalAlpha = Math.min(1, b.t * 7); zigzag(b.x0, b.z0, b.x1, b.z1, .6, 9, [[20, '#8a50ff50'], [9, '#c8a0ffc0'], [3, '#fff']]); ov.globalAlpha = 1; } }
-  for (let i = nums.length; i--;) { const n = nums[i]; n.t += dt; if (n.t > .75) { nums.splice(i, 1); continue; } const [x, y] = toScr(n.x, n.y + n.t * 1.8, n.z), s = (n.big ? 25 : 17) * (n.t < .1 ? 1.4 - n.t * 4 : 1); ov.globalAlpha = Math.min(1, (0.75 - n.t) * 4); ov.font = `900 ${s}px system-ui,sans-serif`; ov.lineWidth = 4; ov.strokeStyle = '#2a1040'; ov.strokeText(n.s, x, y); ov.fillStyle = n.c; ov.fillText(n.s, x, y); } ov.globalAlpha = 1;
+  drawNumbers(dt);
   if (joy && joy.mv) { ov.strokeStyle = '#ffffff66'; ov.lineWidth = 3; ov.beginPath(); ov.arc(joy.ox, joy.oy, 46, 0, TAU); ov.stroke(); ov.fillStyle = '#ffffff99'; ov.beginPath(); ov.arc(joy.ox + inp.x * 40, joy.oy + inp.z * 40, 19, 0, TAU); ov.fill(); }
 }
 
