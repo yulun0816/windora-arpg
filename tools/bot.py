@@ -1,7 +1,11 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map){t.P.win1=[1,1,1];t.P.win2=[1,1,1]}t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});if(sk.kit){t.P.bag.length=0;t.P.eq={};for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0})}for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
-while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map){t.P.win1=[1,1,1];t.P.win2=[1,1,1]}t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});if(sk.kit){t.P.bag.length=0;t.P.eq={};for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0})}for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let fz='',ft=null;
+// 選卡：rand 亂選、best 挑強的、fuse 一心湊合體技（會用換一批）
+const O1=['multi','dmg','rate','torn','bolt','split','lan','pop','big','still','pal','trail','heal','ward','cold','dash','move'];
+const choose=G=>{const m=sk.pk||'rand';if(G.offRare||m=='rand')return Math.random()*G.offer.length|0;const go=()=>{let b=0,q=-1e9;G.offer.forEach((k,i)=>{let v=-O1.indexOf(k)*.05;if(m=='fuse'&&!G.fus&&t.FUSE){const f=Object.values(t.FUSE).find(f=>f[0]==k||f[1]==k);if(f&&(G.up[k]||0)<2)v+=2+(G.up[k]||0)+2*(G.up[f[0]==k?f[1]:f[0]]||0)}if(v>q){q=v;b=i}});return[b,q]};let r=go();if(m=='fuse'&&t.FUSE&&!G.fus&&G.rr>0&&r[1]<(G.lv<3?1:2.9)){t.reroll();r=go()}return r[0]};
+let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(choose(G));if(G.fus&&!fz){fz=G.fus;ft=[G.lit,G.boss?1:0,G.lv]}continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;
   if(!t.E.length&&!b){let q=99;t.LAMPS.forEach((l,i)=>{if(!t.world.zones[i].lit.visible){const d=Math.hypot(l[0]-G.x,l[1]-G.z);if(d<q){q=d;goal=l}}})}
@@ -16,7 +20,7 @@ while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.ra
    if(Math.hypot(x,z)>19)s-=6;for(const q of t.solids)if(Math.hypot(q[0]-x,q[1]-z)<q[2]+.5)s-=5;if(i==16)dang0=dg;if(s>best){best=s;bx=Math.cos(a)*m;bz=Math.sin(a)*m}}
   inp.x=bx;inp.z=bz;if(dang0>7&&Math.random()<sk.dash)t.dash(bx,bz);if((t.E.filter(e=>Math.hypot(e.x-G.x,e.z-G.z)<7).length>2||b&&b.hit)&&Math.random()<sk.torn)t.torn()}
  t.step(DT)}
-const G=t.G;return{loot:G.loot.length,luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
+const G=t.G;return{fus:fz,ft,loot:G.loot.length,luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
 SK={'新手':{'re':.42,'nz':5,'see':0,'dash':.12,'torn':.3},'一般':{'re':.25,'nz':2,'see':1,'dash':.4,'torn':.6},'高手':{'re':.1,'nz':.5,'see':1,'dash':.9,'torn':1}}
 if __name__=='__main__':
   # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級、夥伴（none rabbit king）、夥伴等級、地圖（0 平溪村 1 冰雪村莊）、整套裝備稀有度（-1 沒穿）、強化
