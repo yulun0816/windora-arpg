@@ -7,18 +7,20 @@ export const TRAIN = { // 名稱、每級說明、每級加多少、單位、圖
   dash: ['衝刺', '衝刺冷卻', -2.5, '%', '衝'], torn: ['龍捲風', '龍捲風冷卻', -2.5, '%', '捲']
 };
 // 夥伴：名稱、招式、怎麼取得。熟練度累積到 BLV 就升級，最多 5 級，每級傷害多一成
-export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'] };
+export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'], thunder: ['小雷公', '敲響雷鼓，落雷劈向附近的敵人', '打贏雲上雷廟的雷公燈，他就會加入'] };
 export const BLV = [0, 4, 12, 24, 40];
 export const blv = (k, x = P.bx[k]) => BLV.filter(n => x >= n).length;
-export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0);
+export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0) || k === 'thunder' && s.win2.some(n => n > 0);
 export const MAXLV = 10;
 // 地圖：名稱、王、每個難度的說明、福氣倍率
 export const MAPS = [
   { name: '平溪村', boss: '燈籠王', luck: 1, hp: 1, dmg: 1, k: ['win', 'best', 'top'], note: ['照自己的步調，點亮平溪村', '小怪更多，燈籠王會下天燈雨', '小怪成群，燈籠王再多一招火環'] },
-  { name: '冰雪村莊', boss: '冰燈后', luck: 1.3, hp: 1.3, dmg: 1.8, k: ['win1', 'best1', 'top1'], note: ['冰面會滑，小心別衝過頭', '小怪更多，冰燈后會下冰錐雨', '小怪成群，冰燈后再多一招寒冰環'] }
+  { name: '冰雪村莊', boss: '冰燈后', luck: 1.3, hp: 1.3, dmg: 1.8, k: ['win1', 'best1', 'top1'], note: ['冰面會滑，小心別衝過頭', '小怪更多，冰燈后會下冰錐雨', '小怪成群，冰燈后再多一招寒冰環'] },
+  { name: '雲上雷廟', boss: '雷公燈', luck: 1.6, hp: 1.75, dmg: 2.5, k: ['win2', 'best2', 'top2'], note: ['落雷會追著你，引去劈怪、敲大鼓', '小怪更多，雷公燈會下雷雨', '小怪成群，雷公燈再多一招雷環'] }
 ];
+export const LOCK = ['', '打贏燈籠王', '打贏冰燈后，或平溪村困難'];
 export const rec = (m = P.map, s = P) => { const [a, b, c] = MAPS[m].k; return { win: s[a], best: s[b], top: s[c] }; };
-export const mapOpen = (m, s = P) => m < 1 || s.win.some(n => n > 0);
+export const mapOpen = (m, s = P) => m < 1 || (m === 1 ? s.win.some(n => n > 0) : s.win1.some(n => n > 0) || s.win[1] > 0);
 export const cost = l => 8 + l * 6;
 // hp 小怪生命、boss 王的生命、dmg 受到的傷害、n 每波多幾隻、luck 福氣倍率
 export const DIFF = [
@@ -26,18 +28,21 @@ export const DIFF = [
   { name: '困難', note: '小怪更多，燈籠王會下天燈雨', hp: 1.3, boss: 1.35, dmg: 1.35, n: 1, luck: 1.6 },
   { name: '噩夢', note: '小怪成群，燈籠王再多一招火環', hp: 1.5, boss: 1.75, dmg: 1.7, n: 2, luck: 2.4 }
 ];
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0 }, met: 0, map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], bag: [], eq: {}, gid: 0 });
-const load = () => {
-  const s = fresh(); let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0 }, met: 0, map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], win2: [0, 0, 0], best2: [0, 0, 0], top2: [0, 0, 0], bag: [], eq: {}, gid: 0 });
+const load = o => {
+  const s = fresh(); if (!o) try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
   if (Array.isArray(o.bag)) for (const i of o.bag.slice(0, BAG)) if (i && Object.hasOwn(GEAR, i.k) && !s.bag.some(q => q.id === i.id)) s.bag.push({ id: int(i.id, 1, 1e9), k: i.k, r: int(i.r, 0, 3), p: int(i.p, 0, MAXP), n: i.n ? 1 : 0 });
   s.gid = Math.max(int(o.gid, 0, 1e9), 0, ...s.bag.map(i => i.id)); for (const i of s.bag) if (o.eq?.[slot(i.k)] === i.id) s.eq[slot(i.k)] = i.id;
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
-  for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
-  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.map = int(o.map, 0, 1); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
+  for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1', 'win2', 'best2', 'top2']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
+  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.map = int(o.map, 0, 2); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
 };
 export const open = (i, s = P, m = s.map) => i < 1 || rec(m, s).win[i - 1] > 0;
 export let P = load();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch { return false; } };
+// 搬進度：換到別的網址或手機時，用一串碼帶過去
+export const toCode = () => 'WD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(P))));
+export const fromCode = t => { try { const m = /WD1\.([A-Za-z0-9+/=]+)/.exec(String(t).replace(/\s/g, '')), o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!o || o.v !== 1) return false; Object.assign(P, load(o)); save(); return true; } catch { return false; } };
 export const wipe = () => { const { snd, fine, left } = P; Object.assign(P, fresh(), { snd, fine, left }); try { localStorage.removeItem(KEY); } catch { } save(); };
 export const buy = k => { const l = P.tr[k]; if (l >= MAXLV || P.luck < cost(l)) return false; P.luck -= cost(l); P.tr[k]++; save(); return true; };
 // 裝備：放進背包（滿了就把最差的、沒穿的換成福氣）、穿脫、強化、換福氣

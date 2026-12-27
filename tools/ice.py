@@ -3,7 +3,7 @@ from t import *
 def chk(n,c,x=''): print('✓' if c else '✗',n,x if not c else '')
 with sync_playwright() as p:
     b,g=page(p,w=360,h=640,touch=True);g.set_default_timeout(60000);X=lambda c:g.evaluate(c);W="g=>0"
-    X("()=>{self.__stop=1;__t.P.plays=2;__t.home()}");chk('沒打贏燈籠王時鎖著',X("document.querySelectorAll('#maps :disabled').length")==1)
+    X("()=>{self.__stop=1;__t.P.plays=2;__t.home()}");chk('沒打贏燈籠王時鎖著',X("document.querySelectorAll('#maps :disabled').length")==2)
     X("()=>{__t.P.win=[1,1,0];__t.P.diff=2;__t.home()}");g.tap('#maps button >> nth=1');g.wait_for_function("__t.world.id==1");chk('打贏後可以去，難度回到已開放的',X("__t.P.map==1&&__t.P.diff==0"));g.wait_for_timeout(700)
     g.screenshot(path=OUT+'i0.png');chk('按鈕沒有超出畫面',X("[...document.querySelectorAll('#start button')].every(b=>{const r=b.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.right<=innerWidth+1})"))
     slide="(z)=>{const t=__t;t.start();const G=t.G;t.G.lit=0;G.sp=99;G.x=0;G.z=z;G.vx=5;t.inp.x=0;const x=G.x;for(let i=0;i<40;i++){G.sp=99;t.step(.016)}return G.x-x}"

@@ -1,13 +1,13 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map)t.P.win1=[1,1,1];t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map){t.P.win1=[1,1,1];t.P.win2=[1,1,1]}t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
 while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;
   if(!t.E.length&&!b){let q=99;t.LAMPS.forEach((l,i)=>{if(!t.world.zones[i].lit.visible){const d=Math.hypot(l[0]-G.x,l[1]-G.z);if(d<q){q=d;goal=l}}})}
   else if(G.fight<0&&!b){let q=99;t.LAMPS.forEach((l,i)=>{if(!t.world.zones[i].lit.visible){const d=Math.hypot(l[0]-G.x,l[1]-G.z);if(d<q){q=d;goal=l}}})}
   for(let i=0;i<=16;i++){const a=i/16*6.283,m=i==16?0:1,x=G.x+Math.cos(a)*2*m,z=G.z+Math.sin(a)*2*m;let s=Math.random()*sk.nz,dg=0;
-   for(const Z of t.Z){if(Z.line){const L=Math.hypot(x-Z.x,z-Z.z),r=Z.m.rotation.y,cx=Z.x+Math.sin(r)*L,cz=Z.z+Math.cos(r)*L;if(Math.hypot(x-cx,z-cz)<1)dg+=8}else if(Math.hypot(x-Z.x,z-Z.z)<Z.r+.5)dg+=14}
+   for(const Z of t.Z){if(Z.zap){const X=Math.sin(Z.a),Y=Math.cos(Z.a);if(Math.abs((x-Z.x)*Y-(z-Z.z)*X)<1.15)dg+=12}else if(Z.line){const L=Math.hypot(x-Z.x,z-Z.z),r=Z.m.rotation.y,cx=Z.x+Math.sin(r)*L,cz=Z.z+Math.cos(r)*L;if(Math.hypot(x-cx,z-cz)<1)dg+=8}else{const q=Math.hypot(x-Z.x,z-Z.z);if(q<Z.r+.5&&!(Z.ri&&q<Z.ri-.4))dg+=14}}for(const e of t.E)if(e.k=='spark'&&e.mate&&e.ph>e.mate.ph&&e.bm>1.3){const m=e.mate,L=Math.hypot(m.x-e.x,m.z-e.z)||1,q=Math.max(0,Math.min(1,((x-e.x)*(m.x-e.x)+(z-e.z)*(m.z-e.z))/(L*L)));if(L<8&&Math.hypot(x-e.x-(m.x-e.x)*q,z-e.z-(m.z-e.z)*q)<1.1)dg+=9}
    if(sk.see)for(const B of t.B)for(const q of[.15,.3,.45])if(Math.hypot(x-B.x-B.vx*q,z-B.z-B.vz*q)<1)dg+=5;
    for(const w of t.W){const D=Math.hypot(x-w.x,z-w.z),q=Math.atan2(x-w.x,z-w.z)-w.a,safe=Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))<t.GAP-.12;if(!safe&&D>w.r-.5&&D<w.r+2.4)dg+=9;if(!safe&&w.w>0)dg+=3}
    for(const f of t.F)if(Math.hypot(x-f.x,z-f.z)<f.r+.4)dg+=7;for(const e of t.E)if(e.k=='snow'&&e.st==2){const L=(x-e.x)*e.ax+(z-e.z)*e.az,c=Math.abs((x-e.x)*e.az-(z-e.z)*e.ax);if(L>-.5&&L<7&&c<e.r*e.gr+.7)dg+=9}
