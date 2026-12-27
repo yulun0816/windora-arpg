@@ -10,6 +10,7 @@ def cdn(r):
     u=r.request.url
     if 'three@0.160.0/' in u: r.fulfill(path=D+'/node_modules/three/'+u.split('three@0.160.0/')[1],content_type='text/javascript')
     elif '127.0.0.1' in u: r.continue_()
+    elif 'fonts.g' in u: r.fulfill(body='',content_type='text/css')
     else: r.abort()
 def page(p,w=390,h=760,d=1,touch=False,test=True):
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

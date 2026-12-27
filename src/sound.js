@@ -3,6 +3,7 @@ let A, out, on = true, next = 0, beat = 0, mood = 0;
 const nz = () => { const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
 let N;
 export const unlock = () => { try { if (!A) { A = new (self.AudioContext || self.webkitAudioContext)(); out = A.createGain(); out.gain.value = on ? .5 : 0; const c = A.createDynamicsCompressor(); out.connect(c); c.connect(A.destination); N = nz(); } A.resume(); } catch { } };
+export const setOn = v => { on = !!v; if (out) out.gain.value = on ? .5 : 0; };
 export const toggle = () => { on = !on; if (out) out.gain.value = on ? .5 : 0; return on; };
 export const setMood = m => mood = m;
 const tone = (f, t, v, type = 'sine', f2 = f, d = 0) => { if (!A || !on) return; const o = A.createOscillator(), g = A.createGain(), s = A.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(g); g.connect(out); o.start(s); o.stop(s + t + .02); };

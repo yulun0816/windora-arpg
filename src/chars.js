@@ -13,14 +13,14 @@ export const grp = p => { const g = new T.Group; p.add(g); return g; };
 export const ball = (p, m, x, y, z, a, b = a, c = a, q = 18) => { const o = add(new T.SphereGeometry(1, q, Math.ceil(q * .7)), m, p, x, y, z); o.scale.set(a, b, c); return o; };
 
 // 蓬蓬的雲：很多顆球融成一個表面
-const fluff = (p, balls, x, y, z, sc, k, hi, lo, q = 54) => {
+export const fluff = (p, balls, x, y, z, sc, k, hi, lo, q = 54) => {
   const f = d => { let s = 0; for (const [a, b, c, r] of balls) { const e = d.x * a + d.y * b + d.z * c, D = e * e - (a * a + b * b + c * c) + r * r; if (D >= 0) { const t = e + Math.sqrt(D); s += Math.exp(k * t); } } return Math.log(s || 1) / k; };
   const g = new T.SphereGeometry(1, q, Math.round(q * .7)), a = g.attributes.position, d = v3(), col = [], A = new T.Color(hi), B = new T.Color(lo), c = new T.Color;
   for (let i = 0; i < a.count; i++) { d.fromBufferAttribute(a, i).normalize(); const t = f(d); a.setXYZ(i, d.x * t, d.y * t, d.z * t); c.copy(A).lerp(B, T.MathUtils.clamp(.36 - d.y * .6 - d.z * .15, 0, .7)); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   const o = add(g, mat(0xffffff, { vertexColors: true }), p, x, y, z); o.scale.setScalar(sc); o.f = f; return o;
 };
-const puffs = (n, dist, r, core, sx = 1, sy = 1, sz = 1) => { const a = [[0, 0, 0, core]]; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), t = i * 2.39996; a.push([Math.cos(t) * q * dist * sx, y * dist * sy, Math.sin(t) * q * dist * sz, r * (.88 + R() * .26)]); } return a; };
+export const puffs = (n, dist, r, core, sx = 1, sy = 1, sz = 1) => { const a = [[0, 0, 0, core]]; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), t = i * 2.39996; a.push([Math.cos(t) * q * dist * sx, y * dist * sy, Math.sin(t) * q * dist * sz, r * (.88 + R() * .26)]); } return a; };
 
 // 頭尾粗細不同的管子：瀏海、鬍子、圍巾、金色捲邊
 export const tap = (p, pts, rad, m, flat = 1, col, N = 26, K = 8) => {
@@ -53,22 +53,26 @@ export const bake = (G, o = {}) => {
     if (!m.isMesh) return; const g = m.geometry.clone(); g.deleteAttribute('uv'); const n = g.attributes.position.count;
     if (!g.index) g.setIndex([...Array(n).keys()]);
     if (!m.material.vertexColors) { const c = m.material.color, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new T.BufferAttribute(a, 3)); }
-    g.applyMatrix4(m.matrixWorld); const k = m.material.isMeshBasicMaterial ? 'u' : m.material.metalness > .5 ? 'm' : 'd'; (by[k] ||= []).push(g);
+    g.applyMatrix4(m.matrixWorld);
+    if (o.ao) { const P = g.attributes.position, N = g.attributes.normal, A = g.attributes.color; for (let i = 0; i < n; i++) { const y = T.MathUtils.smoothstep(P.getY(i), -.1, 1.7), k = m.material.isMeshBasicMaterial ? 1 : (.52 + .48 * y) * (.86 + .14 * N.getY(i)); A.setXYZ(i, A.getX(i) * k, A.getY(i) * k, A.getZ(i) * (k * .85 + .15)); } }
+    const k = m.material.isMeshBasicMaterial ? 'u' : m.material.metalness > .5 ? 'm' : 'd'; (by[k] ||= []).push(g);
   });
   const out = {}; for (const k in by) out[k] = mergeGeometries(by[k]);
   const base = { rough: .62, env: .55, ...o };
+  // 邊緣光：角色輪廓有一圈亮邊，從背景跳出來
+  const rim = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rm = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 2.6); outgoingLight += (diffuseColor.rgb * .6 + .4) * vec3(.55, .66, 1.) * rm * (.4 + .6 * clamp(normal.y + .3, 0., 1.)) * (.95 - .75 * min(1., dot(diffuseColor.rgb, vec3(.33))));\n#include <opaque_fragment>'); };
   return () => {
     const H = new T.Group; H.mats = [];
     for (const k in out) {
-      const M = k === 'u' ? new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : k === 'm' ? new T.MeshStandardMaterial({ vertexColors: true, metalness: .75, roughness: .28, envMapIntensity: 1.4 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: base.rough, envMapIntensity: base.env, side: base.side ?? T.FrontSide });
-      const m = new T.Mesh(out[k], M); m.castShadow = k !== 'u'; H.add(m); if (k !== 'u') H.mats.push(M);
+      const M = k === 'u' ? new T.MeshBasicMaterial({ color: new T.Color(1.7, 1.7, 1.7), vertexColors: true, toneMapped: false }) : k === 'm' ? new T.MeshStandardMaterial({ vertexColors: true, metalness: .75, roughness: .28, envMapIntensity: 1.4 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: base.rough, envMapIntensity: base.env, side: base.side ?? T.FrontSide });
+      if (k !== 'u' && !o.ao) M.onBeforeCompile = rim; const m = new T.Mesh(out[k], M); m.castShadow = k !== 'u'; H.add(m); if (k !== 'u') H.mats.push(M);
     }
     return H;
   };
 };
 
 const feng = () => {
-  const G = new T.Group, W = 0xfffaf4, B = 0x9db4f4;
+  const G = new T.Group, W = 0xf4eef0, B = 0x7f98ea;
   const hb = puffs(26, .86, .36, .9, 1.14, .86, .86).filter(b => !(b[2] > .42 && Math.abs(b[0]) < .72 && b[1] < .5)); hb.push([.26, -.1, .26, .82], [-.26, -.1, .26, .82]);
   const h = fluff(G, hb, 0, 1.55, 0, 1, 30, W, B, 72);
   fluff(G, puffs(20, .56, .27, .58, 1, .95, .95), 0, .38, 0, 1, 30, W, B, 48);
@@ -129,6 +133,6 @@ const cracker = () => { // 鞭炮怪
 const skylan = () => { const G = new T.Group, g = new T.LatheGeometry([[0, .95], [.45, .93], [.72, .78], [.8, .5], [.72, .05], [.5, -.6], [.44, -.64]].map(a => new T.Vector2(...a)), 14), p = g.attributes.position, c = [], a = new T.Color(0xffd070), b = new T.Color(0xf0502a), k = new T.Color; for (let i = 0; i < p.count; i++) { k.copy(a).lerp(b, (p.getY(i) + .64) / 1.5); c.push(k.r, k.g, k.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = FLAT(0xffffff); m.vertexColors = true; add(g, m, G); return G; };
 
 export const make = {
-  feng: bake(feng(), { rough: .95, env: .7, side: T.DoubleSide }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
+  feng: bake(feng(), { rough: .95, env: .42, side: T.DoubleSide }), king: bake(king(true), { rough: .4 }), kingHappy: bake(king(false), { rough: .4 }), rabbit: bake(rabbit(), { rough: .55 }),
   cloud: bake(cloud(), { rough: .9 }), bad: bake(bad(), { rough: .4 }), cracker: bake(cracker(), { rough: .45 }), sky: bake(skylan())
 };

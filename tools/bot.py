@@ -1,6 +1,6 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;t.start();const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;t.P.diff=sk.d||0;for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
 while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;
@@ -9,18 +9,20 @@ while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.ra
   for(let i=0;i<=16;i++){const a=i/16*6.283,m=i==16?0:1,x=G.x+Math.cos(a)*2*m,z=G.z+Math.sin(a)*2*m;let s=Math.random()*sk.nz,dg=0;
    for(const Z of t.Z){if(Z.line){const L=Math.hypot(x-Z.x,z-Z.z),r=Z.m.rotation.y,cx=Z.x+Math.sin(r)*L,cz=Z.z+Math.cos(r)*L;if(Math.hypot(x-cx,z-cz)<1)dg+=8}else if(Math.hypot(x-Z.x,z-Z.z)<Z.r+.5)dg+=14}
    if(sk.see)for(const B of t.B)for(const q of[.15,.3,.45])if(Math.hypot(x-B.x-B.vx*q,z-B.z-B.vz*q)<1)dg+=5;
+   for(const w of t.W){const D=Math.hypot(x-w.x,z-w.z),q=Math.atan2(x-w.x,z-w.z)-w.a,safe=Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))<t.GAP-.12;if(!safe&&D>w.r-.5&&D<w.r+2.4)dg+=9;if(!safe&&w.w>0)dg+=3}
    let nd=99;for(const e of t.E){const d=Math.hypot(e.x-x,e.z-z);nd=Math.min(nd,d);if(d<2.2)dg+=(2.4-d)*4}if(b){const d=Math.hypot(b.x-x,b.z-z);nd=Math.min(nd,d-1.5);if(d<3.6)dg+=(3.8-d)*4}
    s-=dg;if(nd<90)s-=Math.abs(nd-4)*(b||G.fight>=0?1.2:.4);if(goal)s-=Math.hypot(goal[0]-x,goal[1]-z)*1.1;for(const o of t.O){const d=Math.hypot(o.x-x,o.z-z);if(d<5)s+=(5-d)*.12}
    if(Math.hypot(x,z)>19)s-=6;for(const q of t.solids)if(Math.hypot(q[0]-x,q[1]-z)<q[2]+.5)s-=5;if(i==16)dang0=dg;if(s>best){best=s;bx=Math.cos(a)*m;bz=Math.sin(a)*m}}
   inp.x=bx;inp.z=bz;if(dang0>7&&Math.random()<sk.dash)t.dash(bx,bz);if((t.E.filter(e=>Math.hypot(e.x-G.x,e.z-G.z)<7).length>2||b&&b.hit)&&Math.random()<sk.torn)t.torn()}
  t.step(DT)}
-const G=t.G;return{win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
+const G=t.G;return{luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
 SK={'新手':{'re':.42,'nz':5,'see':0,'dash':.12,'torn':.3},'一般':{'re':.25,'nz':2,'see':1,'dash':.4,'torn':.6},'高手':{'re':.1,'nz':.5,'see':1,'dash':.9,'torn':1}}
 if __name__=='__main__':
-  n=int(sys.argv[1]) if len(sys.argv)>1 else 12
+  # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級
+  n,d,tr=[int(x) for x in (sys.argv[1:]+['12','0','0'][len(sys.argv)-1:])][:3];print('難度',d,'修行',tr)
   with sync_playwright() as p:
     b,g=page(p)
     for k,s in SK.items():
-      r=[g.evaluate(BOT,s) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
+      r=[g.evaluate(BOT,{**s,'d':d,'tr':tr}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
       print(k,'贏',len(w),'/',n,'時間',m('t'),'贏時',m('t',w),'王開始',m('boss'),'等級',m('lv'),'打倒',m('k'),'受傷',m('hurt'),'輸在',[(x['lit'],x['bh']) for x in r if not x['win']][:9],'燈',r[0]['l'])
     print(ERR[:4]);b.close()
