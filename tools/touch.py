@@ -20,7 +20,7 @@ with sync_playwright() as p:
     if g.is_visible('#end'): g.tap('#again');g.wait_for_timeout(200);chk('再玩一次重來',X("__t.mode=='play'&&__t.G.hp==100&&__t.G.lit==0"))
     b.close()
     for i,(w,h) in enumerate([(360,640),(844,390),(1280,720)]):
-        b,g=page(p,w,h);g.screenshot(path=OUT+f'z{i}a.png');g.evaluate("()=>{self.__stop=1;const t=__t;t.start();const G=t.G;G.x=9;G.z=1;t.inp.x=.4;G.up={multi:2,big:1};for(let i=0;i<260;i++){G.hp=77;t.step(.016);if(t.mode=='pick')t.choose(0);if(i==200)t.inp.x=0;if(i>200)t.draw(.016)}}");g.screenshot(path=OUT+f'z{i}b.png');b.close()
+        b,g=page(p,w,h);g.set_default_timeout(180000);g.screenshot(path=OUT+f'z{i}a.png');g.evaluate("()=>{self.__stop=1;const t=__t;t.start();const G=t.G;G.x=9;G.z=1;t.inp.x=.4;G.up={multi:2,big:1};for(let i=0;i<260;i++){G.hp=77;t.step(.016);if(t.mode=='pick')t.choose(0);if(i==200)t.inp.x=0;if(i>200)t.draw(.016)}}");g.screenshot(path=OUT+f'z{i}b.png');b.close()
     print(ERR[:5])
 from PIL import Image
 I=Image.new('RGB',(1640,1100))

@@ -1,6 +1,6 @@
 from t import *
 import json,statistics as st
-BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map)t.P.win1=[1,1,1];t.P.diff=sk.d||0;for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
+BOT=r"""(sk)=>{const t=__t;self.__stop=1;if(sk.map){t.P.win=[1,1,1];if(t.world.id!=sk.map)t.setMap(sk.map)}else if(t.world.id)t.setMap(0);if(sk.map)t.P.win1=[1,1,1];t.P.diff=sk.d||0;t.P.bag.length=0;t.P.eq={};t.P.gid=9;if(sk.gr>=0)for(const s of['hat','fan','cape','charm'])t.addItem({k:s+(Math.random()*(s=='hat'?2:4)|0),r:sk.gr,p:sk.gp||0});for(const k in t.P.tr)t.P.tr[k]=sk.tr||0;t.start();if(sk.bd!=null){t.G.bd=sk.bd=='none'?null:sk.bd;t.G.bl=sk.bl||1}const inp=t.inp;let n=0,dec=0,ph={l:[],b:0};const DT=1/60;
 while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.random()*G.offer.length|0);continue}
  if(!ph.l[G.lit])ph.l[G.lit]=G.t|0;if(G.boss&&!ph.b)ph.b=G.t|0;
  if(--dec<=0){dec=sk.re*60*(0.7+Math.random()*.6)|0;const b=G.boss;let best=-1e9,bx=0,bz=0,dang0=0;let goal=null;
@@ -16,14 +16,14 @@ while(n++<60*600&&t.mode!='end'){const G=t.G;if(t.mode=='pick'){t.choose(Math.ra
    if(Math.hypot(x,z)>19)s-=6;for(const q of t.solids)if(Math.hypot(q[0]-x,q[1]-z)<q[2]+.5)s-=5;if(i==16)dang0=dg;if(s>best){best=s;bx=Math.cos(a)*m;bz=Math.sin(a)*m}}
   inp.x=bx;inp.z=bz;if(dang0>7&&Math.random()<sk.dash)t.dash(bx,bz);if((t.E.filter(e=>Math.hypot(e.x-G.x,e.z-G.z)<7).length>2||b&&b.hit)&&Math.random()<sk.torn)t.torn()}
  t.step(DT)}
-const G=t.G;return{luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
+const G=t.G;return{loot:G.loot.length,luck:t.P.luck,win:!!G.win,t:G.t|0,lit:G.lit,l:ph.l,boss:ph.b,lv:G.lv,k:G.kills,hurt:G.taken|0,bh:G.boss?+(G.boss.hp/G.boss.mhp).toFixed(2):null}}"""
 SK={'新手':{'re':.42,'nz':5,'see':0,'dash':.12,'torn':.3},'一般':{'re':.25,'nz':2,'see':1,'dash':.4,'torn':.6},'高手':{'re':.1,'nz':.5,'see':1,'dash':.9,'torn':1}}
 if __name__=='__main__':
-  # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級、夥伴（none rabbit king）、夥伴等級、地圖（0 平溪村 1 冰雪村莊）
-  n,d,tr=[int(x) for x in (sys.argv[1:4]+['12','0','0'][len(sys.argv[1:4]):])][:3];bd=sys.argv[4] if len(sys.argv)>4 else 'rabbit';bl=int(sys.argv[5]) if len(sys.argv)>5 else 1;mp=int(sys.argv[6]) if len(sys.argv)>6 else 0;print('地圖',mp,'難度',d,'修行',tr,'夥伴',bd,bl)
+  # 局數、難度（0 普通 1 困難 2 噩夢）、每項修行幾級、夥伴（none rabbit king）、夥伴等級、地圖（0 平溪村 1 冰雪村莊）、整套裝備稀有度（-1 沒穿）、強化
+  n,d,tr=[int(x) for x in (sys.argv[1:4]+['12','0','0'][len(sys.argv[1:4]):])][:3];bd=sys.argv[4] if len(sys.argv)>4 else 'rabbit';bl=int(sys.argv[5]) if len(sys.argv)>5 else 1;mp=int(sys.argv[6]) if len(sys.argv)>6 else 0;gr=int(sys.argv[7]) if len(sys.argv)>7 else -1;gp=int(sys.argv[8]) if len(sys.argv)>8 else 0;print('裝備',gr,gp,'地圖',mp,'難度',d,'修行',tr,'夥伴',bd,bl)
   with sync_playwright() as p:
     b,g=page(p)
     for k,s in SK.items():
-      r=[g.evaluate(BOT,{**s,'d':d,'tr':tr,'bd':bd,'bl':bl,'map':mp}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
-      print(k,'贏',len(w),'/',n,'時間',m('t'),'贏時',m('t',w),'王開始',m('boss'),'等級',m('lv'),'打倒',m('k'),'受傷',m('hurt'),'輸在',[(x['lit'],x['bh']) for x in r if not x['win']][:9],'燈',r[0]['l'])
+      r=[g.evaluate(BOT,{**s,'d':d,'tr':tr,'bd':bd,'bl':bl,'map':mp,'gr':gr,'gp':gp}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q,L=r:round(st.median([x[q] for x in L])) if L else '-'
+      print(k,'贏',len(w),'/',n,'時間',m('t'),'贏時',m('t',w),'王開始',m('boss'),'等級',m('lv'),'打倒',m('k'),'受傷',m('hurt'),'掉寶',m('loot'),'輸在',[(x['lit'],x['bh']) for x in r if not x['win']][:9],'燈',r[0]['l'])
     print(ERR[:4]);b.close()

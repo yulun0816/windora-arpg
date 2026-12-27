@@ -1,4 +1,5 @@
 // 進度：福氣、修行、難度、最佳紀錄、設定。存在玩家的瀏覽器，讀不到就當新玩家
+import { GEAR, BAG, MAXP, slot, score, upCost, worth, total } from './gear.js';
 const KEY = 'windora_arpg_save';
 const int = (v, a, b) => { v = Math.floor(Number(v)); return v >= a ? Math.min(v, b) : a; };
 export const TRAIN = { // 名稱、每級說明、每級加多少、單位、圖示字
@@ -25,9 +26,11 @@ export const DIFF = [
   { name: '困難', note: '小怪更多，燈籠王會下天燈雨', hp: 1.3, boss: 1.35, dmg: 1.35, n: 1, luck: 1.6 },
   { name: '噩夢', note: '小怪成群，燈籠王再多一招火環', hp: 1.5, boss: 1.75, dmg: 1.7, n: 2, luck: 2.4 }
 ];
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0 }, met: 0, map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0] });
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0 }, met: 0, map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], bag: [], eq: {}, gid: 0 });
 const load = () => {
   const s = fresh(); let o; try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
+  if (Array.isArray(o.bag)) for (const i of o.bag.slice(0, BAG)) if (i && Object.hasOwn(GEAR, i.k) && !s.bag.some(q => q.id === i.id)) s.bag.push({ id: int(i.id, 1, 1e9), k: i.k, r: int(i.r, 0, 3), p: int(i.p, 0, MAXP), n: i.n ? 1 : 0 });
+  s.gid = Math.max(int(o.gid, 0, 1e9), 0, ...s.bag.map(i => i.id)); for (const i of s.bag) if (o.eq?.[slot(i.k)] === i.id) s.eq[slot(i.k)] = i.id;
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
   for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
   s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.map = int(o.map, 0, 1); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
@@ -37,5 +40,13 @@ export let P = load();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch { return false; } };
 export const wipe = () => { const { snd, fine, left } = P; Object.assign(P, fresh(), { snd, fine, left }); try { localStorage.removeItem(KEY); } catch { } save(); };
 export const buy = k => { const l = P.tr[k]; if (l >= MAXLV || P.luck < cost(l)) return false; P.luck -= cost(l); P.tr[k]++; save(); return true; };
+// 裝備：放進背包（滿了就把最差的、沒穿的換成福氣）、穿脫、強化、換福氣
+export const worn = () => P.bag.filter(i => P.eq[slot(i.k)] === i.id);
+export const gearSum = () => total(worn());
+export const isOn = i => P.eq[slot(i.k)] === i.id;
+export const addItem = o => { const i = { ...o, id: ++P.gid, n: 1 }; let sold = null; P.bag.push(i); if (P.bag.length > BAG) { sold = P.bag.filter(q => !isOn(q)).sort((a, b) => score(a) - score(b))[0]; sell(sold); } const on = P.bag.includes(i) && !P.eq[slot(i.k)]; if (on) P.eq[slot(i.k)] = i.id; save(); return { i, on, sold }; };
+export const equip = i => { const s = slot(i.k); if (P.eq[s] === i.id) delete P.eq[s]; else P.eq[s] = i.id; save(); };
+export const sell = i => { const n = P.bag.indexOf(i); if (n < 0 || isOn(i)) return 0; P.bag.splice(n, 1); const w = worth(i); P.luck += w; save(); return w; };
+export const enhance = i => { const c = upCost(i); if (i.p >= MAXP || P.luck < c) return false; P.luck -= c; i.p++; save(); return true; };
 export const canBuy = () => Object.values(P.tr).some(l => l < MAXLV && P.luck >= cost(l));
-export const reward = (lit, win, kills, d, m = 0) => { const a = lit * 10, b = win ? 30 : 0, c = kills / 20 | 0; return { a, b, c, all: Math.round((a + b + c) * DIFF[d].luck * MAPS[m].luck) }; };
+export const reward = (lit, win, kills, d, m = 0, g = 0) => { const a = lit * 10, b = win ? 30 : 0, c = kills / 20 | 0; return { a, b, c, all: Math.round((a + b + c) * (DIFF[d].luck * MAPS[m].luck + g / 100)) }; };
