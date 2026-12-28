@@ -30,9 +30,12 @@ export const cost = l => 12 + l * 14;
 export const DIFF = [
   { name: '普通', note: '照自己的步調，點亮平溪村', hp: 1, boss: 1, dmg: 1, n: 0, luck: 1 },
   { name: '困難', note: '小怪更多，燈籠王會下天燈雨', hp: 1.3, boss: 1.35, dmg: 1.35, n: 1, luck: 1.6 },
-  { name: '噩夢', note: '小怪成群，燈籠王再多一招火環', hp: 1.5, boss: 1.75, dmg: 1.7, n: 2, luck: 2.4 }
+  { name: '噩夢', note: '小怪成群，燈籠王再多一招火環', hp: 1.5, boss: 1.75, dmg: 1.7, n: 2, luck: 2.4 },
+  { name: '無盡', note: '', hp: 1, boss: 1, dmg: 1.35, n: 0, luck: 2 }
 ];
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], win2: [0, 0, 0], best2: [0, 0, 0], top2: [0, 0, 0], bag: [], eq: {}, gid: 0, dex: {}, set: {} });
+// 無盡燈塔：第 w 波值 12 ＋ w，乘上地圖倍率；倒下只帶走 KEEP 成
+export const KEEP = 7, deepLuck = (w, m, g = 0) => Math.round((w * 12 + w * (w + 1) / 2) * ([1.1, 1.4, 1.7][m] + g / 100));
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], win2: [0, 0, 0], best2: [0, 0, 0], top2: [0, 0, 0], bag: [], eq: {}, gid: 0, dex: {}, set: {}, deep: [0, 0, 0] });
 export const setDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g]);
 export const legDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g] === 4);
 // 先領收滿的，再領傳說的。回傳現在可以領多少
@@ -47,9 +50,10 @@ const load = o => {
   for (const k in GEAR) { const n = Math.max(int(o.dex?.[k], 0, 4), 0, ...s.bag.filter(i => i.k === k).map(i => i.r + 1)); if (n) s.dex[k] = n; } for (const k in SLOT) { const n = int(o.set?.[k], 0, 2); if (n > 1 && legDone(k, s)) s.set[k] = 2; else if (n && Object.keys(s.dex).filter(g => slot(g) === k).length > 4) s.set[k] = 1; }
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
   for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1', 'win2', 'best2', 'top2']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
-  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.nick = typeof o.nick === 'string' ? [...o.nick].slice(0, 8).join('') : ''; s.map = int(o.map, 0, 2); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; s.diff = int(o.diff, 0, 2); if (!open(s.diff, s)) s.diff = 0; return s;
+  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.nick = typeof o.nick === 'string' ? [...o.nick].slice(0, 8).join('') : ''; s.map = int(o.map, 0, 2); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; for (let i = 0; i < 3; i++) s.deep[i] = int(o.deep?.[i], 0, 999); s.diff = int(o.diff, 0, 3); if (!open(s.diff, s)) s.diff = 0; return s;
 };
-export const open = (i, s = P, m = s.map) => i < 1 || rec(m, s).win[i - 1] > 0;
+// 無盡：任何一張地圖打贏噩夢就開放
+export const open = (i, s = P, m = s.map) => i > 2 ? s.win[2] + s.win1[2] + s.win2[2] > 0 : i < 1 || rec(m, s).win[i - 1] > 0;
 export let P = load();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch { return false; } };
 // 搬進度：換到別的網址或手機時，用一串碼帶過去
