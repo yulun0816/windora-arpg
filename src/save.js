@@ -2,16 +2,19 @@
 import { GEAR, SLOT, SETP, LEGP, BAG, MAXP, slot, score, upCost, worth, total } from './gear.js';
 const KEY = 'windora_arpg_save';
 const int = (v, a, b) => { v = Math.floor(Number(v)); return v >= a ? Math.min(v, b) : a; };
-export const TRAIN = { // 名稱、每級說明、每級加多少、單位、圖示字
-  hp: ['生命', '最大生命', 3, '', '命'], atk: ['攻擊', '攻擊力', 2.5, '%', '力'], move: ['移動', '走路速度', 1, '%', '跑'],
-  dash: ['衝刺', '衝刺冷卻', -2.5, '%', '衝'], torn: ['龍捲風', '龍捲風冷卻', -2.5, '%', '捲']
+export const TRAIN = { // 名稱、能力、1～10 級每級、單位、圖示字、11～20 級每級（舊存檔點過的加成不能變少）
+  hp: ['生命', '最大生命', 3, '', '命', 1], atk: ['攻擊', '攻擊力', 2.5, '%', '力', .8], move: ['移動', '走路速度', 1, '%', '跑', .3],
+  dash: ['衝刺', '衝刺冷卻', -2.5, '%', '衝', -1], torn: ['龍捲風', '龍捲風冷卻', -2.5, '%', '捲', 0]
 };
+// 修行加成的數值。龍捲風 10 級之後冷卻不再減，改加傷害（tornUp）
+export const tv = (k, l = P.tr[k]) => Math.round((TRAIN[k][2] * Math.min(l, 10) + TRAIN[k][5] * Math.max(0, l - 10)) * 10) / 10;
+export const tornUp = (l = P.tr.torn) => 2 * Math.max(0, l - 10);
 // 夥伴：名稱、招式、怎麼取得。熟練度累積到 BLV 就升級，最多 5 級，每級傷害多一成
 export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'], thunder: ['小雷公', '敲響雷鼓，落雷劈向附近的敵人', '打贏雲上雷廟的雷公燈，他就會加入'] };
 export const BLV = [0, 4, 12, 24, 40];
 export const blv = (k, x = P.bx[k]) => BLV.filter(n => x >= n).length;
 export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0) || k === 'thunder' && s.win2.some(n => n > 0);
-export const MAXLV = 10;
+export const MAXLV = 20;
 // 地圖：名稱、王、每個難度的說明、福氣倍率
 export const MAPS = [
   { name: '平溪村', boss: '燈籠王', luck: 1, hp: 1, dmg: 1, k: ['win', 'best', 'top'], note: ['照自己的步調，點亮平溪村', '小怪更多，燈籠王會下天燈雨', '小怪成群，燈籠王再多一招火環'] },
@@ -21,7 +24,8 @@ export const MAPS = [
 export const LOCK = ['', '打贏燈籠王', '打贏冰燈后，或平溪村困難'];
 export const rec = (m = P.map, s = P) => { const [a, b, c] = MAPS[m].k; return { win: s[a], best: s[b], top: s[c] }; };
 export const mapOpen = (m, s = P) => m < 1 || (m === 1 ? s.win.some(n => n > 0) : s.win1.some(n => n > 0) || s.win[1] > 0);
-export const cost = l => 8 + l * 6;
+// 每級固定多 14，20 級一路平均往上，一項點滿 2900
+export const cost = l => 12 + l * 14;
 // hp 小怪生命、boss 王的生命、dmg 受到的傷害、n 每波多幾隻、luck 福氣倍率
 export const DIFF = [
   { name: '普通', note: '照自己的步調，點亮平溪村', hp: 1, boss: 1, dmg: 1, n: 0, luck: 1 },
