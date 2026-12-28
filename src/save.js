@@ -35,7 +35,25 @@ export const DIFF = [
 ];
 // 無盡燈塔：第 w 波值 12 ＋ w，乘上地圖倍率；倒下只帶走 KEEP 成
 export const KEEP = 7, deepLuck = (w, m, g = 0) => Math.round((w * 12 + w * (w + 1) / 2) * ([1.1, 1.4, 1.7][m] + g / 100));
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], win2: [0, 0, 0], best2: [0, 0, 0], top2: [0, 0, 0], bag: [], eq: {}, gid: 0, dex: {}, set: {}, deep: [0, 0, 0] });
+/* ---------- 每日挑戰 ---------- */
+// 台灣時間半夜 12 點換題。同一天所有人的地圖和規則都一樣；七種規則每週輪一遍，順序每週不同
+// mod：pow 攻擊、hp 生命、sp 怪的速度、ehp 怪的生命、xp 經驗倍率；ban 這天抽不到的能力；ico 圖示
+export const RULES = {
+  torn: { name: '龍捲風日', desc: '不能砍風刃，但龍捲風冷卻超短、更痛', ico: 'torn', pow: 1.3, ban: ['multi', 'rate', 'big', 'split', 'still', 'bolt'] },
+  fast: { name: '飛毛腿日', desc: '怪跑得特別快，但經驗加倍', ico: 'move', sp: 1.55, xp: 2 },
+  glass: { name: '玻璃小風', desc: '生命只有一半，但攻擊力加倍', ico: 'dmg', hp: .5, pow: 2 },
+  elite: { name: '菁英日', desc: '每一波都有菁英怪，打倒給很多經驗', ico: 'drum' },
+  fuse: { name: '合體日', desc: '怪比較硬，但兩種能力各 1 級就能合體', ico: 'bolt', ehp: 1.3 },
+  dash: { name: '衝刺日', desc: '攻擊變弱，但衝刺超快，起步還會爆炸', ico: 'dash', pow: .75 },
+  grow: { name: '快快長大', desc: '怪的生命變多，但經驗加倍', ico: 'heal', ehp: 1.6, xp: 2 }
+};
+export const DAYLUCK = [80, 140, 200], dayKey = (t = Date.now()) => Math.floor((t + 288e5) / 864e5);
+const week = w => { const L = Object.keys(RULES); let q = (w * 2654435761 >>> 0) || 1; for (let i = L.length - 1; i > 0; i--) { q = (q * 1103515245 + 12345) >>> 0; const j = (q >>> 8) % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+export const daily = (k = dayKey()) => { const w = Math.floor(k / 7), i = k - w * 7, L = week(w); if (week(w - 1)[6] === L[0]) [L[0], L[1]] = [L[1], L[0]]; return { k, rule: L[i], map: (k + w) % 3 }; };
+// 難度用這張地圖已經開放的最高難度（不含無盡）；還沒開放的地圖用普通
+export const dayDiff = m => mapOpen(m) ? [2, 1, 0].find(i => open(i, P, m)) : 0;
+export const dayNow = () => P.day.k === dayKey() ? P.day : { k: dayKey(), t: 0, w: 0, n: P.day.n };
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0], best: [0, 0, 0], top: [0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0], best1: [0, 0, 0], top1: [0, 0, 0], win2: [0, 0, 0], best2: [0, 0, 0], top2: [0, 0, 0], bag: [], eq: {}, gid: 0, dex: {}, set: {}, deep: [0, 0, 0], day: { k: 0, t: 0, w: 0, n: 0 } });
 export const setDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g]);
 export const legDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g] === 4);
 // 先領收滿的，再領傳說的。回傳現在可以領多少
@@ -50,7 +68,7 @@ const load = o => {
   for (const k in GEAR) { const n = Math.max(int(o.dex?.[k], 0, 4), 0, ...s.bag.filter(i => i.k === k).map(i => i.r + 1)); if (n) s.dex[k] = n; } for (const k in SLOT) { const n = int(o.set?.[k], 0, 2); if (n > 1 && legDone(k, s)) s.set[k] = 2; else if (n && Object.keys(s.dex).filter(g => slot(g) === k).length > 4) s.set[k] = 1; }
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
   for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1', 'win2', 'best2', 'top2']) for (let i = 0; i < 3; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
-  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.nick = typeof o.nick === 'string' ? [...o.nick].slice(0, 8).join('') : ''; s.map = int(o.map, 0, 2); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; for (let i = 0; i < 3; i++) s.deep[i] = int(o.deep?.[i], 0, 999); s.diff = int(o.diff, 0, 3); if (!open(s.diff, s)) s.diff = 0; return s;
+  s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.nick = typeof o.nick === 'string' ? [...o.nick].slice(0, 8).join('') : ''; s.map = int(o.map, 0, 2); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; for (let i = 0; i < 3; i++) s.deep[i] = int(o.deep?.[i], 0, 999); { const d = o.day || {}; s.day = { k: int(d.k, 0, 999999), t: int(d.t, 0, 9999), w: d.w ? 1 : 0, n: int(d.n, 0, 99999) }; } s.diff = int(o.diff, 0, 3); if (!open(s.diff, s)) s.diff = 0; return s;
 };
 // 無盡：任何一張地圖打贏噩夢就開放
 export const open = (i, s = P, m = s.map) => i > 2 ? s.win[2] + s.win1[2] + s.win2[2] > 0 : i < 1 || rec(m, s).win[i - 1] > 0;
