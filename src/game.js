@@ -8,7 +8,9 @@ import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
 import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total } from './gear.js';
 import { prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow } from './save.js';
 
-import { setApi, canPlaza, enter, poke, leave } from './online.js';
+import { setApi, canPlaza, enter, poke, leave, useId, claimName, sendScore, getTop } from './online.js';
+// 玩家編號存進進度，換手機才認得出是同一個人
+const syncId = () => { const i = useId(P.pid); if (P.pid !== i) { P.pid = i; save(); } }; syncId();
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), pickR = a => a[Math.random() * a.length | 0];
 
@@ -263,7 +265,7 @@ const swapWorld = i => { if (world.id === i) return; clear(); world.dispose(); r
 const start = () => {
   clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat) * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { day: DAY, md, g: gr, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: 1, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
   world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI }; lans.forEach(m => m.visible = false); light(0); mode = 'play'; stop = 0; slow = 1; setMood(1); $('bn').textContent = MAPS[G.map].boss;
-  for (const i of ['start', 'end', 'pick', 'camp', 'pause', 'boss', 'train', 'set', 'bud', 'gear', 'daily']) $(i).hidden = true; gearOn = false; $('toast').textContent = ''; for (const i of ['hud', 'dash', 'torn']) $(i).hidden = false; cam.set(G.x, 0, G.z); hud(); if (G.day) msg(`每日挑戰：${md.name}`, md.desc, 3.4); else if (G.en) msg('無盡燈塔', '每 5 波來一隻王，看你能撐多久', 2.6); else msg(G.di ? `${G.df.name}：點亮三座燈塔` : '點亮三座燈塔', '跟著黃色箭頭走');
+  for (const i of ['start', 'end', 'pick', 'camp', 'pause', 'boss', 'train', 'set', 'bud', 'gear', 'daily', 'rank', 'nick']) $(i).hidden = true; gearOn = false; $('toast').textContent = ''; for (const i of ['hud', 'dash', 'torn']) $(i).hidden = false; cam.set(G.x, 0, G.z); hud(); if (G.day) msg(`每日挑戰：${md.name}`, md.desc, 3.4); else if (G.en) msg('無盡燈塔', '每 5 波來一隻王，看你能撐多久', 2.6); else msg(G.di ? `${G.df.name}：點亮三座燈塔` : '點亮三座燈塔', '跟著黃色箭頭走');
 };
 const light2 = n => { const k = Math.min(1, n / 3); hemi.color.set(0x9a88ff).lerp(COL.set(0xe8c0ff), k); hemi.intensity = .95 + k * .2; sun.color.set(0xb8a8ff).lerp(COL.set(0xffcf98), k); sun.intensity = 1.35 + k * .65; S.background.set(0x2c2068).lerp(COL.set(0xc06aa8), k * .72); S.fog.color.copy(S.background); world.dome.material.uniforms.h.value.copy(S.background); world.dome.material.uniforms.u.value.set(0x0a0628).lerp(COL.set(0x34186a), n * .25); };
 const light = n => { if (world.id === 2) return light2(n); if (world.id) return light1(n); // 暗的時候是偏藍的月光，點亮越多越溫暖
@@ -475,10 +477,10 @@ const deepAt = (a, R) => [G.x + Math.cos(a) * R, G.z + Math.sin(a) * R];
 const guard = n => { for (let i = 0; i < n; i++) spawn(pickR(['cloud', 'bad', 'snow', 'drum']), ...deepAt(Math.random() * TAU, 7.5), 1, 1); };
 const stepDeep = dt => {
   if (G.dst === 'rest') { if ((G.dt -= dt) <= 0) deepWave(); return; }
-  if (G.dst === 'fight' && !G.late.length && !E.length) { G.dc = G.dw; G.dst = 'rest'; G.dt = 1.1; O.forEach(o => o.g = 1); heal(4); hud(); }
+  if (G.dst === 'fight' && !G.late.length && !E.length) { G.dc = G.dw; G.dcT = G.t; G.dst = 'rest'; G.dt = 1.1; O.forEach(o => o.g = 1); heal(4); hud(); }
 };
 const bossDown = b => {
-  G.boss = null; G.dc = G.dw; G.dst = 'camp'; G.inv = 3; kingG.visible = shield.visible = cube.visible = false; uFz.value.z = -9; uStorm.value = 0; $('storm').style.opacity = 0; $('boss').hidden = true; setMood(1); B.forEach(q => q.l = 0); W.forEach(q => q.dead = 1); Z.forEach(z => { z.d = 0; z.t = Math.min(z.t, .05); }); G.late.length = 0; for (const e of [...E]) { die(e); }
+  G.boss = null; G.dc = G.dw; G.dcT = G.t; G.dst = 'camp'; G.inv = 3; kingG.visible = shield.visible = cube.visible = false; uFz.value.z = -9; uStorm.value = 0; $('storm').style.opacity = 0; $('boss').hidden = true; setMood(1); B.forEach(q => q.l = 0); W.forEach(q => q.dead = 1); Z.forEach(z => { z.d = 0; z.t = Math.min(z.t, .05); }); G.late.length = 0; for (const e of [...E]) { die(e); }
   sfx('win'); slow = .5; later(.5, () => slow = 1); shake = .6; puff(b.x, 2.5, b.z, 40, 0xffd060, 11, 7, 1.5); fx.burst(b.x, b.z, 12, 1.4, 0xffc040); fx.pillar(b.x, b.z, 3, 18, 2, 0xffc860, 1.2); fx.sparks(b.x, 3, b.z, 40, 0xffd070, 12, 9); G.joy = 2.4; heal(G.mhp * .3); O.forEach(o => o.g = 1);
   if (G.lit < 3) { const i = G.lit++, L = LAMPS[i]; world.zones[i].set(true); light(G.lit); fx.burst(L[0], L[1], 13, 1.3, 0xff7a10, .8); fx.pillar(L[0], L[1], 2.2, 16, 1.8, 0xff8a20, 1.1); } else world.sky.forEach(s => { s.visible = true; });
   drop(G.x + 1.6, G.z - .6, G.dw % 10 ? 1 : 2); msg(`${bossName()}恢復笑容！`, `撐過 ${G.dw} 波了`, 2.4); hud(); later(2.6, camp);
@@ -516,7 +518,7 @@ function showReport(visible) {
 }
 $('viewScene').onclick = () => showReport($('end').classList.contains('photo'));
 const finish = (win, retired = false) => {
-  if (mode === 'end') return; mode = 'end'; G.win = win; for (const i of ['dash', 'torn', 'tip']) $(i).hidden = true; $('boss').hidden = true; inp.x = inp.z = 0; joy = null; setMood(win ? 1 : 0); Z.forEach(z => z.t = 0); B.forEach(b => b.l = 0);
+  if (mode === 'end') return; mode = 'end'; $('toRank').hidden = true; G.win = win; for (const i of ['dash', 'torn', 'tip']) $(i).hidden = true; $('boss').hidden = true; inp.x = inp.z = 0; joy = null; setMood(win ? 1 : 0); Z.forEach(z => z.t = 0); B.forEach(b => b.l = 0);
   if (win && G.en) { sfx('win'); fx.pillar(G.x, G.z, 2.4, 16, 1.8, 0xffc860, 1.2); fx.burst(G.x, G.z, 9, 1.1, 0xffc040); G.joy = 3; msg('平安回家！', '', 2); }
   else if (win) { sfx('win'); slow = .35; shake = .8; bA.visible = false; bB.visible = true; shield.visible = false; uStorm.value = 0; $('storm').style.opacity = 0; G.boss.y = 0; G.boss.a = 0; const b = G.boss; puff(b.x, 2.5, b.z, 60, 0xffd060, 12, 8, 1.6); fx.burst(b.x, b.z, 14, 1.6, 0xffc040); fx.pillar(b.x, b.z, 3.4, 20, 2.4, 0xffc860, 1.2); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; fx.flash(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 6, 1 + i * .2, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3]); fx.sparks(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 26, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3], 9, 8); } E.slice().forEach(die); light(3.6); world.sky.forEach(s => { s.visible = true; s.position.y = -2 - s.dl * 2; }); msg(`${MAPS[G.map].name}亮起來了！`, `${MAPS[G.map].boss}變回好朋友`, 3); } else { sfx('lose'); slow = .5; msg(retired ? '本次冒險結束' : '小風累倒了…', '', 1.6); }
   const tm = `${G.t / 60 | 0}:${String(G.t % 60 | 0).padStart(2, '0')}`;
@@ -547,7 +549,7 @@ const dayEnd = (win, first) => {
   const nw = first ? `完成每日挑戰！累計 ${P.day.n} 天` : fast ? `今日最快：${mmss(t)}` : ''; $('neu').hidden = !nw; $('neu').textContent = nw; $('etr').classList.toggle('hot', canBuy()); $('egr').hidden = !P.bag.length; $('egr').classList.toggle('hot', G.loot.length > 0); G.endT = win ? 3.4 : 1.7;
 };
 const deepEnd = win => {
-  const all = deepPayout(G.dc), got = win ? all : keepLuck(all), old = P.deep[G.map], rec1 = G.dc > old, bg = Math.floor(G.dc / 2), k = G.bd || 'rabbit', l0 = blv(k); P.plays++; P.luck += got; if (G.bd) P.bx[k] = Math.min(999, P.bx[k] + bg); const l1 = blv(k); if (rec1) P.deep[G.map] = G.dc; save();
+  const all = deepPayout(G.dc), got = win ? all : keepLuck(all), old = P.deep[G.map], rec1 = G.dc > old, bg = Math.floor(G.dc / 2), k = G.bd || 'rabbit', l0 = blv(k); P.plays++; P.luck += got; if (G.bd) P.bx[k] = Math.min(999, P.bx[k] + bg); const l1 = blv(k); { const sec = Math.max(1, Math.round(G.dcT || G.t)); if (rec1 || G.dc && G.dc === old && P.dsec[G.map] && sec < P.dsec[G.map]) { P.deep[G.map] = G.dc; P.dsec[G.map] = sec; } } save(); $('toRank').hidden = !(rec1 && canPlaza());
   $('luck').innerHTML = `<b>福氣 ＋${got}</b><span>${win ? `撐過 ${G.dc} 波，全部帶回家` : `撐過 ${G.dc} 波值 ${all}，帶走 ${KEEP} 成`}</span>${G.bd ? `<span class="bl">${BUDDY[k][0]} ${l1 > l0 ? `升到 <b>${l1} 級</b>了！` : l1 > 4 ? '已滿級' : `熟練度 ＋${bg}`}</span>` : ''}`;
   $('neu').hidden = !rec1; $('neu').textContent = `新紀錄：${G.dc} 波！`; $('etr').classList.toggle('hot', canBuy()); $('egr').hidden = !P.bag.length; $('egr').classList.toggle('hot', G.loot.length > 0);
 };
@@ -591,7 +593,8 @@ const people = o => {
   for (const [k, v] of AV) if (!seen.has(k)) { fx.burst(v.x, v.z, 2, .5, 0x9ab0ff); v.off(); AV.delete(k); } peopleUI();
 };
 const peopleUI = () => { const n = [...AV.values()].filter(v => v.live).length + 1; $('pzn').textContent = net < 0 ? '連不上，自己先逛逛' : !net ? '連線中…' : n > 1 ? `現在有 ${n} 個人` : '目前只有你'; };
-const plaza = () => { start(); G.plaza = 1; G.x = rnd(-3, 3); G.z = rnd(6, 9); G.vx = G.vz = 0; Object.assign(G.pal, { x: G.x - 1.3, z: G.z + .6 }); cam.x = G.x; cam.z = G.z; world.zones.forEach(z => z.set(true)); light(3); world.sky.forEach(s => { s.visible = true; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip', 'start']) $(i).hidden = true; $('msg').style.opacity = 0; msgT = 0; $('plz').hidden = false; net = 0; emT = 0; peopleUI(); setMood(0); enter(() => ({ n: P.nick, x: Math.round(G.x * 100) / 100, z: Math.round(G.z * 100) / 100, a: Math.round(G.a * 100) / 100, g: worn().map(i => i.k), b: G.bd || '', e: emE, k: emK }), people); };
+let dupSeen = 0;
+const plaza = () => { dupSeen = 0; start(); G.plaza = 1; G.x = rnd(-3, 3); G.z = rnd(6, 9); G.vx = G.vz = 0; Object.assign(G.pal, { x: G.x - 1.3, z: G.z + .6 }); cam.x = G.x; cam.z = G.z; world.zones.forEach(z => z.set(true)); light(3); world.sky.forEach(s => { s.visible = true; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip', 'start']) $(i).hidden = true; $('msg').style.opacity = 0; msgT = 0; $('plz').hidden = false; net = 0; emT = 0; peopleUI(); setMood(0); enter(() => ({ n: P.nick, x: Math.round(G.x * 100) / 100, z: Math.round(G.z * 100) / 100, a: Math.round(G.a * 100) / 100, g: worn().map(i => i.k), b: G.bd || '', e: emE, k: emK }), o => { if (o?.dup && !dupSeen) { dupSeen = 1; askNick(`「${P.nick}」已經有人用了，換一個吧。`); } people(o); }); };
 const plazaOff = () => { leave(); for (const v of AV.values()) v.off(); AV.clear(); FLY.forEach(f => f.m && lanP.put(f.m)); FLY.length = 0; $('plz').hidden = true; };
 const stepPlaza = dt => { G.t += dt; G.inv = 0; if (G.dN < 1 && (G.dCd -= dt) <= 0) { G.dN = 1; G.dCd = 0; } G.wv = Math.max(0, (G.wv || 0) - dt); const slip = G.map === 1 && onIce(G.x, G.z); if (G.dashT > 0) { G.dashT -= dt; G.x += G.dx * 21 * dt; G.z += G.dz * 21 * dt; G.a = Math.atan2(G.dx, G.dz); } else { const k = Math.min(1, dt * (slip ? 2.6 : 14)); G.vx += (inp.x * 5 - G.vx) * k; G.vz += (inp.z * 5 - G.vz) * k; G.x += G.vx * dt; G.z += G.vz * dt; } block(G, .55); if (Math.hypot(inp.x, inp.z) > .1) { const q = Math.atan2(inp.x, inp.z) - G.a; G.a += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 16); } const p = G.pal, d = Math.hypot(G.x - p.x, G.z - p.z); if (d > 1.7) { p.x += (G.x - p.x) * dt * 3; p.z += (G.z - p.z) * dt * 3; p.a = Math.atan2(G.x - p.x, G.z - p.z); } world.sky.forEach(s => { s.position.y += s.sp * dt; if (s.position.y > 26) s.position.y = -1; });
   for (let i = FLY.length; i--;) { const f = FLY[i]; f.t += dt; if (f.fw) { if (f.t < 0) continue; fx.flash(f.x, f.y, f.z, 7, .5, f.fw); fx.sparks(f.x, f.y, f.z, 34, f.fw, 9, 6); fx.sparks(f.x, f.y, f.z, 10, 0xfff0c0, 5, 5); sfx('boom'); FLY.splice(i, 1); } else { f.y += dt * (1 + f.t * .5); f.m.position.set(f.x + Math.sin(f.t * 1.3) * .4, f.y, f.z); f.m.rotation.y = f.t; if (f.y > 16) { lanP.put(f.m); FLY.splice(i, 1); } } } };
@@ -921,8 +924,41 @@ $('notNow').onclick = () => $('join').hidden = true;
 $('joinNow').onclick = () => { $('join').hidden = true; goPlaza(); };
 
 let editingNick = false;
-const goPlaza = () => { editingNick = false; unlock(); if (!P.nick) { $('nki').value = ''; $('nke').textContent = ''; $('nick').hidden = false; return; } plaza(); };
-$('pzb').onclick = goPlaza; $('nkx').onclick = () => { $('nick').hidden = true; }; $('nkb').onclick = () => { const s = [...$('nki').value.replace(/[<>&"'`]/g, '').trim()].slice(0, 8).join(''); if (!s) { $('nke').textContent = '先幫自己取個暱稱。'; return; } P.nick = s; save(); $('nick').hidden = true; if (editingNick) { setUI(); return; } if (canPlaza() && mode === 'menu') plaza(); }; $('nkc').onclick = () => { editingNick = true; $('nki').value = P.nick; $('nke').textContent = ''; $('nick').hidden = false; };
+const goPlaza = () => { editingNick = false; nickThen = null; unlock(); if (!P.nick) { $('nki').value = ''; $('nke').textContent = ''; $('nick').hidden = false; return; } plaza(); };
+$('pzb').onclick = goPlaza; $('nkx').onclick = () => { $('nick').hidden = true; nickThen = null; }; 
+// 暱稱先問過有沒有人用。nickThen：取好之後要做的事
+let nickThen = null, nickBusy = false;
+const askNick = (note = '', then = null) => { editingNick = true; nickThen = then; $('nki').value = P.nick; $('nke').textContent = note; $('nick').hidden = false; };
+const NAMEWHY = { used: '這個暱稱已經有人用了，換一個吧。', bad: '這個暱稱不能用，換一個吧。', busy: '現在人比較多，等幾秒再按一次。', net: '連不上網路，等一下再試。', id: '出了點問題，重新打開遊戲再試。' };
+$('nkb').onclick = async () => {
+  if (nickBusy) return; const s = [...$('nki').value.replace(/[<>&"'`]/g, '').trim()].slice(0, 8).join(''); if (!s) { $('nke').textContent = '先幫自己取個暱稱。'; return; }
+  nickBusy = true; $('nkb').disabled = true; $('nke').textContent = '正在看有沒有人用…'; const r = canPlaza() ? await claimName(s) : { ok: 1, n: s }; nickBusy = false; $('nkb').disabled = false; if ($('nick').hidden) return;
+  if (!r.ok && r.why !== 'old') { $('nke').textContent = NAMEWHY[r.why] || NAMEWHY.net; return; }
+  P.nick = r.n || s; save(); $('nick').hidden = true; const f = nickThen; nickThen = null; if (f) return f(); if (G.plaza) return poke(); if (editingNick) { setUI(); return; } if (canPlaza() && mode === 'menu') plaza();
+};
+$('nki').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('nkb').click(); });
+$('nkc').onclick = () => askNick();
+/* ---------- 無盡排行榜 ---------- */
+let rkMap = 0, rkTop = null, rkAt = 0, rkBusy = '';
+const rankUI = () => {
+  $('rkMaps').innerHTML = MAPS.map((m, i) => `<button data-i="${i}" class="${i === rkMap ? 'on' : ''}" aria-pressed="${i === rkMap}">${m.name}</button>`).join('');
+  const L = $('rkList'); L.replaceChildren(); const note = (t, again) => { const d = document.createElement('div'); d.className = 'rkNote'; d.textContent = t; if (again) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = '再試一次'; b.onclick = () => loadTop(true); d.append(document.createElement('br'), b); } L.append(d); };
+  if (Array.isArray(rkTop)) { const rows = rkTop[rkMap] || []; if (!rows.length) note('還沒有人上榜，來當第一個吧！');
+    rows.forEach((q, i) => { const d = document.createElement('div'); d.className = `rk${i < 3 ? ' g' + (i + 1) : ''}${q.me ? ' me' : ''}`; for (const [tag, t] of [['i', i + 1], ['b', q.n], ['span', q.w + ' 波'], ['small', q.t ? mmss(q.t) : '—']]) { const e = document.createElement(tag); e.textContent = t; d.append(e); } L.append(d); });
+  } else note(rkTop === null ? '排行榜載入中…' : rkTop === 'old' ? '排行榜準備中，過一陣子再來看。' : '連不上排行榜，請確認網路。', rkTop === 'net');
+  const best = P.deep[rkMap], rows = Array.isArray(rkTop) ? rkTop[rkMap] : [], at = rows.findIndex(q => q.me), mine = rows[at], up = Array.isArray(rkTop) && best > 0 && (!mine ? P.sent[rkMap] < best || rows.length < 50 : best > mine.w || best === mine.w && P.dsec[rkMap] > 0 && (!mine.t || P.dsec[rkMap] < mine.t));
+  $('rkMe').innerHTML = best ? `我的最佳 <b>${best} 波</b><br>${mine ? `目前第 ${at + 1} 名` : P.sent[rkMap] >= best && rows.length > 49 ? '還沒進前 50 名' : '還沒上傳'}` : '這張地圖還沒有紀錄<br>打無盡燈塔就會記下來';
+  $('rkUp').hidden = !best; $('rkUp').disabled = !up || !!rkBusy; $('rkUp').textContent = rkBusy || (up ? '上傳成績' : mine ? '已是最新' : '上傳成績');
+};
+const loadTop = async force => { if (!force && Array.isArray(rkTop) && Date.now() - rkAt < 20000) return rankUI(); if (!Array.isArray(rkTop)) rkTop = null; rankUI(); const o = await getTop(); if (o.ok) { rkTop = o.top; rkAt = Date.now(); } else if (!Array.isArray(rkTop)) rkTop = o.why === 'old' ? 'old' : 'net'; rankUI(); };
+const openRank = (m = P.map) => { rkMap = m; $('rank').hidden = false; $('rkx').focus({ preventScroll: true }); loadTop(); };
+const upload = async () => {
+  if (rkBusy) return; if (!P.nick) return askNick('上榜要先有一個暱稱。', upload); const m = rkMap, w = P.deep[m], t = P.dsec[m]; if (!w) return; rkBusy = '上傳中…'; rankUI(); const o = await sendScore(P.nick, m, w, t); rkBusy = '';
+  if (o.ok) { rkTop = o.top; rkAt = Date.now(); P.sent[m] = w; save(); rankUI(); $('rkList').querySelector('.me')?.scrollIntoView({ block: 'center' }); sfx('lv'); $('toRank').hidden = true; return; }
+  rankUI(); if (o.why === 'used' || o.why === 'bad') return askNick(o.why === 'used' ? `「${P.nick}」已經有人用了，換一個再上傳。` : NAMEWHY.bad, upload); $('rkMe').textContent = o.why === 'busy' ? '剛剛才上傳過，等幾秒再按一次。' : o.why === 'score' ? '這筆成績沒辦法上傳。' : '沒有上傳成功，請確認網路再試。';
+};
+$('rkMaps').onclick = e => { const b = e.target.closest('button'); if (b) { rkMap = +b.dataset.i; rankUI(); $('rkList').scrollTop = 0; } }; $('rkx').onclick = () => { $('rank').hidden = true; }; $('rkUp').onclick = upload; $('toRank').onclick = () => openRank(G.map); $('pzr').onclick = () => openRank(); $('rec').onclick = e => { if (e.target.closest('.lk')) { unlock(); openRank(); } };
+$('rank').addEventListener('keydown', e => { if (e.key === 'Escape') $('rkx').click(); });
 // 加到主畫面：安卓直接跳安裝，其他的說明怎麼按
 let inst = null; const isApp = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 $('apb').hidden = !self.__pwa || isApp(); $('apb').onclick = async () => { if (inst) { const i = inst; inst = null; i.prompt(); return; } $('apm').hidden = false; $('apm').textContent = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '用 Safari 打開，按「分享」，再選「加入主畫面」。' : '按瀏覽器右上角的選單，再選「加到主畫面」或「安裝」。'; };
@@ -941,7 +977,7 @@ $('daily').addEventListener('keydown', e => { if (e.key === 'Escape') return $('
 const homeUI = () => { dayUI(); const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').hidden = !canPlaza(); $('maps').hidden = !P.plays; $('maps').innerHTML = MAPS.map((m, i) => `<button data-i="${i}" class="${i === P.map ? 'on' : ''}" aria-pressed="${i === P.map}"${mapOpen(i) ? '' : ' disabled'}>${m.name}${mapOpen(i) ? '' : '<small>未開放</small>'}</button>`).join('');
   $('how').hidden = !!P.tips; $('lk').textContent = P.luck; $('trb').classList.toggle('hot', canBuy()); $('grb').classList.toggle('hot', P.bag.some(i => i.n) || canClaim()); $('bdb').classList.toggle('hot', own('king') && P.met < 1 || own('ice') && P.met < 2 || own('thunder') && P.met < 3); $('diffs').hidden = !P.plays;
   $('diffs').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" class="${i === P.diff ? 'on' : ''}" aria-pressed="${i === P.diff}"${open(i) ? '' : ' disabled'}>${d.name}${open(i) ? '' : '<small>未開放</small>'}</button>`).join('');
-  if (P.diff === 3) { $('rec').innerHTML = `${MAPS[P.map].name}：每 5 波一隻王，撐越久福氣越多<br>${P.deep[P.map] ? `最佳 <b>${P.deep[P.map]} 波</b>` : '還沒有紀錄'}`; return; }
+  if (P.diff === 3) { $('rec').innerHTML = `${MAPS[P.map].name}：每 5 波一隻王，撐越久福氣越多<br>${P.deep[P.map] ? `最佳 <b>${P.deep[P.map]} 波</b>` : '還沒有紀錄'}${canPlaza() ? '<button class="lk">排行榜</button>' : ''}`; return; }
   const b = R.best[P.diff]; $('rec').innerHTML = !P.plays ? '點亮三座燈塔，把燈籠王引出來' : `${(i => i > 0 && P.plays ? `<span class="nx">${LOCK[i]}，就開放${MAPS[i].name}</span><br>` : '')(MAPS.findIndex((_, i) => !mapOpen(i)))}${MAPS[P.map].note[P.diff]}<br>${b ? `最快 <b>${mmss(b)}</b>　` : ''}${R.top[P.diff] ? `最高 <b>Lv ${R.top[P.diff]}</b>` : '還沒有紀錄'}`;
 };
 // 修行與裝備共用的徽章
@@ -1089,7 +1125,7 @@ $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () =>
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
 function applyQuality() { fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); }
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; applyQuality(); save(); setUI(); };
-$('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
+$('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); syncId(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
 $('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
 // 搬移進度：匯出與匯入分欄。檢查時不寫檔，確認只接受剛剛比對的那串碼。
 let moveState = '', checkedCode = '', copyRun = 0;
@@ -1221,7 +1257,7 @@ $('mvConfirm').onclick = () => {
   if (!fromCode(checkedCode)) return moveMessage('無法儲存，原進度已保留。請檢查瀏覽器的儲存空間。', true);
   closeMove();
   $('set').hidden = true;
-  setOn(P.snd); applyQuality(); setUI(); setMap(P.map);
+  syncId(); setOn(P.snd); applyQuality(); setUI(); setMap(P.map);
   toast('進度已匯入');
 };
 $('move').addEventListener('keydown', e => {
@@ -1254,4 +1290,4 @@ function loop(now) {
 setKey(P.map); home();
 if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
 draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
-if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, solids, rn, showPick, finish, lampOn, reroll, FUSE, UP, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
+if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, solids, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };

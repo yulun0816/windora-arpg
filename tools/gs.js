@@ -1,6 +1,7 @@
 // 在電腦上跑 server/Code.gs，給測試用
-const fs = require('fs'), http = require('http'), store = new Map; let busy = 0;
-global.CacheService = { getScriptCache: () => ({ get: k => store.get(k) ?? null, getAll: L => Object.fromEntries(L.filter(k => store.has(k)).map(k => [k, store.get(k)])), put: (k, v, t) => { if (typeof v !== 'string' || v.length > 100000 || t > 21600) throw Error('cache'); store.set(k, v); } }) };
+const fs = require('fs'), http = require('http'), store = new Map, exp = new Map; let busy = 0;
+global.CacheService = { getScriptCache: () => ({ get: k => { if (exp.get(k) < Date.now()) store.delete(k); return store.get(k) ?? null; }, getAll: L => Object.fromEntries(L.filter(k => store.has(k)).map(k => [k, store.get(k)])), put: (k, v, t) => { if (typeof v !== 'string' || v.length > 100000 || t > 21600) throw Error('cache'); store.set(k, v); exp.set(k, Date.now() + t * 1000); } }) };
+const prop = new Map; global.PropertiesService = { getScriptProperties: () => ({ getProperty: k => prop.get(k) ?? null, getProperties: () => Object.fromEntries(prop), setProperty: (k, v) => { if (typeof v !== 'string' || Buffer.byteLength(v) > 9000) throw Error('prop'); prop.set(k, v); }, deleteProperty: k => { prop.delete(k); } }) };
 global.LockService = { getScriptLock: () => ({ tryLock: () => !busy && (busy = 1, true), releaseLock: () => { busy = 0; } }) };
 global.ContentService = { MimeType: { JSON: 'j' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) };
 (0, eval)(fs.readFileSync(__dirname + '/../server/Code.gs', 'utf8') + ';globalThis.doPost=doPost;globalThis.doGet=doGet;globalThis.name_=name_;');
@@ -13,4 +14,18 @@ if (process.argv[2] === 'test') {
   ask({ t: 'plaza', id: id(1), bye: 1 }); r = ask({ t: 'plaza', id: id(2), n: '小美' }); ok('離開就消失、留在最近來過', r.list.length === 0 && r.past.length === 1, r);
   for (let i = 10; i < 25; i++) r = ask({ t: 'plaza', id: id(i), n: 'n' + i }); ok('一間最多 10 人，滿了開下一間', Object.keys(JSON.parse(store.get('room0'))).length === 10 && Object.keys(JSON.parse(store.get('room1'))).length === 6, r);
   const m = JSON.parse(store.get('room0')); for (const k in m) m[k].s -= 20000; store.set('room0', JSON.stringify(m)); r = ask({ t: 'plaza', id: id(2), n: '小美' }); ok('15 秒沒動靜就清掉', r.ok === 1 && !r.list.some(q => /^n1[0-8]$/.test(q.n)), r); ok('最近來過最多 8 位', JSON.parse(store.get('past')).length === 8);
+  const nm = (i, n) => ask({ t: 'name', id: id(i), n }), sc = (i, n, m, w, s) => { store.delete('up' + id(i)); return ask({ t: 'score', id: id(i), n, m, w, s }); };
+  ok('暱稱先取先贏', nm(50, '風獅爺').ok === 1 && nm(51, '風獅爺').why === 'used' && nm(50, '風獅爺').ok === 1);
+  ok('全形、大小寫、空白、看不見的字都算重複', nm(52, 'Ａbc').ok === 1 && ['abc', 'ABC', 'a b c', 'ａｂｃ', 'ab\u200bc', 'a\u3164bc'].every(n => nm(53, n).why === 'used'));
+  ok('保留字和不雅字不能用', ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].every(n => nm(54, n).why === 'bad'), ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].map(n => nm(54, n)));
+  ok('改名後舊名字釋出', nm(50, '石獅').ok === 1 && nm(51, '風獅爺').ok === 1);
+  r = sc(50, '石獅', 0, 12, 300); ok('上傳成績', r.ok === 1 && r.top[0].length === 1 && r.top[0][0].me === 1 && r.top.length === 3, r);
+  sc(51, '風獅爺', 0, 12, 250); sc(52, 'abc', 0, 20, 700); r = ask({ t: 'top', id: id(51) }); ok('波數高的在前，同波數比時間', r.top[0].map(q => q.n).join() === 'abc,風獅爺,石獅' && r.top[0][1].me === 1, r);
+  sc(52, 'abc', 0, 9, 200); r = ask({ t: 'top', id: id(1) }); ok('比較差的不會蓋掉', r.top[0][0].w === 20); ok('不會洩漏玩家編號（排行榜）', !JSON.stringify(r).includes('aaaa'), r);
+  ok('不能冒用別人的名字上傳', sc(53, '石獅', 0, 99, 9999).why === 'used' && ask({ t: 'top' }).top[0].length === 3);
+  ok('不合理的成績不收', [[0, 100, 60], [0, -1, 9], [9, 5, 90], [0, 1e9, 0], [0, 'x', 1]].every(a => sc(55, '測試員', ...a).why === 'score'));
+  nm(52, '新名字'); ok('改名後排行榜跟著改', ask({ t: 'top' }).top[0][0].n === '新名字');
+  ok('連續上傳會擋', ask({ t: 'score', id: id(56), n: '快手', m: 1, w: 5, s: 100 }).ok === 1 && ask({ t: 'score', id: id(56), n: '快手', m: 1, w: 6, s: 100 }).why === 'busy');
+  for (let i = 100; i < 170; i++) sc(i, '名字很長喔' + i, 2, i, 9999); r = ask({ t: 'top' }); ok('每張地圖留 50 名、存得下', r.top[2].length === 50 && r.top[2][0].w === 169 && Buffer.byteLength(prop.get('b2')) < 9000, Buffer.byteLength(prop.get('b2')));
+  store.clear(); ask({ t: 'plaza', id: id(60), n: '石獅' }); r = ask({ t: 'plaza', id: id(60), n: '石獅' }); const o = ask({ t: 'plaza', id: id(61), n: '路人' }); ok('廣場裡撞名會提醒，先顯示小風', r.dup === 1 && o.list[0].n === '小風' && o.dup === 0, [r, o]);
 } else http.createServer((q, s) => { let b = ''; q.on('data', d => b += d); q.on('end', () => { s.writeHead(200, { 'access-control-allow-origin': '*' }); s.end(q.method === 'POST' ? doPost({ postData: { contents: b } }).s : doGet().s); }); }).listen(8791, '127.0.0.1');
