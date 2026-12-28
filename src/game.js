@@ -164,15 +164,92 @@ const RARE = { scarf: ['巾', '紅圍巾', '衝刺可以連用兩次'], bell: ['
 const u = k => G.up[k] || 0;
 const showPick = (rare, skip = []) => {
   if (mode !== 'play') return; let L = rare ? Object.keys(RARE).filter(k => !G.rare[k]) : Object.keys(UP).filter(k => u(k) < UP[k][3]); if (L.length >= 3 + skip.length) L = L.filter(k => !skip.includes(k)); const c = []; while (c.length < 3 && L.length) c.push(L.splice(Math.random() * L.length | 0, 1)[0]);
-  if (!c.length) return; mode = 'pick'; msgT = 0; $('msg').style.opacity = 0; G.offer = c; G.offRare = rare; inp.on = false; inp.x = inp.z = 0; joy = null; $('pt').textContent = rare ? '燈塔點亮了！選一件寶物' : `升到 Lv ${G.lv}！選一個能力`;
-  $('cards').innerHTML = c.map((k, i) => { const d = rare ? RARE[k] : UP[k]; return `<button class="card${rare ? ' rare' : ''}" data-i="${i}"><em>${d[0]}</em><div><b>${d[1]}${rare ? '' : `<small>${u(k) ? `${u(k)} → ${u(k) + 1} 級` : '新能力'}</small>`}</b><span>${d[2]}</span>${rare ? '' : fuseTag(k)}</div></button>`; }).join(''); $('rr').hidden = !!rare || G.rr < 1; $('pick').hidden = false; G.pickAt = performance.now();
+  if (!c.length) return; mode = 'pick'; msgT = 0; $('msg').style.opacity = 0; G.offer = c; G.offRare = rare; inp.on = false; inp.x = inp.z = 0; joy = null;
+  aux.clear();
+  renderPick(rare, c);
+  G.pickAt = performance.now();
 };
-const fuseTag = k => { const q = fuseLeft(k); if (!q) return ''; const [f, n, o] = q; return n ? `<i class="fu">再 ${n} 級合體：${FUSE[f][2]}${u(o) ? '' : `（要有${UP[o][1]}）`}</i>` : `<i class="fu ok">選這張就合體：${FUSE[f][2]}</i>`; };
+// 沿用裝備與技能列的 40 × 40 圖示座標。只在選卡時建立畫面。
+const choiceArt = {
+  multi: '<path fill="#66eaff" d="M6 8Q38 18 6 32Q25 18 6 8"/><path fill="#efffff" d="M17 3Q54 20 17 37Q40 20 17 3"/>',
+  rate: '<path fill="#82f2cf" d="m4 8 14 12L4 32l6-12Z"/><path fill="#e0ffff" d="M14 4 36 20 14 36l10-16Z"/><path stroke="#ffe8a3" stroke-width="2" d="M2 16h3m-4 7h4"/>',
+  big: '<path fill="#80cfff" d="M4 2Q62 19 4 38Q36 19 4 2"/><path fill="#ffffec" d="M4 2Q62 19 4 38Q51 19 4 2"/>',
+  bolt: '<path fill="#ffac39" d="M18 4 5 24h13l-4 15 22-24H23L31 4Z"/><path fill="#fff7a0" d="M17 2 6 21h15l-6 15 18-20H21L29 2Z"/>',
+  split: '<path fill="none" stroke="#81f9ff" stroke-width="4" d="M20 36V23L8 11m12 12 12-12"/><path fill="#fffdd0" d="M3 5h13L3 18ZM37 5H24l13 13Z"/>',
+  pop: '<path stroke="#ffd373" stroke-width="2" d="M20 4v28M20 9l-9 7m9-3 9 6"/><g fill="#ff6249" stroke="#ffd474" stroke-width="2"><rect x="6" y="12" width="8" height="15" rx="2" transform="rotate(23 10 18)"/><rect x="25" y="15" width="8" height="15" rx="2" transform="rotate(-20 29 20)"/><rect x="15" y="22" width="9" height="15" rx="2"/></g><path fill="#ffefa0" d="m20 0 2 4 5 1-5 2-2 5-2-5-5-2 5-1z"/>',
+  trail: '<path fill="none" stroke="#8dffe2" stroke-width="3" d="M4 31Q5 22 19 23T31 9M8 37Q12 30 24 30T37 16"/><path fill="#fff9bd" d="m17 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>',
+  cold: '<g fill="none" stroke="#a4faff" stroke-width="2.6">'+[0,60,120].map(a=>`<path transform="rotate(${a} 20 20)" d="M20 3v34M15 6l5 5 5-5M15 34l5-5 5 5"/>`).join('')+'</g><circle cx="20" cy="20" r="4" fill="white"/>',
+  still: '<circle cx="20" cy="20" r="14" fill="none" stroke="#ffe290" stroke-width="2"/><path fill="#fff2a9" d="m20 4 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>',
+  ward: '<path fill="#46cad6" stroke="#fff0a3" stroke-width="2.5" d="M5 9 20 3l15 6q0 20-15 28Q5 29 5 9Z"/><path fill="#2675b5" d="M20 6v28q12-8 12-23Z"/><path fill="#fff4bd" d="m20 10 3 7 6 2-6 2-3 8-3-8-6-2 6-2Z"/>',
+  scarf: '<path fill="#f14150" d="M6 8q14 8 28 0v10l-10 4 12 9-9 1-3 6-9-17-9-3Z"/><path stroke="#ffa378" stroke-width="3" fill="none" d="M8 11q10 6 24 0M21 30l7-4"/><circle fill="#ffe68c" cx="17" cy="19" r="4"/>',
+  bell: '<circle cx="20" cy="32" r="5" fill="#ff9630"/><path stroke="#fff0a5" stroke-width="3" fill="none" d="M16 10Q20-2 24 10"/><path fill="#ffbb31" d="M4 31Q11 23 10 16a10 10 0 0 1 20 0q0 9 6 15Z"/><path stroke="#fff4a6" fill="none" stroke-width="3" d="M19 11q-5 2-5 10M6 29h28"/>',
+  purse: '<path fill="#ff6755" stroke="#ffc667" stroke-width="2" d="m12 5 8 3 8-3-4 9q22 21-4 22-26-1-4-22Z"/><path stroke="#ffe59c" stroke-width="3" d="M12 14h16"/><path fill="#fff0b7" d="M20 31C5 20 16 17 20 21 24 17 35 20 20 31"/>',
+  ice: '<path fill="#50c1ff" stroke="#bdfaff" stroke-width="2" d="M20 2 34 15 20 38 6 15Z"/><path fill="#f1ffff" d="m20 2-6 14 6 22 6-22Z"/><path fill="#94ecff" d="M6 15h28l-14 7Z"/>',
+  drum: '<circle cx="20" cy="20" r="17" fill="#ec5942" stroke="#ffe786" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="#76203c"/><path fill="#ffdb72" d="m19 10-6 12h6l-2 9 11-14h-7l4-7Z"/>',
+  tea: '<path stroke="#ffe6a6" stroke-width="4" fill="none" d="M28 17q15 1 0 12"/><path fill="#ffeecd" d="M5 14h25q0 21-12 21T5 14"/><ellipse cx="17.5" cy="15" rx="12" ry="4" fill="#c57647" stroke="#fff0c2" stroke-width="2"/><path fill="none" stroke="#fff6de" stroke-width="2" d="M14 9q-4-4 0-7m7 7q-4-4 0-7"/>'
+};
+function choiceIcon(k) {
+  const art = choiceArt[k] || (k === 'lan' ? $('lamps').querySelector('svg').innerHTML :
+    k === 'pal' ? $('bdb').querySelector('svg').innerHTML : motifs[{dmg:'fan',heal:'hp'}[k] || k]);
+  return `<svg class="art" aria-hidden="true" viewBox="0 0 40 40">${art}</svg>`;
+}
+function fusionHint(k) {
+  const q = fuseLeft(k);
+  if (!q) return '';
+  const [f, n, other] = q;
+  const need = [[k, u(k)+1],[other,u(other)]].filter(([,v])=>v<FN)
+    .map(([id,v])=>!v ? `需${UP[id][1]} Lv.${FN}` : `${UP[id][1]}再升 ${FN-v} 級`).join('、');
+  return n ? `<span class="fu">${FUSE[f][2]} · ${need}</span>`
+    : `<span class="fu ok">✦ 選取即合體 · ${FUSE[f][2]}</span>`;
+}
+const treasureType = {scarf:'衝刺',bell:'震退',purse:'復活',ice:'緩速',drum:'破敵',tea:'回血'};
+function renderPick(rare, choices) {
+  const screen = $('pick');
+  screen.classList.toggle('treasure', !!rare);
+  $('pickStage').textContent = !rare ? `等級提升  Lv. ${G.lv}` :
+    G.en ? `無盡燈塔 · 第 ${G.dc} 波過關` : `燈塔已點亮  ${G.lit} / 3`;
+  $('pt').textContent = rare ? '選一件寶物' : '選一項能力';
+  if (rare && !G.en) {
+    const track = document.createElement('span');
+    track.className = 'litTrack';
+    track.setAttribute('aria-hidden','true');
+    for (let n = 1; n <= 3; n++) {
+      const lamp = $('lamps').querySelector('svg').cloneNode(true);
+      lamp.classList.toggle('unlit', n > G.lit);
+      track.append(lamp);
+    }
+    $('pickStage').prepend(track);
+  }
+  $('cards').style.setProperty('--offers', choices.length);
+  $('cards').innerHTML = choices.map((k,i) => {
+    const [,name,desc,max] = rare ? RARE[k] : UP[k];
+    const rank = rare ? treasureType[k] : u(k) ? `Lv. ${u(k)} → ${u(k)+1}` : '新能力';
+    const meter = rare ? '' : `<span class="rankBar" aria-label="選取後 ${u(k)+1} 級，上限 ${max} 級">${Array.from({length:max},(_,j)=>`<i class="${j<u(k)?'owned':j===u(k)?'next':''}"></i>`).join('')}</span>`;
+    return `<button type="button" class="card" data-i="${i}" aria-keyshortcuts="${i+1}">
+      <kbd aria-hidden="true">${i+1}</kbd><span class="seal">${choiceIcon(k)}</span>
+      <span class="choiceText"><span class="choiceName"><b>${name}</b><small>${rank}</small></span>
+      ${meter}<span class="effect">${desc}</span></span>${rare?'':fusionHint(k)}</button>`;
+  }).join('');
+  $('rr').hidden = !!rare || G.rr < 1;
+  screen.hidden = false;
+  screen.scrollTop = 0;
+  screen.focus({preventScroll:true});
+}
+
+$('pick').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const first = $('cards').firstElementChild;
+  const last = $('rr').hidden ? $('cards').lastElementChild : $('rr');
+  if (e.target === $('pick') || e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
 // 換一批：一局一次，不會再出現剛剛那三張
 const reroll = () => { if (mode !== 'pick' || G.offRare || G.rr < 1) return; G.rr--; const old = G.offer; mode = 'play'; showPick(false, old); sfx('orb'); };
 $('rr').onclick = () => { if (performance.now() - G.pickAt > 350) reroll(); };
 const fuse = f => { G.fus = f; const [, , n, d] = FUSE[f]; msg(`合體！${n}`, d, 3); G.joy = 2.2; sfx('lamp'); sfx('lv'); fx.pillar(G.x, G.z, 2, 13, 1.3, 0xffb030, 1.2); fx.pillar(G.x, G.z, 1.2, 10, 1, 0x40c0ff, 1.2); fx.burst(G.x, G.z, 6.5, .9, 0xffc040); fx.burst(G.x, G.z, 4, .7, 0x50b0ff); fx.sparks(G.x, 1, G.z, 44, 0xffe080, 12, 10); wob(G.x, 1, G.z, 1); };
-const choose = i => { const k = G.offer[i]; if (!k) return; if (G.offRare) G.rare[k] = 1; else { G.up[k] = u(k) + 1; if (k === 'heal') { G.mhp += 20; heal(30); } if (k === 'ward') G.wd = 0; if (!G.fus) { const f = fuseOf(k); if (f && u(FUSE[f][0]) >= FN && u(FUSE[f][1]) >= FN) fuse(f); } } $('pick').hidden = true; mode = 'play'; if (G.rare.bell) nova(G.x, G.z, 4, 14); G.inv = Math.max(G.inv, .8); hud(); };
+const choose = i => { if (mode !== 'pick') return; const k = G.offer[i]; if (!k) return; if (G.offRare) G.rare[k] = 1; else { G.up[k] = u(k) + 1; if (k === 'heal') { G.mhp += 20; heal(30); } if (k === 'ward') G.wd = 0; if (!G.fus) { const f = fuseOf(k); if (f && u(FUSE[f][0]) >= FN && u(FUSE[f][1]) >= FN) fuse(f); } } $('pick').hidden = true; mode = 'play'; if (G.rare.bell) nova(G.x, G.z, 4, 14); G.inv = Math.max(G.inv, .8); hud(); };
 $('cards').onclick = e => { const b = e.target.closest('.card'); if (b && performance.now() - G.pickAt > 350) choose(+b.dataset.i); };
 
 /* ---------- 開局 ---------- */
