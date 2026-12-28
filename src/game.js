@@ -398,7 +398,7 @@ const finish = (win, retired = false) => {
   $('luck').innerHTML = `<b>福氣 ＋${r.all}</b><span>燈塔 ${r.a}${win ? `・${MAPS[G.map].boss} ${r.b}` : ''}・小怪 ${r.c}${mult > 1 ? `・加成 ×${mult}` : ''}</span>${G.bd ? `<span class="bl">${BUDDY[G.bd][0]} ${l1 > l0 ? `升到 <b>${l1} 級</b>了！` : l1 > 4 ? '已滿級' : `熟練度 ＋${bg}`}</span>` : ''}`; const nw = newB ? ['燈籠王加入夥伴！開放冰雪村莊', '冰燈后加入夥伴！開放雲上雷廟', '雷公燈加入夥伴了！'][G.map] : first && G.di < 2 ? `開放「${DIFF[G.di + 1].name}」難度了！` : neu.length ? `新紀錄：${neu.join('、')}` : ''; $('neu').hidden = !nw; $('neu').textContent = nw; $('etr').classList.toggle('hot', canBuy()); $('egr').hidden = !P.bag.length; $('egr').classList.toggle('hot', G.loot.length > 0);
   G.endT = win ? 3.4 : 1.7;
 };
-const hud = () => { $('hp').children[0].style.transform = `scaleX(${G.hp / G.mhp})`; $('hp').children[1].textContent = `${Math.ceil(G.hp)} / ${G.mhp}`; $('xp').children[0].style.transform = `scaleX(${G.xp / G.need})`; $('lvt').textContent = 'Lv ' + G.lv; const state = G.lit * 2 + Number(G.fight >= 0);
+const hud = () => { $('hp').children[0].style.transform = `scaleX(${G.hp / G.mhp})`; $('hp').children[1].textContent = `${Math.min(Math.ceil(G.hp), Math.round(G.mhp))} / ${Math.round(G.mhp)}`; $('xp').children[0].style.transform = `scaleX(${G.xp / G.need})`; $('lvt').textContent = 'Lv ' + G.lv; const state = G.lit * 2 + Number(G.fight >= 0);
   if (G.hs !== state) {
     G.hs = state;
     $('lamps').setAttribute('aria-label', '已點亮 ' + G.lit + ' 座燈塔');

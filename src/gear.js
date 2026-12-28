@@ -17,7 +17,8 @@ export const GEAR = {
 export const SETP = 150, LEGP = 500; // 收滿一個部位、整個部位都拿過傳說
 export const BAG = 40, MAXP = 5;
 export const slot = k => k.slice(0, -1);
-export const mainV = i => Math.round(SLOT[slot(i.k)][2][i.r] * (1 + .1 * i.p) * 10) / 10;
+// 頭飾加的是生命，一定是整數，而且每強化一次至少多 1
+export const mainV = i => slot(i.k) === 'hat' ? Math.round(SLOT.hat[2][i.r] + i.p * Math.max(1, SLOT.hat[2][i.r] * .1)) : Math.round(SLOT[slot(i.k)][2][i.r] * (1 + .1 * i.p) * 10) / 10;
 export const mainT = i => { const s = SLOT[slot(i.k)]; return `${s[1]} ＋${mainV(i)}${s[3]}`; };
 export const specV = i => GEAR[i.k][2][i.r];
 export const specT = i => GEAR[i.k][1].replace('{v}', specV(i));
