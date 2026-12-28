@@ -457,9 +457,10 @@ const POOL = [['cloud', 'bad', 'cracker'], ['cloud', 'snow', 'frost'], ['cloud',
 const deepHp = () => 1.5 + .34 * G.dw + .036 * G.dw * G.dw;
 const deepDmg = () => 1 + .05 * Math.max(0, G.dw - 5) + .004 * Math.max(0, G.dw - 5) ** 2;
 const deepBossHp = () => 7000 * (.25 + .07 * G.dw + .014 * G.dw * G.dw);
+const deepBossIndex = w => (G.map + w / 5 - 1) % 3;
 const deepWave = () => {
   const w = ++G.dw; G.dst = 'fight'; hud();
-  if (w % 5 === 0) { G.dst = 'boss'; G.bk = (G.map + w / 5 - 1) % 3; msg(`第 ${w} 波`, `${bossName()}來了！`, 1.8); sfx('warn'); later(1, () => { bossIn(); if (w >= 15) later(4, () => { if (G.boss) guard(Math.min(2, w / 15 | 0)); }); }); return; }
+  if (w % 5 === 0) { G.dst = 'boss'; G.bk = deepBossIndex(w); msg(`第 ${w} 波`, `${bossName()}來了！`, 1.8); sfx('warn'); later(1, () => { bossIn(); if (w >= 15) later(4, () => { if (G.boss) guard(Math.min(2, w / 15 | 0)); }); }); return; }
   // 前 5 波是這張地圖的怪，之後三張地圖的怪混著來
   const L = w < 6 ? POOL[G.map] : POOL.flat(), n = Math.min(16, 5 + Math.floor(w * .7)), kinds = w < 2 ? ['cloud'] : ['cloud', pickR(L.slice(1)), pickR(L.slice(1))];
   msg(`第 ${w} 波`, w === 6 ? '三張地圖的怪都來了' : '', 1.3); sfx('warn');
@@ -478,9 +479,29 @@ const bossDown = b => {
   if (G.lit < 3) { const i = G.lit++, L = LAMPS[i]; world.zones[i].set(true); light(G.lit); fx.burst(L[0], L[1], 13, 1.3, 0xff7a10, .8); fx.pillar(L[0], L[1], 2.2, 16, 1.8, 0xff8a20, 1.1); } else world.sky.forEach(s => { s.visible = true; });
   drop(G.x + 1.6, G.z - .6, G.dw % 10 ? 1 : 2); msg(`${bossName()}恢復笑容！`, `撐過 ${G.dw} 波了`, 2.4); hud(); later(2.6, camp);
 };
+// 休息站預估使用目前裝備。真正結算仍在拾取地上的裝備後執行。
+const keepLuck = full => Math.round(full * KEEP / 10);
+const deepPayout = wave => deepLuck(wave, G.map, gs('charm3'));
+function showCampInfo() {
+  const wave = G.dc, next = wave + 5, full = deepPayout(wave);
+  const best = P.deep[G.map];
+  $('cpMap').innerHTML = choiceIcon('lan') + MAPS[G.map].name + ' · 無盡休息站';
+  $('cpt').textContent = `第 ${wave} 波通關！`;
+  $('cpBest').textContent = wave > best ? '✦ 新紀錄' : `最佳 ${best} 波`;
+  $('cpFull').textContent = '＋' + full + ' 福氣';
+  $('cpLoss').textContent = '＋' + keepLuck(full) + ' 福氣';
+  $('cpKeep').textContent = `保留 ${KEEP} 成`;
+  const nextBoss = MAPS[deepBossIndex(next)].boss;
+  $('routeNext').innerHTML = `<span>第 ${next} 波 · ${nextBoss}</span><strong>通關回家 ＋${deepPayout(next)} 福氣</strong>`;
+  $('cpTip').textContent = (Object.keys(RARE).some(k => !G.rare[k]) ? '繼續可先選一件寶物。' : '寶物已集滿。') + '福氣依目前裝備估算。';
+  $('cpn').textContent = `挑戰第 ${wave+1} 波`;
+  $('camp').hidden = false;
+  $('cpi').scrollTop = 0;
+  $('cpn').focus({preventScroll:true});
+}
 const camp = () => {
-  if (mode !== 'play') return; mode = 'camp'; joy = null; aux.clear(); inp.on = false; inp.x = inp.z = 0; msgT = 0; $('msg').style.opacity = 0; G.pickAt = performance.now(); const q = deepLuck(G.dc, G.map, gs('charm3'));
-  $('cpt').textContent = `撐過 ${G.dc} 波！`; $('cpi').innerHTML = `現在回家：福氣 <b>＋${q}</b><br>繼續打：越後面越多，但倒下只能帶走 ${KEEP} 成<br><small>最佳紀錄 ${Math.max(P.deep[G.map], G.dc)} 波</small>`; $('cpn').textContent = `繼續，挑戰第 ${G.dw + 1} 波`; $('camp').hidden = false;
+  if (mode !== 'play') return; mode = 'camp'; joy = null; aux.clear(); inp.on = false; inp.x = inp.z = 0; msgT = 0; $('msg').style.opacity = 0; G.pickAt = performance.now();
+  showCampInfo();
 };
 const campGo = on => { if (mode !== 'camp' || performance.now() - G.pickAt < 350) return; $('camp').hidden = true; if (!on) return finish(true); mode = 'play'; G.dst = 'rest'; G.dt = 1.5; G.inv = Math.max(G.inv, 1); showPick(true); };
 $('cpn').onclick = () => campGo(true); $('cph').onclick = () => campGo(false);
@@ -513,7 +534,7 @@ const finish = (win, retired = false) => {
   G.endT = win ? 3.4 : 1.7;
 };
 const deepEnd = win => {
-  const all = deepLuck(G.dc, G.map, gs('charm3')), got = win ? all : Math.round(all * KEEP / 10), old = P.deep[G.map], rec1 = G.dc > old, bg = Math.floor(G.dc / 2), k = G.bd || 'rabbit', l0 = blv(k); P.plays++; P.luck += got; if (G.bd) P.bx[k] = Math.min(999, P.bx[k] + bg); const l1 = blv(k); if (rec1) P.deep[G.map] = G.dc; save();
+  const all = deepPayout(G.dc), got = win ? all : keepLuck(all), old = P.deep[G.map], rec1 = G.dc > old, bg = Math.floor(G.dc / 2), k = G.bd || 'rabbit', l0 = blv(k); P.plays++; P.luck += got; if (G.bd) P.bx[k] = Math.min(999, P.bx[k] + bg); const l1 = blv(k); if (rec1) P.deep[G.map] = G.dc; save();
   $('luck').innerHTML = `<b>福氣 ＋${got}</b><span>${win ? `撐過 ${G.dc} 波，全部帶回家` : `撐過 ${G.dc} 波值 ${all}，帶走 ${KEEP} 成`}</span>${G.bd ? `<span class="bl">${BUDDY[k][0]} ${l1 > l0 ? `升到 <b>${l1} 級</b>了！` : l1 > 4 ? '已滿級' : `熟練度 ＋${bg}`}</span>` : ''}`;
   $('neu').hidden = !rec1; $('neu').textContent = `新紀錄：${G.dc} 波！`; $('etr').classList.toggle('hot', canBuy()); $('egr').hidden = !P.bag.length; $('egr').classList.toggle('hot', G.loot.length > 0);
 };
@@ -782,7 +803,67 @@ for (const i of ['dash', 'torn']) $(i).addEventListener('pointerdown', e => { e.
 document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop, #inspect')) e.preventDefault(); }, { passive: false });
 const keys = () => { if (joy) return; const x = (kb.d || kb.arrowright ? 1 : 0) - (kb.a || kb.arrowleft ? 1 : 0), z = (kb.s || kb.arrowdown ? 1 : 0) - (kb.w || kb.arrowup ? 1 : 0), l = Math.hypot(x, z) || 1; inp.x = x / l; inp.z = z / l; };
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (mode === 'pick' && '123'.includes(k)) return choose(+k - 1); if (mode !== 'play') return; if (k === ' ') { e.preventDefault(); dash(inp.x, inp.z); } else if (k === 'j' || k === 'e') torn(); else if (k === 'escape') pause(); else { kb[k] = 1; keys(); } }); addEventListener('keyup', e => { kb[e.key.toLowerCase()] = 0; if (mode === 'play') keys(); });
-const pause = () => { if (mode !== 'play' || G.plaza) return; mode = 'pause'; joy = null; aux.clear(); inp.x = inp.z = 0; setUI(); $('pause').hidden = false; };
+// 暫停時才讀取戰鬥狀態，切頁不觸發升級或抽選。
+function runEntry(k, treasure) {
+  const [, name, desc, cap] = (treasure ? RARE : UP)[k];
+  const spent = treasure && k === 'purse' && G.rev;
+  const tag = treasure ? (spent ? '已使用' : treasureType[k]) : `Lv. ${u(k)} / ${cap}`;
+  return `<div class="runEntry${spent?' spent':''}"><span class="runIcon">${choiceIcon(k)}</span>
+    <div><strong>${name}</strong><small>${tag}</small><div>${spent?'本局已復活過，無法再次使用。':desc}</div></div></div>`;
+}
+function runFusion(id) {
+  const [a,b,name,desc] = FUSE[id];
+  const active = id === G.fus;
+  const part = k => `<span class="${u(k)>=FN?'ready':''}">${choiceIcon(k)}${UP[k][1]} <b>${Math.min(FN,u(k))}/${FN}</b></span>`;
+  return `<div class="runFuse${active?' active':''}"><strong>${name}</strong>${active?'<small>已合體</small>':''}
+    <div>${desc}</div><div class="needs">${part(a)}${part(b)}</div></div>`;
+}
+function renderBook(page) {
+  const tabs = $('runTabs').children, list = $('runList');
+  const skills = Object.keys(UP).filter(k => u(k));
+  const items = Object.keys(RARE).filter(k => G.rare[k]);
+  tabs[0].textContent = '能力 ' + skills.length;
+  tabs[1].textContent = '寶物 ' + items.length;
+  tabs[2].textContent = G.fus ? '合體技 ✦' : '合體技';
+  for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.book === page));
+  list.dataset.page = page;
+  if (page === 'fus') {
+    const points = id => FUSE[id].slice(0,2).reduce((sum,k)=>sum+Math.min(u(k),FN),0);
+    const ids = G.fus ? [G.fus] : Object.keys(FUSE).sort((a,b)=>points(b)-points(a));
+    const note = G.fus ? '本局已完成合體，無法再合成其他招式。' : `兩項能力各達 ${FN} 級即自動合體，每局限一招。`;
+    list.innerHTML = `<div class="runNote">${note}</div>` + ids.map(runFusion).join('');
+  } else {
+    const isRare = page === 'rare', keys = isRare ? items : skills;
+    const hint = !isRare ? '升級時可以選擇能力。' : G.en ? '打倒首領後選擇繼續，就能挑選寶物。' : '點亮燈塔後，就能挑選寶物。';
+    list.innerHTML = keys.length ? keys.map(k=>runEntry(k,isRare)).join('') :
+      `<div class="runEmpty">${choiceIcon(isRare?'lan':'move')}<strong>還沒有${isRare?'寶物':'能力'}</strong>${hint}</div>`;
+  }
+  list.scrollTop = 0;
+}
+function showPause() {
+  const status = G.en ? `無盡 · 第 ${Math.max(1,G.dw)} 波` : `${G.df.name} · 燈塔 ${G.lit}/3`;
+  $('runMap').textContent = `${MAPS[G.map].name} · ${status} · Lv. ${G.lv}`;
+  renderBook('up');
+  $('pause').hidden = false;
+  $('res').focus({preventScroll:true});
+}
+$('runTabs').onclick = e => {
+  const tab = e.target.closest('[data-book]');
+  if (!tab) return;
+  quitN = 0;
+  $('quit').textContent = '結束這局';
+  renderBook(tab.dataset.book);
+};
+for (const dialog of [$('pause'),$('camp')]) dialog.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const stops = dialog.querySelectorAll('button,[tabindex="0"]');
+  const first = stops[0], last = stops[stops.length - 1];
+  if (e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
+const pause = () => { if (mode !== 'play' || G.plaza) return; mode = 'pause'; joy = null; aux.clear(); inp.x = inp.z = 0; setUI(); showPause(); };
 $('pz').onclick = pause; $('res').onclick = () => { $('pause').hidden = true; mode = 'play'; unlock(); }; 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -983,7 +1064,7 @@ $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () =>
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); save(); setUI(); };
 $('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
-$('quit').onclick = () => { if (!quitN++) { $('quit').textContent = '再按一次就結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
+$('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
 // 搬進度
 $('mvb').onclick = () => { $('mvt').value = ''; $('mvm').textContent = '複製這裡的碼，到另一個網址貼上。'; impN = 0; $('mvi').textContent = '貼好了，匯入'; $('move').hidden = false; }; $('mvx').onclick = () => { $('move').hidden = true; }; let impN = 0;
 $('mvc').onclick = async () => { const c = toCode(); $('mvt').value = c; try { await navigator.clipboard.writeText(c); $('mvm').textContent = '已複製！到另一個網址的「設定 → 搬進度」貼上。'; } catch { $('mvt').select(); $('mvm').textContent = '請長按上面的碼，選「拷貝」。'; } };
