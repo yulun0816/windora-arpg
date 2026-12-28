@@ -58,7 +58,25 @@ export let P = load();
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch { return false; } };
 // 搬進度：換到別的網址或手機時，用一串碼帶過去
 export const toCode = () => 'WD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(P))));
-export const fromCode = t => { try { const m = /WD1\.([A-Za-z0-9+/=]+)/.exec(String(t).replace(/\s/g, '')), o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!o || o.v !== 1) return false; Object.assign(P, load(o)); save(); return true; } catch { return false; } };
+export const readCode = text => {
+  const m = /^WD1\.([A-Za-z0-9+/]+={0,2})$/.exec(String(text).replace(/\s/g,''));
+  if (!m) return null;
+  try {
+    const raw = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    if (raw?.v !== 1 || !Number.isFinite(raw.luck) || !Array.isArray(raw.win) ||
+        !raw.tr || typeof raw.tr !== 'object' || Array.isArray(raw.tr)) return null;
+    return load(raw);
+  } catch { return null; }
+};
+export const fromCode = text => {
+  const candidate = readCode(text);
+  if (!candidate) return false;
+  // 儲存失敗時，維持目前的記憶體進度。
+  try { localStorage.setItem(KEY, JSON.stringify(candidate)); }
+  catch { return false; }
+  Object.assign(P, candidate);
+  return true;
+};
 export const wipe = () => { const { snd, fine, left } = P; Object.assign(P, fresh(), { snd, fine, left }); try { localStorage.removeItem(KEY); } catch { } save(); };
 export const buy = k => { const l = P.tr[k]; if (l >= MAXLV || P.luck < cost(l)) return false; P.luck -= cost(l); P.tr[k]++; save(); return true; };
 // 裝備：放進背包（滿了就把最差的、沒穿的換成福氣）、穿脫、強化、換福氣

@@ -6,7 +6,7 @@ import { sfx, music, setMood, setKey, unlock, toggle, setOn } from './sound.js';
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
 import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total } from './gear.js';
-import { prize, canClaim, claim, LOCK, toCode, fromCode, worn, gearSum, isOn, addItem, equip, sell, enhance, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP } from './save.js';
+import { prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP } from './save.js';
 
 import { setApi, canPlaza, enter, poke, leave } from './online.js';
 
@@ -1062,13 +1062,155 @@ const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('
 $('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
 $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('apm').hidden = true; $('set').hidden = false; $('prefs').scrollTop = 0; }; $('stx').onclick = () => { $('set').hidden = true; };
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
-$('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); save(); setUI(); };
+function applyQuality() { fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); }
+$('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; applyQuality(); save(); setUI(); };
 $('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
 $('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
-// 搬進度
-$('mvb').onclick = () => { $('mvt').value = ''; $('mvm').textContent = '複製這裡的碼，到另一個網址貼上。'; impN = 0; $('mvi').textContent = '貼好了，匯入'; $('move').hidden = false; }; $('mvx').onclick = () => { $('move').hidden = true; }; let impN = 0;
-$('mvc').onclick = async () => { const c = toCode(); $('mvt').value = c; try { await navigator.clipboard.writeText(c); $('mvm').textContent = '已複製！到另一個網址的「設定 → 搬進度」貼上。'; } catch { $('mvt').select(); $('mvm').textContent = '請長按上面的碼，選「拷貝」。'; } };
-$('mvi').onclick = () => { if (!$('mvt').value.trim()) { $('mvm').textContent = '先把碼貼進上面的框。'; return; } if (!impN++) { $('mvi').textContent = '會蓋掉這裡的進度，再按一次'; return; } if (fromCode($('mvt').value)) { $('move').hidden = $('set').hidden = true; setOn(P.snd); setMap(P.map); } else $('mvm').textContent = '這串碼不完整，請重新複製一次。'; impN = 0; $('mvi').textContent = '貼好了，匯入'; };
+// 搬移進度：匯出與匯入分欄。檢查時不寫檔，確認只接受剛剛比對的那串碼。
+let moveState = '', checkedCode = '', copyRun = 0;
+function moveMessage(text = '', error = false) {
+  $('mvm').textContent = text;
+  $('mvm').hidden = !text;
+  $('mvm').classList.toggle('error',error);
+}
+function moveStats(incoming) {
+  const stats = s => [s.nick || '未設定', s.plays, s.luck, Object.values(s.tr).reduce((a,b)=>a+b,0), s.bag.length, Math.max(...s.deep)];
+  const current = stats(P), other = incoming && stats(incoming);
+  const labels = ['暱稱','冒險次數','福氣','修行總等級','背包件數','無盡最高波'];
+  const container = $(other ? 'compareStats' : 'localStats');
+  container.replaceChildren();
+  if (other) {
+    const table = document.createElement('table');
+    const head = table.createTHead().insertRow();
+    for (const title of ['項目','此裝置','即將匯入']) {
+      const th = document.createElement('th');
+      th.scope = 'col'; th.textContent = title; head.append(th);
+    }
+    const body = table.createTBody();
+    labels.forEach((label,i) => {
+      const row = body.insertRow(), th = document.createElement('th');
+      th.scope = 'row'; th.textContent = label; row.append(th);
+      row.insertCell().textContent = current[i];
+      const cell = row.insertCell();
+      cell.textContent = other[i];
+      if (current[i] !== other[i]) cell.className = 'changed';
+    });
+    container.append(table);
+  } else {
+    const title = document.createElement('strong');
+    title.textContent = '此裝置 · ' + current[0];
+    container.append(title);
+    for (const i of [1,2,3,4]) {
+      const item = document.createElement('div'), value = document.createElement('b');
+      value.textContent = current[i];
+      item.append(value,labels[i]); container.append(item);
+    }
+  }
+}
+function fitMove() {
+  if ($('move').hidden) return;
+  const view = window.visualViewport;
+  $('move').classList.toggle('compactInput', (view?.height || innerHeight) < 284);
+  $('move').style.height = (view?.height || innerHeight) + 'px';
+  $('move').style.top = (view?.offsetTop || 0) + 'px';
+  $('move').classList.toggle('short', (view?.height || innerHeight) < 395);
+}
+window.visualViewport?.addEventListener('resize', fitMove);
+window.visualViewport?.addEventListener('scroll', fitMove);
+window.addEventListener('resize', fitMove);
+function movePage(page) {
+  document.activeElement?.blur();
+  moveState = page;
+  copyRun++;
+  moveMessage();
+  const out = page === 'out', edit = page === 'in', review = page === 'review';
+  if (!review) checkedCode = '';
+  $('mvOut').setAttribute('aria-pressed', String(out));
+  $('mvIn').setAttribute('aria-pressed', String(!out));
+  $('outPane').hidden = $('mvc').hidden = !out;
+  $('inPane').hidden = $('mvi').hidden = !edit;
+  $('comparePane').hidden = $('mvBack').hidden = $('mvConfirm').hidden = !review;
+  $('outCode').hidden = true;
+  $('outCode').value = '';
+  $('reveal').textContent = '顯示進度碼';
+  $('moveTitle').textContent = review ? '確認搬移' : '搬移進度';
+  $('moveTabs').hidden = review;
+  $('moveBody').scrollTop = 0;
+  fitMove();
+  $(review ? 'mvBack' : out ? 'mvOut' : 'mvIn').focus({preventScroll:true});
+}
+function closeMove() {
+  copyRun++;
+  $('mvt').value = $('outCode').value = checkedCode = moveState = '';
+  $('compareStats').replaceChildren();
+  $('move').hidden = true;
+  $('mvb').focus({preventScroll:true});
+}
+$('mvb').onclick = () => {
+  moveStats();
+  $('move').hidden = false;
+  movePage('out');
+};
+$('mvx').onclick = closeMove;
+$('mvOut').onclick = () => movePage('out');
+$('mvIn').onclick = $('mvBack').onclick = () => movePage('in');
+$('mvt').oninput = () => { checkedCode = ''; moveMessage(); };
+function exposeCode(code) {
+  $('outCode').hidden = false;
+  $('outCode').value = code;
+  $('reveal').textContent = '隱藏進度碼';
+  $('outCode').select();
+  $('outCode').scrollIntoView({block:'nearest'});
+}
+$('reveal').onclick = () => {
+  if ($('outCode').hidden) return exposeCode(toCode());
+  $('outCode').hidden = true;
+  $('outCode').value = '';
+  $('reveal').textContent = '顯示進度碼';
+  moveMessage();
+};
+$('mvc').onclick = async () => {
+  const code = toCode(), run = ++copyRun;
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    if (run !== copyRun) return;
+    moveMessage('已選取進度碼，請長按文字並選擇「複製」。');
+    exposeCode(code);
+    return;
+  }
+  if (run === copyRun) moveMessage('已複製進度碼，請妥善保存。');
+};
+$('mvi').onclick = () => {
+  const text = $('mvt').value.trim();
+  if (!text) return moveMessage('請先貼上進度碼。', true);
+  const candidate = readCode(text);
+  if (!candidate) return moveMessage('無法辨識，請重新複製一份完整的 WD1 進度碼。', true);
+  if (JSON.stringify(candidate) === JSON.stringify(P)) return moveMessage('這份進度與此裝置相同，不必匯入。');
+  checkedCode = text;
+  moveStats(candidate);
+  movePage('review');
+};
+$('mvConfirm').onclick = () => {
+  if (moveState !== 'review' || !checkedCode || $('mvt').value.trim() !== checkedCode) return movePage('in');
+  if (!fromCode(checkedCode)) return moveMessage('無法儲存，原進度已保留。請檢查瀏覽器的儲存空間。', true);
+  closeMove();
+  $('set').hidden = true;
+  setOn(P.snd); applyQuality(); setUI(); setMap(P.map);
+  toast('進度已匯入');
+};
+$('move').addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (moveState === 'review') movePage('in'); else closeMove();
+  }
+  if (e.key !== 'Tab') return;
+  const first = $('mvx'), last = $(moveState === 'review' ? 'mvConfirm' : moveState === 'out' ? 'mvc' : 'mvi');
+  if (e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
 $('hm').onclick = home; $('play').onclick = $('again').onclick = () => { unlock(); start(); };
 
 /* ---------- 迴圈 ---------- */

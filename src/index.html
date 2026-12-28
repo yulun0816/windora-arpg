@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .gk{position:relative}.gk.hot{background:linear-gradient(#ffe9a8,#f5b84a)!important;color:#4a2010}
 #dex{background:#120a30d8;padding:12px}#dex>.panel{width:min(100%,460px);padding:12px 10px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;gap:7px}#dxn{font-size:15px;font-weight:700}#dxd{background:#fff6e4;color:#3a2030;border-radius:13px;padding:7px 10px;font-size:15px;line-height:1.4;min-height:58px;font-weight:600;display:grid;align-content:center;display:block}#dxd b{background:#2c1a5c;color:#fff;border-radius:8px;padding:1px 9px}#dxl{overflow-y:auto;touch-action:pan-y;display:grid;gap:7px;min-height:0}.dx{background:#1a0f3899;border-radius:14px;padding:6px 7px}.dh{display:flex;justify-content:space-between;align-items:center;font-size:16px;min-height:32px}.dh span{font-size:13px;color:#d8ccf4;font-weight:700}.dh button{background:linear-gradient(#ffe9a8,#f5b84a);color:#4a2010;font-weight:900;font-size:15px;border-radius:15px;min-height:34px;padding:3px 14px}.dh .st5{color:#ffd878}.dg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.dg u{position:absolute;right:calc(50% - 32px);top:-3px;color:#ffd84a;font-size:19px;line-height:1;text-decoration:none;text-shadow:0 0 3px #4a2010,0 1px 2px #4a2010}.dg button{position:relative;background:none;padding:2px 0;border-radius:11px}.dg button.on{background:#6a4cc0}.dg img{display:block;width:min(52px,90%);margin:auto;border-radius:11px;border:3px solid var(--r)}.dg i{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.2;min-height:31px;margin-top:2px}
 #lootl div{position:relative}#lootl u{position:absolute;right:0;top:-7px;background:linear-gradient(#ffe9a8,#f5b84a);color:#4a2010;font-size:13px;font-weight:900;text-decoration:none;border-radius:9px;padding:1px 6px}
-.nx{color:#ffd878;font-size:14px}#move{background:#120a30b0}#mvt{width:100%;border-radius:12px;border:2px solid #b8a0f0;background:#1a0f38;color:#fff;font:16px/1.4 monospace;padding:9px;resize:none;user-select:text;-webkit-user-select:text}#maps button{font-size:16px;white-space:nowrap}
+.nx{color:#ffd878;font-size:14px}#maps button{font-size:16px;white-space:nowrap}
 #nick{background:#120a30b0}#nki{width:100%;border-radius:14px;border:2px solid #b8a0f0;background:#1a0f38;color:#fff;font:700 20px system-ui,sans-serif;text-align:center;padding:11px;user-select:text;-webkit-user-select:text}
 .pzt{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 12px);background:#1a0f38cc;border-radius:16px;padding:7px 15px;pointer-events:none}.pzt b{display:block;font-size:18px;color:#ffe2a0}.pzt span{font-size:14px}#pzx{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 12px)}.pze{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;gap:9px;justify-content:center;pointer-events:none}.pze button{pointer-events:auto;min-height:54px;min-width:76px;border-radius:27px;background:radial-gradient(circle at 35% 25%,#6a4cc0,#2c1a62 75%);border:2px solid #ffd98a;font-size:16px;font-weight:800;padding:6px 12px;box-shadow:0 4px 14px #0007}.pze button:active{transform:scale(.93)}
 #luck{background:#1a0f38cc;border:2px solid #ffd98a;border-radius:16px;padding:10px;margin-bottom:12px}#luck b{display:block;font-size:26px;color:#ffd878}#luck span{font-size:14px}#neu{display:inline-block;background:linear-gradient(#ffe9a8,#f5b84a);color:#4a2010;font-weight:800;font-size:17px;border-radius:14px;padding:6px 18px;margin-bottom:12px}
@@ -664,6 +664,70 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  .runEntry .art{width:28px;height:28px}
  #runList{gap:4px}
 }
+#move{bottom:auto;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;background:#100827ce;padding:max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#move>.panel{width:min(100%,470px);max-height:100%;min-width:0;display:flex;flex-direction:column;overflow:hidden;padding:0;text-align:left;background:radial-gradient(ellipse at 10% 0,#553378,transparent 65%),linear-gradient(155deg,#352459,#1d1239);border:2px solid #ffd588}
+#move header,#move footer,#moveTabs{display:flex;align-items:center;flex:none;gap:8px;padding:12px 14px}
+#move header{justify-content:space-between}
+#move h2{margin:0;font-size:24px}
+#move .sub{padding:5px 14px;min-height:44px;font-size:15px;border:1px solid #c6b4e7;background:#48356e}
+#moveTabs{padding-block:0 8px}
+#moveTabs button{background:#1a103a;color:#e4dbff;display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:44px;border-radius:13px;font-size:16px;font-weight:800;padding:4px}
+#moveTabs [aria-pressed=true]{background:linear-gradient(#ffecac,#ffbf5c);color:#582213}
+#moveTabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#moveBody{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;padding:4px 14px 12px;scrollbar-width:thin}
+#moveBody p,#moveBody small,#mvm{font-size:14px;line-height:1.5;margin:8px 0 0;color:#e3d8f5}
+#moveBody small{display:block;margin-top:4px;color:#ffd899}
+#localStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:10px 2px;background:#180f35ac;border-radius:15px;padding:12px 4px}
+#localStats strong{grid-column:1/-1;color:#fff3ce;font-size:16px;overflow-wrap:anywhere}
+#localStats div{font-size:13px;color:#daccef;border-left:1px solid #ffffff21}
+#localStats div:first-of-type{border:none}
+#localStats b{display:block;color:#94efdc;font-size:clamp(15px,4.7vw,20px);font-variant-numeric:tabular-nums}
+.codeLabel{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:5px}
+#reveal{padding:5px 0;color:#86ede5;font-size:14px;background:none;font-weight:750;min-height:40px}
+#move label{font-size:16px;font-weight:750}
+#move textarea{display:block;width:100%;padding:10px;background:#130e2b;border:1px solid #bba0e5;border-radius:12px;font:16px/1.4 monospace;color:#fffbef;resize:none;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:pan-y;overflow-wrap:anywhere;margin-top:6px}
+#move textarea:focus{outline:2px solid #83efe1;outline-offset:-2px}
+#move textarea::placeholder{color:#a99ac9}
+#move footer{padding-block:10px 15px;border-top:1px solid #ffffff1f;background:#130b2980}
+#move footer button{flex:1;font-size:17px;padding:7px;min-height:46px;font-weight:850}
+#move #mvConfirm{background:linear-gradient(#ed6656,#bb343c);border-radius:26px;border:2px solid #ffc797}
+#move #mvm{margin:0;text-align:center;color:#a4f9de;padding:6px 12px;flex:none;background:#14333e}
+#move #mvm.error{background:#582339;color:#ffdeca}
+.moveWarning{color:#ffded0;background:#50223b;border:1px solid #d18a82;border-radius:13px;font-size:14px;line-height:1.5;padding:9px 12px}
+.moveWarning strong{display:block;color:#ffd19d;font-size:16px;margin-bottom:2px}
+#compareStats{margin-top:10px;background:#170e34a8;border-radius:13px;overflow:hidden}
+#compareStats table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:15px;text-align:center}
+#compareStats :is(th,td){padding:7px 3px;overflow-wrap:anywhere}
+#compareStats thead{background:#ffffff12;color:#ffda99}
+#compareStats tbody tr{border-top:1px solid #ffffff12}
+#compareStats tbody th{font-size:14px;font-weight:600;color:#ddcdeb}
+#compareStats .changed{background:#22505785;color:#9dffea;font-weight:850}
+@media(max-width:360px){
+ #localStats{grid-template-columns:1fr 1fr}
+ #localStats div:nth-of-type(3){border:0}
+ #moveBody,#move header,#move footer,#moveTabs{padding-inline:9px}
+ #moveTabs button{font-size:15px}
+}
+@media(min-width:600px) and (max-height:520px){
+ #move>.panel{width:min(100%,690px)}
+ #outPane,#comparePane{display:grid;grid-template-columns:1fr 1.12fr;gap:4px 12px;align-items:center}
+ #localStats,.moveWarning{grid-column:1;grid-row:1/5}
+ #localStats{grid-template-columns:1fr 1fr}
+ #localStats div:nth-of-type(3){border:0}
+ #compareStats{margin:0}
+ #compareStats :is(th,td){padding:4px 2px}
+ #moveBody p,#moveBody small,.codeLabel{margin:0}
+ #move header{padding-block:6px}
+ #move #mvt{height:74px}
+}
+#move.short{padding-block:3px}
+#move.short header,#move.short footer{padding-block:4px 6px}
+#move.short h2{font-size:20px}
+#move.short button{min-height:38px;font-size:15px}
+#move.short #moveBody{padding-block:3px 5px}
+#move.short #mvt{height:62px;margin:0}
+#move.compactInput:has(#inPane:not([hidden])) #moveTabs,#move.short #inPane label,#move.short #inPane p{display:none}
+#move.short #mvm{font-size:13px;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -749,9 +813,43 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 <div id="plz" hidden><div class="pzt"><b>燈籠廣場</b><span id="pzn" aria-live="polite"></span></div><button class="sub" id="invite">邀朋友</button><button class="sub" id="pzx">離開</button><div class="pze"><button data-e="0">揮手</button><button data-e="1">放天燈</button><button data-e="2">煙火</button><button data-e="3">轉圈</button></div></div>
 <div class="pop" id="nick" hidden><div class="panel"><h2>你的暱稱</h2><p style="font-size:15px">廣場裡的人會看到，最多 8 個字。<br>請不要用真實姓名。</p><input id="nki" maxlength="16" autocomplete="off" enterkeyhint="done"><p id="nke" style="color:#ffb0a0;font-size:15px;min-height:1.6em;margin:6px 0"></p><div class="row"><button class="sub" id="nkx">先不要</button><button class="go" id="nkb" style="font-size:20px;padding:11px 26px">確定</button></div></div></div>
-<div class="pop" id="move" hidden><div class="panel"><h2>搬進度</h2><p id="mvm" style="font-size:15px;margin:0 0 10px"></p><textarea id="mvt" rows="4" placeholder="把碼貼在這裡" autocomplete="off" spellcheck="false"></textarea><div class="row"><button class="sub" id="mvc">複製我的碼</button><button class="sub" id="mvi">貼好了，匯入</button></div><div class="row"><button class="sub" id="mvx">關閉</button></div></div></div>
+<div class="pop" id="move" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="moveTitle">
+    <header><h2 id="moveTitle">搬移進度</h2><button class="sub" id="mvx">關閉</button></header>
+    <nav id="moveTabs" aria-label="搬移方式">
+      <button id="mvOut" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>匯出進度</button>
+      <button id="mvIn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></svg>匯入進度</button>
+    </nav>
+    <section id="moveBody">
+      <div id="outPane">
+        <div id="localStats"></div>
+        <p>把進度碼傳到自己的新裝置，再到「設定 → 搬移進度 → 匯入進度」貼上。</p>
+        <div class="codeLabel"><label for="outCode">我的進度碼</label><button id="reveal">顯示進度碼</button></div>
+        <textarea readonly hidden id="outCode" rows="2" spellcheck="false" autocomplete="off"></textarea>
+        <small>進度碼包含暱稱和存檔，請勿公開分享。</small>
+      </div>
+      <div id="inPane" hidden>
+        <label for="mvt">貼上原裝置的進度碼</label>
+        <textarea id="mvt" rows="4" placeholder="WD1.…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="mvm"></textarea>
+        <p>先檢查兩份進度的差異，確認前不會更動存檔。</p>
+      </div>
+      <div id="comparePane" hidden>
+        <div class="moveWarning"><strong>將覆蓋此裝置的進度</strong>進度與設定會一併取代，兩份存檔不會合併。若要保留舊進度，請先匯出備份。</div>
+        <div id="compareStats"></div>
+      </div>
+    </section>
+    <div id="mvm" role="status" aria-live="polite" hidden></div>
+    <footer>
+      <button class="go" id="mvc">複製進度碼</button>
+      <button class="go" id="mvi" hidden>檢查進度碼</button>
+      <button class="sub" id="mvBack" hidden>返回修改</button>
+      <button id="mvConfirm" hidden>確認覆蓋</button>
+    </footer>
+  </div>
+</div>
+
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.18.2',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.18.3',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
