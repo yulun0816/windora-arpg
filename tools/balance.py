@@ -7,7 +7,7 @@ W=BOT.replace("t.step(DT)}","const h0=G.taken,k0=G.boss?G.boss.st:'路上';t.ste
 with sync_playwright() as p:
   b,g=page(p,200,300)
   for k,s in SK.items():
-    r=[g.evaluate(W,{**s,'d':d,'tr':tr,'bd':'thunder','bl':4,'map':mp,'gr':1,'gp':2}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q:round(st.median([x[q] for x in r]));h={}
+    r=[g.evaluate(W,{**s,'d':d,'tr':tr,'bd':'thunder','bl':4,'map':mp,'gr':int(A[4]) if len(A)>4 else 1,'gp':2}) for _ in range(n)];w=[x for x in r if x['win']];m=lambda q:round(st.median([x[q] for x in r]));h={}
     for x in r:
       for q,v in x['hs'].items(): h[q]=h.get(q,0)+v/n
     print('難度',d,'地圖',mp,k,'贏',len(w),'/',n,'時間',m('t'),'王',m('boss'),{q:round(v) for q,v in sorted(h.items(),key=lambda q:-q[1])},flush=True)
