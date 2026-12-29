@@ -99,7 +99,7 @@ function plaza_(b) {
     const raw = Array.from(String(b.n == null ? '' : b.n)).slice(0, 16).join('');
     let nm = old && old.r === raw ? { n: old.n, d: old.d } : null; if (!nm) { let c = { ok: 0 }; try { c = claim_(id, raw); } catch (e) { } nm = { n: c.ok ? c.n : '小風', d: c.why === 'used' ? 1 : 0 }; }
     const me = { s: now, r: raw, d: nm.d, n: nm.n, x: num_(b.x, 21), z: num_(b.z, 21), a: num_(b.a, 7),
-      g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-6]$/.test(k)).slice(0, 4),
+      g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-9]$/.test(k)).slice(0, 4),
       b: ['rabbit', 'king', 'ice', 'thunder', 'lion'].indexOf(b.b) >= 0 ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535 };
     rooms[r][id] = me; cache.put(keys[r], JSON.stringify(rooms[r]), 120);
     let past = []; try { past = JSON.parse(got.past || '[]'); } catch (e) { }
