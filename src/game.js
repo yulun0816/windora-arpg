@@ -5,7 +5,7 @@ import { buildWorld, LAMPS, RAD, START, solids, glow, glowMat, uT, uP, uZ, uFz, 
 import { sfx, music, setMood, setKey, unlock, toggle, setOn } from './sound.js';
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
-import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT, afCap } from './gear.js';
+import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT } from './gear.js';
 import { prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, wash, washEnd, winStone, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow, hells, HELL } from './save.js';
 
 import { setApi, canPlaza, enter, poke, leave, useId, claimName, sendScore, getTop } from './online.js';
@@ -1231,7 +1231,7 @@ $('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q
 /* ---------- 洗能力 ---------- */
 let wsId = 0, wsL = 0, wsAt = 0, wsSure = 0;
 const wsItem = () => P.bag.find(i => i.id === wsId);
-const afRow = (q, cls = '') => `<b style="--r:${RAR[q[1]][1]}">${RAR[q[1]][0]}</b><span>${afT(q, 1)}<small>${afCap(q[0])}</small></span>${cls}`;
+const afRow = (q, cls = '') => `<b style="--r:${RAR[q[1]][1]}">${RAR[q[1]][0]}</b><span>${afT(q, 1)}</span>${cls}`;
 const washUI = () => {
   const i = wsItem(), w = P.wash; if (!i) return; if (w) wsL = w.l; if (!i.a[wsL]) wsL = 0;
   $('wsn').textContent = P.stone; $('wsi').innerHTML = `<img alt="" src="${pics[i.k]}" style="--r:${RAR[i.r][1]}"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}</b>`;

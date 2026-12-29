@@ -39,16 +39,15 @@ export const worth = i => { let n = [4, 10, 25, 60][i.r]; for (let p = 0; p < i.
 export const score = i => i.r * 10 + i.p + (i.a || []).reduce((n, [, t]) => n + t + 1, 0) / 100;
 /* ---------- 附加能力（洗能力） ---------- */
 // 裝備的 a 是 [[能力, 等級 0～3], …]，條數看稀有度 NAF，同一件不會重複
-// AF：短名、全名、四種等級的數值、單位、全身合計上限、正負號、加到 total() 的哪裡（主要能力，或借用某件特殊能力的算法）
+// AF：短名、全名、四種等級的數值、單位、正負號、加到 total() 的哪裡（主要能力，或借用某件特殊能力的算法）
 export const AF = {
-  hp: ['生命', '最大生命', [2, 3, 5, 7], '', 18, '＋', 'hat'], atk: ['攻擊', '攻擊力', [1, 2, 3, 4], '%', 12, '＋', 'fan'], cr: ['爆擊', '爆擊率', [1, 1.5, 2, 3], '%', 8, '＋', 'charm'], mv: ['跑速', '走路速度', [.5, 1, 1.5, 2], '%', 5, '＋', 'cape'],
-  cd: ['爆傷', '爆擊傷害', [3, 5, 7, 10], '%', 25, '＋', 'fan1'], as: ['攻速', '攻擊速度', [1, 2, 3, 4], '%', 10, '＋', 'fan0'], ds: ['衝刺', '衝刺冷卻', [1, 2, 3, 4], '%', 10, '－', 'cape1'], tn: ['龍捲', '龍捲風冷卻', [1, 2, 3, 4], '%', 10, '－', 'charm0'],
-  df: ['減傷', '受到的傷害', [1, 1.5, 2, 3], '%', 8, '－', 'hat0'], he: ['補血', '補血效果', [3, 5, 8, 12], '%', 30, '＋', 'hat1'], bs: ['對王', '對王的傷害', [1, 2, 3, 4], '%', 10, '＋', 'hat2'], lk: ['福氣', '每局福氣', [2, 3, 5, 8], '%', 20, '＋', 'charm3']
+  hp: ['生命', '最大生命', [2, 3, 5, 7], '', '＋', 'hat'], atk: ['攻擊', '攻擊力', [1, 2, 3, 4], '%', '＋', 'fan'], cr: ['爆擊', '爆擊率', [1, 1.5, 2, 3], '%', '＋', 'charm'], mv: ['跑速', '走路速度', [.5, 1, 1.5, 2], '%', '＋', 'cape'],
+  cd: ['爆傷', '爆擊傷害', [3, 5, 7, 10], '%', '＋', 'fan1'], as: ['攻速', '攻擊速度', [1, 2, 3, 4], '%', '＋', 'fan0'], ds: ['衝刺', '衝刺冷卻', [1, 2, 3, 4], '%', '－', 'cape1'], tn: ['龍捲', '龍捲風冷卻', [1, 2, 3, 4], '%', '－', 'charm0'],
+  df: ['減傷', '受到的傷害', [1, 1.5, 2, 3], '%', '－', 'hat0'], he: ['補血', '補血效果', [3, 5, 8, 12], '%', '＋', 'hat1'], bs: ['對王', '對王的傷害', [1, 2, 3, 4], '%', '＋', 'hat2'], lk: ['福氣', '每局福氣', [2, 3, 5, 8], '%', '＋', 'charm3']
 };
 export const NAF = [0, 1, 2, 3], AFW = [53, 30, 12, 5]; // 每種稀有度幾條、每種等級的機率（%）。使用者決定不要保底
 export const WASH = 4, WIN_ST = 1, stoneOf = i => [0, 0, 1, 2][i.r]; // 洗一次幾顆洗鍊石、打贏王給幾顆、拆掉給幾顆
-export const afT = ([k, t], full) => { const f = AF[k]; return `${f[full ? 1 : 0]}${full ? ' ' : ''}${f[5]}${f[2][t]}${f[3]}`; };
-export const afCap = k => `全身最多 ${AF[k][5]}${AF[k][4]}${AF[k][3]}`;
+export const afT = ([k, t], full) => { const f = AF[k]; return `${f[full ? 1 : 0]}${full ? ' ' : ''}${f[4]}${f[2][t]}${f[3]}`; };
 // 抽一條，不和 no 裡的重複；was 是原本那條，不會洗出一模一樣的
 export const rollAf = (no = [], was = null, rnd = Math.random) => {
   let q = rnd() * 100, t = 0; while ((q -= AFW[t]) >= 0 && t < 3) t++;
@@ -68,4 +67,4 @@ export const roll = (map, luck, min = 0, boss = false, has = {}, df = 0) => {
 // 身上裝備加總：主要能力加特殊能力
 export const total = L => { const g = { hat: 0, fan: 0, cape: 0, charm: 0, sp: {}, st: {}, leg: 0 }; for (const i of L) { g[slot(i.k)] += mainV(i); g.sp[i.k] = specV(i); const q = setOf(i.k); g.st[q] = (g.st[q] || 0) + 1; if (i.r > 2) g.leg = 1; } if (g.st.trav > 1) g.hat += 15; if (g.st.night > 1) g.charm += 6;
   const A = {}; for (const i of L) for (const [k, t] of i.a || []) A[k] = (A[k] || 0) + AF[k][2][t];
-  for (const k in A) { const v = Math.min(A[k], AF[k][4]), w = AF[k][6]; if (w in SLOT) g[w] = Math.round((g[w] + v) * 10) / 10; else g.sp[w] = (g.sp[w] || 0) + v; } return g; };
+  for (const k in A) { const v = A[k], w = AF[k][5]; if (w in SLOT) g[w] = Math.round((g[w] + v) * 10) / 10; else g.sp[w] = (g.sp[w] || 0) + v; } return g; };

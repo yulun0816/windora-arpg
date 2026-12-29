@@ -2,7 +2,7 @@
 import sys;A=sys.argv[1:];sys.argv=['x']
 from bot import *
 mp,d,n=map(int,A[:3]);tr=int(A[3]) if len(A)>3 else 20
-AFS={'沒有':"()=>[]",'剛撿到':"s=>GM.fillAf({r:3,k:'x',id:1}).a",'洗滿攻擊':"s=>({hat:['atk','as','bs'],fan:['atk','as','bs'],cape:['atk','as','cr'],charm:['cr','bs','cd']})[s].map(k=>[k,3])",'洗滿保命':"s=>({hat:['hp','df','he'],fan:['hp','df','atk'],cape:['hp','df','ds'],charm:['he','ds','as']})[s].map(k=>[k,3])"}
+AFS={'沒有':"()=>[]",'剛撿到':"s=>GM.fillAf({r:3,k:'x',id:1}).a",'洗滿攻擊':"s=>['atk','as','bs'].map(k=>[k,3])",'洗滿爆擊':"s=>['as','cr','cd'].map(k=>[k,3])",'洗滿冷卻':"s=>['ds','tn','atk'].map(k=>[k,3])",'洗滿保命':"s=>['hp','df','he'].map(k=>[k,3])"}
 K=['hat2 fan1 cape1 charm4','hat6 fan5 cape4 charm0','hat5 fan5 cape5 charm5','hat3 fan3 cape2 charm0']
 with sync_playwright() as p:
   b,g=page(p,200,300)
