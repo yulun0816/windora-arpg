@@ -301,6 +301,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #boss .bar i{background:linear-gradient(var(--accent),var(--deep))}
 #boss .bar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(20% - 2px),#240f3885 calc(20% - 2px) 20%)}
 #incoming{display:none;font-size:14px;color:#fff4cc;margin:5px auto 0}
+/* 套裝 */
+.stb{margin-top:5px;padding:5px 8px;border-radius:11px;background:#f0dfc4}.sth{display:flex;align-items:center;justify-content:space-between;gap:6px}.sth>b{font-size:14px;color:#5a2a6a;white-space:nowrap}.sth>div{display:flex;gap:4px}
+.sth button{padding:0;width:32px;height:32px;border-radius:9px;border:2px solid #b8a090;background:#2c1a5c;overflow:hidden}.sth button.on{border-color:#e88a10;box-shadow:0 0 6px #ff9a20}.sth button:disabled{opacity:.75;cursor:default}.sth img{display:block;width:100%;height:100%}
+#gdt .stb p{margin:2px 0 0;text-align:left;font-size:13px;line-height:1.35;color:#7d6a60;font-weight:600}#gdt .stb p.on{color:#a03a10;font-weight:800}.stb i{font-style:normal;display:inline-block;margin-right:5px;padding:0 5px;border-radius:6px;background:#cdb9a4;color:#4a3428;font-size:12px}.stb p.on i{background:#e88a10;color:#fff}
+.stn{display:block;color:#ffb868}
+@media(max-height:600px){.stb{padding:3px 8px;margin-top:3px}.sth button{width:26px;height:26px}#gdt .stb p{margin-top:1px;font-size:12px}#gear #gdt{line-height:1.25}}
 /* 暫停鈕：看起來一樣大，按得到的範圍大一圈 */
 #pz{position:relative;touch-action:none}#pz::after{content:"";position:absolute;inset:-12px -12px -14px -14px}
 #cine{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -912,7 +918,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.24.1',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.25',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

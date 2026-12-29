@@ -13,6 +13,18 @@ export const GEAR = {
   charm0: ['銅鈴鐺', '龍捲風冷卻 －{v}%', [4, 7, 11, 16]], charm1: ['月兔吊飾', '夥伴傷害 ＋{v}%', [10, 16, 24, 35]], charm2: ['雷紋石', '每 {v} 刀劈下一道雷', [14, 12, 10, 7]], charm3: ['福袋', '每局福氣 ＋{v}%', [6, 10, 16, 25]], charm4: ['定風珠', '龍捲風範圍 ＋{v}%', [8, 13, 20, 30], { map: 2 }],
   charm5: ['小天燈', '每 {v} 秒放一盞天燈，追著敵人炸開', [9, 8, 6.5, 5], { df: 1 }], charm6: ['時光沙漏', '放龍捲風時，小怪變慢 {v} 秒', [1.5, 2, 2.7, 3.5], { df: 2 }], charm7: ['鞭炮串', '放龍捲風時丟出鞭炮，威力 {v}%', [60, 90, 130, 180], { map: 3 }]
 };
+// 套裝：每套頭飾、扇子、披風、護符各一件，不看稀有度。穿 2 件、4 件各多一個能力（作用在 total() 和 game.js 的 st()）
+export const SETS = {
+  trav: ['旅人', ['hat0', 'fan0', 'cape0', 'charm3'], '生命 ＋15', '每點亮一座燈塔，多回三成生命'],
+  night: ['夜行', ['hat1', 'fan1', 'cape1', 'charm2'], '爆擊率 ＋6%', '衝刺後的下一刀一定爆擊，傷害加倍'],
+  king: ['燈籠王', ['hat2', 'fan2', 'cape3', 'charm1'], '對王的傷害 ＋8%', '火花炸開時，會再引爆旁邊的怪'],
+  ice: ['冰燈后', ['hat3', 'fan3', 'cape2', 'charm0'], '受到的傷害 －8%', '打倒凍住的怪會碎開，炸傷周圍'],
+  thun: ['雷公', ['hat4', 'fan4', 'cape4', 'charm4'], '龍捲風範圍 ＋10%', '龍捲風會一路劈雷'],
+  market: ['夜市', ['hat7', 'fan7', 'cape7', 'charm7'], '補血效果 ＋15%', '衝刺撞到怪，會丟出三串鞭炮'],
+  vet: ['百戰', ['hat5', 'fan5', 'cape5', 'charm5'], '攻擊速度 ＋6%', '每打倒 10 隻怪，攻擊 ＋3%，最多 ＋36%'],
+  star: ['星河', ['hat6', 'fan6', 'cape6', 'charm6'], '衝刺冷卻 －8%', '生命低於一半時，攻擊速度 ＋25%']
+};
+export const setOf = k => Object.keys(SETS).find(s => SETS[s][1].includes(k));
 // 圖鑑：收滿一個部位送的福氣
 export const SETP = 150, LEGP = 500; // 收滿一個部位、整個部位都拿過傳說
 export const BAG = 40, MAXP = 5;
@@ -34,4 +46,4 @@ export const roll = (map, luck, min = 0, boss = false, has = {}, df = 0) => {
   return { k: boss && Math.random() < .5 ? own : pick, r, p: 0 };
 };
 // 身上裝備加總：主要能力加特殊能力
-export const total = L => { const g = { hat: 0, fan: 0, cape: 0, charm: 0, sp: {}, leg: 0 }; for (const i of L) { g[slot(i.k)] += mainV(i); g.sp[i.k] = specV(i); if (i.r > 2) g.leg = 1; } return g; };
+export const total = L => { const g = { hat: 0, fan: 0, cape: 0, charm: 0, sp: {}, st: {}, leg: 0 }; for (const i of L) { g[slot(i.k)] += mainV(i); g.sp[i.k] = specV(i); const q = setOf(i.k); g.st[q] = (g.st[q] || 0) + 1; if (i.r > 2) g.leg = 1; } if (g.st.trav > 1) g.hat += 15; if (g.st.night > 1) g.charm += 6; return g; };
