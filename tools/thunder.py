@@ -13,7 +13,7 @@ def chk(n,c,x=''): print('✓' if c else '✗',n,x if not c else '')
 if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,d=1.5);g.set_default_timeout(180000);X=lambda c:g.evaluate(c);X("()=>{self.__stop=1}");I=Image.new('RGB',(2000,1540))
-    X("()=>{__t.P.plays=2;__t.P.win=[1,0,0];__t.home()}");chk('只打贏普通燈籠王：雷廟還鎖著、有寫怎麼開',X("document.querySelectorAll('#maps :disabled').length")==1 and '困難' in g.inner_text('#rec'));X("()=>{__t.P.win=[1,1,0];__t.home()}");chk('平溪困難打贏就開放',X("document.querySelectorAll('#maps :disabled').length")==0)
+    X("()=>{__t.P.plays=2;__t.P.win=[1,0,0];__t.home()}");chk('只打贏普通燈籠王：雷廟還鎖著、有寫怎麼開',X("document.querySelectorAll('#maps :disabled').length")==2 and '困難' in g.inner_text('#rec'));X("()=>{__t.P.win=[1,1,0];__t.home()}");chk('平溪困難打贏就開放',X("document.querySelectorAll('#maps :disabled').length")==1)
     for i,s in enumerate(L):
       X("()=>{"+F+s+"}");g.screenshot(path=OUT+f't{i}.png');I.paste(Image.open(OUT+f't{i}.png').convert('RGB').resize((390,760)),(i%5*400,i//5*780));print(i,X("[__t.rn.info.render.calls,__t.rn.info.render.triangles]"))
     I.save(OUT+'t.png')

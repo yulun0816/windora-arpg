@@ -29,7 +29,7 @@ export const score = i => i.r * 10 + i.p;
 // has 是圖鑑：還沒拿過的，抽中的機會加倍
 export const roll = (map, luck, min = 0, boss = false, has = {}, df = 0) => {
   const w = [55, 32, 11, 2].map((n, r) => r < min ? 0 : n * (1 + luck) ** r); let q = Math.random() * w.reduce((a, b) => a + b), r = 0; while ((q -= w[r]) > 0 && r < 3) r++;
-  const L = Object.keys(GEAR).filter(k => { const o = GEAR[k][3]; return !o || (o.df ? df >= o.df : o.map === map && !o.boss); }), own = Object.keys(GEAR).find(k => GEAR[k][3]?.boss && GEAR[k][3].map === map);
+  const L = Object.keys(GEAR).filter(k => { const o = GEAR[k][3]; return !o || (o.df ? df >= o.df : o.map === map && !o.boss); }), own = Object.keys(GEAR).find(k => GEAR[k][3]?.boss && GEAR[k][3].map === map) || 'hat5'; // 舞獅燈掉舞獅帽
   const wt = k => { const d = GEAR[k][3]?.df; return d ? d > 1 ? .7 : 1 : has[k] ? 1 : 2; }; let n = Math.random() * L.reduce((a, k) => a + wt(k), 0), pick = L[0]; for (const k of L) { pick = k; if ((n -= wt(k)) <= 0) break; }
   return { k: boss && Math.random() < .5 ? own : pick, r, p: 0 };
 };

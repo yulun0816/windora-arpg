@@ -242,6 +242,69 @@ export const bigDrum = (G, x, z, ry, lit, dim) => { // 廟口大鼓架：引雷�
   add(new T.BoxGeometry(2.4, .22, .3), gd, H, 0, 2.72, 0); add(new T.BoxGeometry(2.2, .14, .16), wd, H, 0, .42, 0); const r = .82, pr = [[r * .92, -.42], [r * 1.12, 0], [r * .92, .42]].map(a => new T.Vector2(...a)); add(new T.LatheGeometry(pr, 20), C(0xc83434), H, 0, 1.55, 0).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const d = add(new T.CylinderGeometry(r * .9, r * .9, .04, 22), C(0xffe8c8), H, 0, 1.55, s * .42); d.rotation.x = Math.PI / 2; add(new T.TorusGeometry(r * .92, .07, 6, 24), gd, H, 0, 1.55, s * .42); zap(H, 0, 1.55, s * .47, .82, lit ? FLAT(0xffa820) : mat(0xd89838)); }
 };
 
+/* ---------- 燈火夜市 ---------- */
+// 舞獅燈：0 生氣、1 開心、2 夥伴
+const lion = md => {
+  const G = new T.Group, f = ell(1.4, 1.2), gold = GOLD(), red = 0xe22a1e, wh = mat(0xfff4e2), yl = mat(0xffc22e), tq = mat(0x18b8a0), dk = mat(0x24101c);
+  lanBody(G, red, 1.4, 1.2); ribs(G, 1.41, 1.21, 10, .022, mat(0xb01c1c), .3); ball(G, mat(0xf6cc94), 0, -.36, .62, .98, .6, .86, 24);
+  const ff = d => { const F = f(d); for (let t = F + .5; t > F; t -= .01) { const x = d.x * t, y = d.y * t + .36, z = d.z * t - .62; if (x * x / .96 + y * y / .36 + z * z / .74 < 1) return t; } return F; };
+  // 臉邊一圈蓬蓬的毛，白黃相間
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, q = i % 2 ? .27 : .22; ball(G, i % 2 ? wh : yl, Math.cos(a) * 1.5, Math.sin(a) * 1.24 - .06, .02 + .1 * Math.sin(a), q, q, q * .85, 10); }
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; ball(G, i % 2 ? tq : wh, Math.cos(a) * 1.3, Math.sin(a) * 1.05 - .06, -.5, .3, .3, .26, 9); }
+  for (const s of [-1, 1]) {
+    // 圓滾滾的大眼眶
+    { const e = on(grp(G), ff, s * .4, .3, -.05); ball(e, gold, 0, 0, 0, .39, .36, .12, 18); ball(e, wh, 0, 0, .05, .33, .3, .12, 18); }
+    if (md === 0) angryEye(G, d => ff(d) + .13, s * .4, .28, 1.35, 0xffe23a); else if (md === 1) add(new T.TorusGeometry(.18, .05, 6, 14, Math.PI), dk, on(mv(grp(G), 1), d => ff(d) + .12, s * .4, .28, 0), 0, -.05, .01); else eye(G, d => ff(d) + .1, s * .4, .28, 1.15, 0xb8541c);
+    tap(mv(grp(G), 4), [[s * .12, .86, 1.12], [s * .42, 1.04, 1.02], [s * .82, .92, .86], [s * 1.02, .66, .8]], u => .13 * Math.sin(Math.PI * Math.min(1, u * .8 + .2)) + .02, tq, 1, null, 14, 7);
+    blush(G, ff, s * .72, -.2, 1.4, 0xff8a6a); tap(G, spir(s * 1.12, .1, .27, 1.3, s > 0 ? 2.6 : .54, -s, 1.0, .82), u => .085 * (1 - u * .5), gold, 1, null, 14, 6);
+    // 耳朵、彈簧絨球
+    { const q = mv(grp(G), 9, [s * 1.12, .9, 0]); ball(q, mat(red), s * 1.24, 1.12, 0, .3, .4, .16, 14).rotation.z = -s * .6; ball(q, wh, s * 1.27, 1.12, .1, .17, .25, .1, 12).rotation.z = -s * .6; }
+    { const q = mv(grp(G), 6, [s * .52, 1.75, .4]); tap(G, [[s * .4, 1.1, .5], [s * .5, 1.45, .45], [s * .62, 1.75, .4]], () => .035, gold, 1, null, 6, 5); ball(q, mat(s > 0 ? 0xffd23a : 0xff7ab0), s * .64, 1.88, .4, .2, .2, .2, 12); }
+    // 白鬍子和兩側垂穗
+    tap(mv(grp(G), 5), [[s * .1, -.62, 1.4], [s * .4, -.74, 1.34], [s * .78, -.7, 1.12], [s * 1.0, -.48, .95]], u => .14 * Math.sin(Math.PI * Math.min(1, u * .7 + .28)) + .02, wh, .8, null, 14, 7);
+    { const q = mv(grp(G), 6, [s * 1.45, -.4, .2]); tassel(q, s * 1.46, -.42, .3, .6, mat(0xffc22e)); ball(q, tq, s * 1.46, -.36, .3, .13, .13, .13, 9); }
+  }
+  // 額頭的寶鏡、獨角、鼻子
+  { const e = on(grp(G), ff, 0, .72, .02); add(new T.TorusGeometry(.2, .06, 8, 22), gold, e); ball(e, FLAT(0x8af4ff), 0, 0, 0, .18, .18, .05, 14); }
+  tap(G, [[0, 1.12, .5], [0, 1.5, .62], [.02, 1.8, .52], [0, 2.0, .3]], u => .2 * (1 - u * .86) + .02, gold, 1, null, 14, 9);
+  ball(on(grp(G), ff, 0, .02, .02), mat(0xff7a2a), 0, 0, 0, .2, .15, .14, 14); mouth(G, ff, 0, -.3, md ? 1.55 : 1.45);
+  // 下巴的彩布和流蘇
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, r = .32 + (i % 3) * .04; ball(G, [wh, yl, tq, mat(0xff5a7a)][i % 4], Math.sin(a) * .95, -1.2 + (i % 2) * .1, Math.cos(a) * .78, r, r * .8, r, 11); }
+  add(new T.CylinderGeometry(.46, .38, .18, 18), gold, G, 0, -1.38, 0); tassel(G, 0, -1.5, 0, .75, mat(red)); return G;
+};
+const marble = () => { // 彈珠怪：玻璃珠裡有彩色的旋渦
+  const G = new T.Group, f = ell(.86, .86); ball(G, mat(0x1c86c4), 0, 0, 0, .86, .86, .86, 28);
+  for (let i = 0; i < 3; i++) { const p = []; for (let k = 0; k <= 12; k++) { const u = k / 12, a = i * 2.094 + u * 3.6, y = 1 - 2 * u, q = Math.sqrt(Math.max(0, 1 - y * y)); p.push([Math.cos(a) * q * .8, y * .8, Math.sin(a) * q * .8]); } tap(G, p, u => .03 + .15 * Math.sin(u * Math.PI), mat([0xff7a1a, 0xff3a80, 0xffd030][i]), 1, null, 22, 5); }
+  for (const s of [-1, 1]) angryEye(G, f, s * .4, .16, 1.35, 0xfff6c0); { const m = on(mv(grp(G), 3), f, 0, -.34, 0); ball(m, mat(0x0c1c40), 0, 0, 0, .22, .1, .05, 12); for (const s of [-1, 1]) { const t = add(new T.ConeGeometry(.045, .12, 5), FLAT(0xffffff), m, s * .11, .02, .05); t.rotation.x = Math.PI; } }
+  ball(on(grp(G), f, -.75, .75, -.02), FLAT(0xffffff), 0, 0, 0, .16, .1, .04, 10); return G;
+};
+const steamer = () => { // 蒸籠怪：兩層竹籠，掀蓋噴熱氣
+  const G = new T.Group, w = mat(0xe0a860), d = mat(0xa86a34), l = mat(0xf0c884), f = z => .92 / Math.hypot(z.x, z.z);
+  for (const y of [-.52, .1]) { add(new T.CylinderGeometry(.9, .9, .56, 26), w, G, 0, y, 0); for (const q of [-.26, .26]) { const o = add(new T.TorusGeometry(.91, .06, 6, 28), d, G, 0, y + q, 0); o.rotation.x = Math.PI / 2; } for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + .22; if (Math.cos(a) > .55) continue; add(new T.BoxGeometry(.05, .5, .03), d, G, Math.sin(a) * .905, y, Math.cos(a) * .905).rotation.y = a; } }
+  { const h = mv(grp(G), 6, [0, .5, 0]); const o = add(new T.SphereGeometry(.96, 24, 8, 0, 6.2832, 0, 1.5), l, h, 0, .5, 0); o.scale.y = .42; for (const q of [.35, .68]) { const t = add(new T.TorusGeometry(.96 * Math.sin(q * 1.5), .035, 5, 24), d, h, 0, .5 + .42 * .96 * Math.cos(q * 1.5), 0); t.rotation.x = Math.PI / 2; } tap(h, [[-.2, .86, 0], [0, 1.08, 0], [.2, .86, 0]], () => .06, d, 1, null, 8, 6); }
+  for (const s of [-1, 1]) { angryEye(G, f, s * .42, .02, 1.35, 0xffffff); ball(G, mat(0xffffff), s * .98, .42, .1, .2, .17, .2, 10); ball(G, mat(0xfff0e0), s * .4, -.98, .12, .24, .16, .28, 10); }
+  { const m = on(mv(grp(G), 3), f, 0, -.42, 0); ball(m, mat(0x5a1c14), 0, 0, 0, .26, .13, .06, 12); ball(m, mat(0xff7a6a), 0, -.05, .03, .14, .06, .04, 9); } for (const s of [-1, 1]) ball(on(grp(G), f, s * .78, -.3, .01), mat(0xff8a5a), 0, 0, 0, .14, .09, .03, 9); return G;
+};
+const pomBall = () => { // 彩球
+  const G = new T.Group, c = [0xff3a3a, 0xffc22e, 0x18b8a0, 0xff6ab0]; for (let i = 0; i < 4; i++) { const g = new T.SphereGeometry(.8, 8, 12, i * Math.PI / 2, Math.PI / 2); add(g, PAPER(c[i]), G); } for (const y of [-1, 1]) ball(G, GOLD(), 0, y * .8, 0, .2, .14, .2, 10); for (let i = 0; i < 4; i++) { const t = add(new T.TorusGeometry(.81, .035, 5, 28, Math.PI), GOLD(), G); t.rotation.set(0, i * Math.PI / 2, Math.PI / 2); } return G;
+};
+// 可以打壞的東西：攤車（四種）、木箱、立燈、鞭炮桶。腳底在 y=0
+const cart = i => () => {
+  const G = new T.Group, bx = (w, h, d, m, x, y, z) => add(new T.BoxGeometry(w, h, d), m, G, x, y, z), wd = mat(0x9a5a34), dk = mat(0x5e3424), gold = mat(0xe8a83a), A = [[0xe8402e, 0xfff0d8], [0x1ea0a0, 0xfff0d8], [0xf0a020, 0xc83a2a], [0xd8508a, 0xfff0d8]][i];
+  bx(2.1, .75, 1.1, wd, 0, .72, 0); bx(2.3, .12, 1.3, mat(0xe8b878), 0, 1.13, 0); for (const x of [-.7, 0, .7]) bx(.58, .5, .05, mat(A[0]), x, .72, .57); bx(2.12, .08, .06, gold, 0, 1.0, .58);
+  for (const s of [-1, 1]) { const w = add(new T.CylinderGeometry(.3, .3, .12, 16), dk, G, s * .72, .3, .56); w.rotation.x = Math.PI / 2; const h = add(new T.CylinderGeometry(.1, .1, .15, 10), gold, G, s * .72, .3, .57); h.rotation.x = Math.PI / 2; for (const z of [-.5, .5]) bx(.09, 1.5, .09, dk, s * 1.0, 1.85, z); }
+  for (let k = 0; k < 8; k++) { const o = bx(.33, .07, 1.75, mat(A[k % 2]), -1.155 + k * .33, 2.62, .12); o.rotation.x = .2; ball(G, mat(A[k % 2]), -1.155 + k * .33, 2.4, .98, .165, .15, .06, 9); }
+  for (const x of [-.8, 0, .8]) { ball(G, FLAT(x ? 0xffb83a : 0xff6a2a), x, 2.06, .78, .17, .19, .17, 10); bx(.03, .2, .03, gold, x, 2.28, .78); }
+  if (i === 0) for (let k = 0; k < 5; k++) { const x = -.8 + k * .4; tap(G, [[x, 1.2, .3], [x, 1.75, .3]], () => .025, mat(0xe8c890), 1, null, 3, 4); for (let j = 0; j < 3; j++) ball(G, mat(0xe0202a), x, 1.38 + j * .17, .3, .1, .1, .1, 9); } // 糖葫蘆
+  if (i === 1) for (let k = 0; k < 4; k++) { const x = -.72 + k * .48, c = [0xc88a5a, 0xff9ab0, 0x8ad080, 0xf0c060][k]; add(new T.CylinderGeometry(.16, .12, .42, 12), mat(c), G, x, 1.4, .2); add(new T.CylinderGeometry(.17, .17, .05, 12), mat(0xffffff), G, x, 1.63, .2); bx(.04, .3, .04, mat(0xff4a6a), x + .04, 1.76, .2).rotation.z = -.2; } // 飲料
+  if (i === 2) for (let k = 0; k < 3; k++) { const x = -.65 + k * .65; add(new T.CylinderGeometry(.27, .27, .2, 16), mat(0xe0a860), G, x, 1.29, .15); add(new T.CylinderGeometry(.27, .27, .2, 16), mat(0xc88a48), G, x, 1.5, .15); for (const [a, b] of [[-.1, 0], [.1, .05], [0, -.1]]) ball(G, mat(0xfffaf0), x + a, 1.62, .15 + b, .11, .09, .11, 9); } // 小籠包
+  if (i === 3) for (let k = 0; k < 6; k++) { const x = -.8 + k * .32, y = 1.72 + (k % 2) * .16; tap(G, [[x, 1.19, -.1], [x, y, -.1]], () => .02, mat(0xffffff), 1, null, 3, 4); ball(G, mat([0xff8ac0, 0x8ad8ff, 0xffe070][k % 3]), x, y + .1, -.1, .2, .22, .18, 11); } // 棉花糖
+  return G;
+};
+const crateB = () => { const G = new T.Group, w = mat(0xc08448), d = mat(0x7e4a2a), b = (s, x, y, z, a) => { const g = grp(G); g.position.set(x, y + s / 2, z); g.rotation.y = a; add(new T.BoxGeometry(s, s, s), w, g); for (const q of [-1, 1]) { add(new T.BoxGeometry(s * 1.06, s * .13, s * 1.06), d, g, 0, q * s * .44, 0); for (const u of [-1, 1]) add(new T.BoxGeometry(s * .13, s, s * .13), d, g, q * s * .47, 0, u * s * .47); } add(new T.BoxGeometry(s * .12, s * 1.1, .03), d, g, 0, 0, s * .51).rotation.z = .75; }; b(.8, 0, 0, 0, .25); b(.58, .08, .8, 0, .8); for (const [x, z, c] of [[-.05, .1, 0xff8a2a], [.18, -.08, 0xffb030], [.2, .14, 0xff6a2a]]) ball(G, mat(c), x, 1.46, z, .13, .12, .13, 9); return G; };
+const lampB = () => { const G = new T.Group, d = mat(0x6a3a34), g = mat(0xe8a83a); add(new T.CylinderGeometry(.3, .36, .16, 10), d, G, 0, .08, 0); add(new T.CylinderGeometry(.06, .08, 2.1, 8), d, G, 0, 1.1, 0); tap(G, [[0, 2.1, 0], [.2, 2.3, 0], [.5, 2.22, 0]], () => .05, d, 1, null, 7, 5); add(new T.BoxGeometry(.03, .2, .03), g, G, .5, 2.12, 0); const o = add(new T.SphereGeometry(.36, 16, 12), FLAT(0xff7a26), G, .5, 1.72, 0); o.scale.y = .92; for (const y of [2.04, 1.4]) add(new T.CylinderGeometry(.17, .17, .08, 12), g, G, .5, y, 0); add(new T.ConeGeometry(.09, .32, 8), mat(0xe03028), G, .5, 1.2, 0); return G; };
+const boomB = () => { const G = new T.Group, r = mat(0xe0281e), g = mat(0xe8a83a); add(new T.LatheGeometry([[0, 0], [.42, 0], [.52, .3], [.54, .5], [.52, .7], [.42, 1]].map(a => new T.Vector2(...a)), 20), r, G); for (const y of [.14, .86]) { const o = add(new T.TorusGeometry(.485, .055, 6, 24), g, G, 0, y, 0); o.rotation.x = Math.PI / 2; } add(new T.CylinderGeometry(.42, .42, .04, 18), mat(0x5a2a1c), G, 0, .99, 0); for (const [x, z, a] of [[-.16, .06, .2], [.14, .12, -.25], [.02, -.16, .05], [.22, -.1, -.4]]) { const c = add(new T.CylinderGeometry(.1, .1, .5, 9), r, G, x, 1.2, z); c.rotation.z = a; add(new T.CylinderGeometry(.106, .106, .07, 9), g, G, x - Math.sin(a) * .2, 1.4, z).rotation.z = a; } { const p = add(new T.BoxGeometry(.5, .5, .04), g, G, 0, .5, .53); p.rotation.z = Math.PI / 4; add(new T.BoxGeometry(.3, .3, .06), FLAT(0xffd23a), G, 0, .5, .535).rotation.z = Math.PI / 4; } ball(G, FLAT(0xffe88a), .05, 1.62, 0, .1, .1, .1, 8); tap(G, [[0, 1.3, 0], [.08, 1.5, 0], [.05, 1.62, 0]], () => .025, mat(0xe8d0a0), 1, null, 5, 4); return G; };
+
 /* ---------- 裝備 ---------- */
 // 帽子以頭頂為原點、扇子以握把為原點、護符以掛繩為原點、披風直接照小風的身體
 const hats = [
@@ -288,7 +351,9 @@ const gearG = (L, i) => () => { const G = new T.Group; L[i](G); return G; };
 const lazy = (f, o) => { let b; return () => (b ||= bake(f(), o))(); };
 export const make = {
   feng: lazy(() => feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: lazy(() => arm(), { rough: .95, env: .42 }), scarf: lazy(() => scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: lazy(() => king(true), { rough: .4 }), kingHappy: lazy(() => king(false), { rough: .4 }), rabbit: lazy(() => rabbit(), { rough: .55 }),
-  cloud: lazy(() => cloud(), { rough: .9 }), bad: lazy(() => bad(), { rough: .4 }), cracker: lazy(() => cracker(), { rough: .45 }), sky: lazy(() => skylan()), fire: lazy(() => fire()), queen: lazy(() => queen(0), { rough: .5 }), queenHappy: lazy(() => queen(1), { rough: .5 }), queenBud: lazy(() => queen(2), { rough: .5 }), snow: lazy(snow, { rough: .85 }), frost: lazy(frost, { rough: .35 }), spike: lazy(spike, { rough: .2 }), thunder: lazy(() => thunder(0), { rough: .45 }), thunderHappy: lazy(() => thunder(1), { rough: .45 }), thunderBud: lazy(() => thunder(2), { rough: .45 }), drum: lazy(drumMon, { rough: .6 }), spark: lazy(spark, { rough: .35 })
+  cloud: lazy(() => cloud(), { rough: .9 }), bad: lazy(() => bad(), { rough: .4 }), cracker: lazy(() => cracker(), { rough: .45 }), sky: lazy(() => skylan()), fire: lazy(() => fire()), queen: lazy(() => queen(0), { rough: .5 }), queenHappy: lazy(() => queen(1), { rough: .5 }), queenBud: lazy(() => queen(2), { rough: .5 }), snow: lazy(snow, { rough: .85 }), frost: lazy(frost, { rough: .35 }), spike: lazy(spike, { rough: .2 }), thunder: lazy(() => thunder(0), { rough: .45 }), thunderHappy: lazy(() => thunder(1), { rough: .45 }), thunderBud: lazy(() => thunder(2), { rough: .45 }), drum: lazy(drumMon, { rough: .6 }), spark: lazy(spark, { rough: .35 }),
+  lion: lazy(() => lion(0), { rough: .55 }), lionHappy: lazy(() => lion(1), { rough: .55 }), lionBud: lazy(() => lion(2), { rough: .55 }), marble: lazy(marble, { rough: .2, env: .5 }), steam: lazy(steamer, { rough: .7 }), pom: lazy(pomBall, { rough: .5 }),
+  cart0: lazy(cart(0), { rough: .75 }), cart1: lazy(cart(1), { rough: .75 }), cart2: lazy(cart(2), { rough: .75 }), cart3: lazy(cart(3), { rough: .75 }), crate: lazy(crateB, { rough: .8 }), lampB: lazy(lampB, { rough: .7 }), boomB: lazy(boomB, { rough: .5 })
 };
 make.fengHat = lazy(() => feng(true), { rough: .95, env: .42, side: T.DoubleSide });
 for (const [n, L, o] of [['hat', hats, { rough: .6 }], ['fan', fans, { rough: .5, side: T.DoubleSide }], ['charm', charms, { rough: .4 }], ['cape', capes, { rough: .75, side: T.DoubleSide, wave: 1 }]]) L.forEach((_, i) => { make[n + i] = lazy(gearG(L, i), o); });

@@ -13,7 +13,7 @@ const MAX = 10, ROOMS = 6, STALE = 15000, KEEP = 21600;
 const BLOCK = ['幹', '操你', '婊', 'fuck', 'shit', '雞掰', '機掰', '智障', '垃圾', '去死']; // 不給看的暱稱，可以自己加
 const RESERVE = ['小風', '官方', '管理員', '系統', '風燈島']; // 不能拿來當暱稱
 const HIDE = []; // 要從排行榜拿掉的暱稱寫在這裡，例如 ['阿明']，存檔後重新部署新版本
-const TOP = 50, MAPS = 3, IDLE = 180; // 名次留幾個、幾張地圖、暱稱幾天沒用而且不在榜上就可以讓出來
+const TOP = 50, MAPS = 4, IDLE = 180; // 名次留幾個、幾張地圖、暱稱幾天沒用而且不在榜上就可以讓出來
 
 function doGet() { return out_({ ok: 1, msg: '風燈島廣場運作中' }); }
 function doPost(e) {
@@ -100,7 +100,7 @@ function plaza_(b) {
     let nm = old && old.r === raw ? { n: old.n, d: old.d } : null; if (!nm) { let c = { ok: 0 }; try { c = claim_(id, raw); } catch (e) { } nm = { n: c.ok ? c.n : '小風', d: c.why === 'used' ? 1 : 0 }; }
     const me = { s: now, r: raw, d: nm.d, n: nm.n, x: num_(b.x, 21), z: num_(b.z, 21), a: num_(b.a, 7),
       g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-6]$/.test(k)).slice(0, 4),
-      b: ['rabbit', 'king', 'ice', 'thunder'].indexOf(b.b) >= 0 ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535 };
+      b: ['rabbit', 'king', 'ice', 'thunder', 'lion'].indexOf(b.b) >= 0 ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535 };
     rooms[r][id] = me; cache.put(keys[r], JSON.stringify(rooms[r]), 120);
     let past = []; try { past = JSON.parse(got.past || '[]'); } catch (e) { }
     const p = pub_(id);

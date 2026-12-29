@@ -6,7 +6,7 @@ export const unlock = () => { try { if (!A) { A = new (self.AudioContext || self
 export const setOn = v => { on = !!v; if (out) out.gain.value = on ? .5 : 0; };
 export const toggle = () => { on = !on; if (out) out.gain.value = on ? .5 : 0; return on; };
 export const setMood = m => mood = m;
-let key = 1; export const setKey = m => key = [1, 1.189, .891][m] || 1; // 冰雪村莊音調高一點
+let key = 1; export const setKey = m => key = [1, 1.189, .891, 1.059][m] || 1; // 冰雪村莊音調高一點
 const tone = (f, t, v, type = 'sine', f2 = f, d = 0) => { if (!A || !on) return; const o = A.createOscillator(), g = A.createGain(), s = A.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(g); g.connect(out); o.start(s); o.stop(s + t + .02); };
 const noise = (t, v, f, f2, q = 1, d = 0) => { if (!A || !on) return; const o = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), s = A.currentTime + d; o.buffer = N; o.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, s); b.frequency.exponentialRampToValueAtTime(f2, s + t); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(b); b.connect(g); g.connect(out); o.start(s); o.stop(s + t); };
 const last = {};
@@ -15,6 +15,7 @@ const S = {
   dash: () => noise(.25, .4, 600, 3200, .8), torn: () => { noise(1.4, .5, 260, 1100, 1.4); tone(140, .9, .12, 'sine', 340); }, boom: () => { noise(.45, .7, 420, 70, .7); tone(120, .4, .5, 'sine', 35); },
   ice: () => { for (const f of [1800, 2700, 3600]) tone(f * (1 + Math.random() * .1), .28, .05, 'sine', f * .8, Math.random() * .05); noise(.2, .22, 5200, 2200, 2); },
   thun: () => { noise(.12, .6, 3200, 900, .5); noise(.8, .5, 300, 60, .6, .04); tone(90, .6, .3, 'sine', 34, .03); }, drum: () => { tone(150, .5, .6, 'sine', 48); noise(.12, .35, 500, 120, .8); tone(75, .7, .4, 'triangle', 38, .02); },
+  wood: () => { noise(.14, .5, 1100, 260, .9); tone(190, .12, .25, 'square', 70); tone(320, .08, .12, 'triangle', 120, .03); }, gong: () => { for (const [f, d] of [[620, 0], [620, .13], [930, .26]]) { tone(f, .3, .14, 'triangle', f * .82, d); noise(.16, .2, 5200, 3000, 1.4, d); } tone(110, .4, .4, 'sine', 50); },
   orb: () => tone(900 + Math.random() * 300, .07, .05, 'sine', 1500), hurt: () => { tone(300, .25, .28, 'sawtooth', 110); noise(.15, .2, 500, 200); }, warn: () => tone(700, .12, .1, 'square', 700),
   lv: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, .16, 'triangle', f, i * .07)), lamp: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .6, .16, 'triangle', f, i * .1)),
   king: () => { tone(90, 1.1, .5, 'sawtooth', 45); noise(1, .4, 200, 90); }, win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .5, .18, 'triangle', f, i * .14)), lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, .5, .16, 'triangle', f, i * .2))
