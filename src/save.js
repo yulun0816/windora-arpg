@@ -1,5 +1,5 @@
 // 進度：福氣、修行、難度、最佳紀錄、設定。存在玩家的瀏覽器，讀不到就當新玩家
-import { GEAR, SLOT, SETP, LEGP, BAG, MAXP, slot, score, upCost, worth, total } from './gear.js';
+import { GEAR, SLOT, SETP, LEGP, BAG, MAXP, slot, score, upCost, worth, total, AF, NAF, WASH, WIN_ST, stoneOf, rollAf, fillAf, seedOf } from './gear.js';
 const KEY = 'windora_arpg_save';
 const int = (v, a, b) => { v = Math.floor(Number(v)); return v >= a ? Math.min(v, b) : a; };
 export const TRAIN = { // 名稱、能力、1～10 級每級、單位、圖示字、11～20 級每級（舊存檔點過的加成不能變少）
@@ -57,16 +57,20 @@ export const daily = (k = dayKey()) => { const w = Math.floor(k / 7), i = k - w 
 // 難度用這張地圖已經開放的最高難度（不含無盡）；還沒開放的地圖用普通
 export const dayDiff = m => mapOpen(m) ? [2, 1, 0].find(i => open(i, P, m)) : 0;
 export const dayNow = () => P.day.k === dayKey() ? P.day : { k: dayKey(), t: 0, w: 0, n: P.day.n };
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0], top: [0, 0, 0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0, lion: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0, 0, 0], best1: [0, 0, 0, 0, 0], top1: [0, 0, 0, 0, 0], win2: [0, 0, 0, 0, 0], best2: [0, 0, 0, 0, 0], top2: [0, 0, 0, 0, 0], win3: [0, 0, 0, 0, 0], best3: [0, 0, 0, 0, 0], top3: [0, 0, 0, 0, 0], bag: [], eq: {}, gid: 0, dex: {}, set: {}, deep: [0, 0, 0, 0], dsec: [0, 0, 0, 0], sent: [0, 0, 0, 0], pid: '', day: { k: 0, t: 0, w: 0, n: 0 } });
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0], top: [0, 0, 0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0, lion: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0, 0, 0], best1: [0, 0, 0, 0, 0], top1: [0, 0, 0, 0, 0], win2: [0, 0, 0, 0, 0], best2: [0, 0, 0, 0, 0], top2: [0, 0, 0, 0, 0], win3: [0, 0, 0, 0, 0], best3: [0, 0, 0, 0, 0], top3: [0, 0, 0, 0, 0], bag: [], eq: {}, gid: 0, stone: 0, wash: null, dex: {}, set: {}, deep: [0, 0, 0, 0], dsec: [0, 0, 0, 0], sent: [0, 0, 0, 0], pid: '', day: { k: 0, t: 0, w: 0, n: 0 } });
 export const setDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g]);
 export const legDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g] === 4);
 // 先領收滿的，再領傳說的。回傳現在可以領多少
 export const prize = k => !P.set[k] ? setDone(k) ? SETP : 0 : P.set[k] < 2 && legDone(k) ? LEGP : 0;
 export const canClaim = () => Object.keys(SLOT).some(prize);
 export const claim = k => { const n = prize(k); if (!n) return false; P.set[k] = (P.set[k] || 0) + 1; P.luck += n; save(); return true; };
+// 附加能力只留看得懂、沒重複、沒超過條數的
+const goodAf = (a, r) => { const L = []; if (Array.isArray(a)) for (const q of a) if (Array.isArray(q) && Object.hasOwn(AF, q[0]) && L.length < NAF[r] && !L.some(w => w[0] === q[0])) L.push([q[0], int(q[1], 0, 3)]); return L; };
 const load = o => {
   const s = fresh(); if (!o) try { o = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!o || typeof o !== 'object') return s;
-  if (Array.isArray(o.bag)) for (const i of o.bag.slice(0, BAG)) if (i && Object.hasOwn(GEAR, i.k) && !s.bag.some(q => q.id === i.id)) s.bag.push({ id: int(i.id, 1, 1e9), k: i.k, r: int(i.r, 0, 3), p: int(i.p, 0, MAXP), n: i.n ? 1 : 0 });
+  if (Array.isArray(o.bag)) for (const i of o.bag.slice(0, BAG)) if (i && Object.hasOwn(GEAR, i.k) && !s.bag.some(q => q.id === i.id)) s.bag.push({ id: int(i.id, 1, 1e9), k: i.k, r: int(i.r, 0, 3), p: int(i.p, 0, MAXP), n: i.n ? 1 : 0, a: goodAf(i.a, int(i.r, 0, 3)) });
+  for (const i of s.bag) fillAf(i, seedOf(i));
+  s.stone = int(o.stone, 0, 99999); { const w = o.wash, i = w && s.bag.find(q => q.id === w.id); if (i && i.a[w.l] && Object.hasOwn(AF, w.k) && !i.a.some((q, n) => n !== w.l && q[0] === w.k)) s.wash = { id: i.id, l: int(w.l, 0, 2), k: w.k, t: int(w.t, 0, 3) }; }
   s.gid = Math.max(int(o.gid, 0, 1e9), 0, ...s.bag.map(i => i.id)); for (const i of s.bag) if (o.eq?.[slot(i.k)] === i.id) s.eq[slot(i.k)] = i.id;
   // 圖鑑：每件拿過的最高稀有度（1～4）。舊存檔用背包裡有的補上
   for (const k in GEAR) { const n = Math.max(int(o.dex?.[k], 0, 4), 0, ...s.bag.filter(i => i.k === k).map(i => i.r + 1)); if (n) s.dex[k] = n; } for (const k in SLOT) { const n = int(o.set?.[k], 0, 2); if (n > 1 && Object.keys(s.dex).filter(g => slot(g) === k && s.dex[g] === 4).length > 6) s.set[k] = 2; /* 加新裝備前領過的不收回 */ else if (n && Object.keys(s.dex).filter(g => slot(g) === k).length > 4) s.set[k] = 1; }
@@ -107,9 +111,13 @@ export const buy = k => { const l = P.tr[k]; if (l >= MAXLV || P.luck < cost(l))
 export const worn = () => P.bag.filter(i => P.eq[slot(i.k)] === i.id);
 export const gearSum = () => total(worn());
 export const isOn = i => P.eq[slot(i.k)] === i.id;
-export const addItem = o => { const i = { ...o, id: ++P.gid, n: 1 }; let sold = null; const first = !P.dex[i.k]; P.dex[i.k] = Math.max(P.dex[i.k] || 0, i.r + 1); P.bag.push(i); if (P.bag.length > BAG) { sold = P.bag.filter(q => !isOn(q)).sort((a, b) => score(a) - score(b))[0]; sell(sold); } const on = P.bag.includes(i) && !P.eq[slot(i.k)]; if (on) P.eq[slot(i.k)] = i.id; save(); return { i, on, sold, first }; };
+export const addItem = o => { const i = { a: [], ...o, id: ++P.gid, n: 1 }; let sold = null; const first = !P.dex[i.k]; P.dex[i.k] = Math.max(P.dex[i.k] || 0, i.r + 1); P.bag.push(i); if (P.bag.length > BAG) { sold = P.bag.filter(q => !isOn(q)).sort((a, b) => score(a) - score(b))[0]; sell(sold); } const on = P.bag.includes(i) && !P.eq[slot(i.k)]; if (on) P.eq[slot(i.k)] = i.id; save(); return { i, on, sold, first }; };
 export const equip = i => { const s = slot(i.k); if (P.eq[s] === i.id) delete P.eq[s]; else P.eq[s] = i.id; save(); };
-export const sell = i => { const n = P.bag.indexOf(i); if (n < 0 || isOn(i)) return 0; P.bag.splice(n, 1); const w = worth(i); P.luck += w; save(); return w; };
+export const sell = i => { const n = P.bag.indexOf(i); if (n < 0 || isOn(i)) return 0; P.bag.splice(n, 1); const w = worth(i); P.luck += w; P.stone += stoneOf(i); if (P.wash?.id === i.id) P.wash = null; save(); return w; };
+// 洗第 l 條：扣洗鍊石，新的先放在 P.wash（關掉遊戲也還在），選了才換
+export const wash = (i, l) => { if (P.wash || P.stone < WASH || !i.a?.[l]) return false; P.stone -= WASH; const [k, t] = rollAf(i.a.filter((_, n) => n !== l).map(q => q[0]), i.a[l]); P.wash = { id: i.id, l, k, t }; save(); return true; };
+export const washEnd = take => { const w = P.wash, i = w && P.bag.find(q => q.id === w.id); if (i && take) i.a[w.l] = [w.k, w.t]; P.wash = null; save(); };
+export const winStone = n => { P.stone += n * WIN_ST; save(); };
 export const enhance = i => { const c = upCost(i); if (i.p >= MAXP || P.luck < c) return false; P.luck -= c; i.p++; save(); return true; };
 export const canBuy = () => Object.values(P.tr).some(l => l < MAXLV && P.luck >= cost(l));
 export const reward = (lit, win, kills, d, m = 0, g = 0) => { const a = lit * 10, b = win ? 30 : 0, c = kills / 20 | 0; return { a, b, c, all: Math.round((a + b + c) * (DIFF[d].luck * MAPS[m].luck + g / 100)) }; };

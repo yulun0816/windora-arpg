@@ -5,8 +5,8 @@ import { buildWorld, LAMPS, RAD, START, solids, glow, glowMat, uT, uP, uZ, uFz, 
 import { sfx, music, setMood, setKey, unlock, toggle, setOn } from './sound.js';
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
-import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, SETS, setOf } from './gear.js';
-import { prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow, hells, HELL } from './save.js';
+import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT, afCap } from './gear.js';
+import { prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, wash, washEnd, winStone, MAPS, rec, mapOpen, BUDDY, BLV, blv, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow, hells, HELL } from './save.js';
 
 import { setApi, canPlaza, enter, poke, leave, useId, claimName, sendScore, getTop } from './online.js';
 // 玩家編號存進進度，換手機才認得出是同一個人
@@ -611,7 +611,8 @@ const finish = (win, retired = false) => {
   if (G.en) { $('et').textContent = win ? '滿載而歸！' : retired ? '冒險結束' : '再戰一次！'; $('ew').textContent = `撐過 ${G.dc} 波${G.dc < G.dw ? `，在第 ${G.dw} 波${retired ? '離開' : '倒下'}` : ''}。`; }
   $('es').innerHTML = `<div><b>${tm}</b>時間</div><div><b>${G.kills}</b>打倒</div><div><b>Lv ${G.lv}</b>等級</div>`;
   // 地上沒撿的一起帶走，打贏王再多一件好的
-  DR.forEach(d => { loot(d.it); dropOff(d); }); DR = []; const dayFirst = G.day && win && G.day.k === dayKey() && !dayNow().w; if (win && !G.en) { loot(roll(G.map, dropLuck() + .8, dayFirst || G.di === 4 ? 2 : 1, true, P.dex, G.di)); }
+  const s0 = P.stone; DR.forEach(d => { loot(d.it); dropOff(d); }); DR = []; const dayFirst = G.day && win && G.day.k === dayKey() && !dayNow().w; if (win && !G.en) { loot(roll(G.map, dropLuck() + .8, dayFirst || G.di === 4 ? 2 : 1, true, P.dex, G.di)); }
+  winStone(G.en ? Math.floor(G.dc / 5) : win ? 1 : 0); G.stn = P.stone - s0;
   lootUI();
   // 福氣與紀錄
   if (G.en) { deepEnd(win); G.endT = 1.7; return; }
@@ -1184,7 +1185,7 @@ const lootUI = () => {
   snap(items.map(i => i.k));
   sel = 0;
   const kept = new Set(P.bag.map(i => i.id));
-  $('lootCount').textContent = `戰利品 ・ ${items.length} 件`;
+  $('lootCount').textContent = `戰利品 ・ ${items.length} 件${G.stn ? ` ・ 洗鍊石 ＋${G.stn}` : ''}`;
   $('lootl').innerHTML = items.map(i => {
     const state = !kept.has(i.id) ? '已售出' : isOn(i) ? '已穿戴' : RAR[i.r][0];
     return `<div style="--r:${RAR[i.r][1]}"><img alt="${RAR[i.r][0]}" src="${pics[i.k]}"><span>${GEAR[i.k][0]}</span><small>${state}</small>${G.fst?.has(i.id) ? '<u>新</u>' : ''}</div>`;
@@ -1197,8 +1198,8 @@ const gearUI = () => {
   const W = worn(), L = P.bag.filter(i => slot(i.k) === part).sort((a, b) => score(b) - score(a) || a.k.localeCompare(b.k)); snap(P.bag.map(i => i.k)); if (!L.some(i => i.id === sel)) sel = (L.find(isOn) || L[0])?.id || 0; const i = P.bag.find(q => q.id === sel), on = i && isOn(i), cur = W.find(q => slot(q.k) === part), g = gearSum();
   $('glk').textContent = P.luck; $('gsum').textContent = `生命＋${g.hat}　攻擊＋${g.fan}%　速度＋${g.cape}%　爆擊＋${g.charm}%`; { const L = Object.keys(SETS).filter(k => g.st[k] > 1); if (L.length) $('gsum').insertAdjacentHTML('beforeend', `<span class="stn">套裝生效：${L.map(k => `${SETS[k][0]} ${g.st[k]} 件`).join('、')}</span>`); }
   $('gsl').innerHTML = Object.entries(SLOT).map(([s, [n]]) => { const w = W.find(q => slot(q.k) === s), nw = P.bag.some(q => q.n && slot(q.k) === s); return `<button data-s="${s}" class="${s === part ? 'on' : ''}" style="--r:${w ? RAR[w.r][1] : '#8a7ab8'}" aria-pressed="${s === part}">${w ? `<img alt="" src="${pics[w.k]}">` : `<i>${badge(s)}</i>`}<span>${n}</span>${nw ? '<s></s>' : ''}</button>`; }).join('');
-  $('gdt').innerHTML = !i ? `<div class="emptyGear">${badge(part)}<b>還沒有${SLOT[part][0]}</b><span>擊敗發光的菁英怪或首領，必定掉落裝備。</span></div>` : `<div class="gn"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</b>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}<span class="mt">${mainT(i)}</span></div><div class="sp2">${specT(i)}</div>${setBox(i)}<div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : '換福氣'}<small>＋${worth(i)}</small></button></div>`;
-  $('gbag').innerHTML = L.map(q => cell(q, cur && mainV(q) > mainV(cur) ? '<strong class="better" title="主屬性更高">↑</strong>' : '')).join(''); const junk = P.bag.filter(q => !q.r && !q.p && !isOn(q)); $('gbk').hidden = !junk.length; $('gbk').textContent = bulkN ? '再按一次就換掉' : `普通的都換福氣（${junk.length} 件）`; $('gct').textContent = `背包 ${P.bag.length} / ${BAG}`; $('dxb').textContent = `圖鑑 ${Object.keys(P.dex).length}/${Object.keys(GEAR).length}`; $('dxb').classList.toggle('hot', canClaim());
+  $('gdt').innerHTML = !i ? `<div class="emptyGear">${badge(part)}<b>還沒有${SLOT[part][0]}</b><span>擊敗發光的菁英怪或首領，必定掉落裝備。</span></div>` : `<div class="gn"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</b>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}<span class="mt">${mainT(i)}</span></div><div class="sp2">${specT(i)}</div>${i.a?.length ? `<div class="afx">${i.a.map(q => `<span style="--r:${RAR[q[1]][1]}">${afT(q)}</span>`).join('')}</div>` : ''}${setBox(i)}<div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gws"${i.a?.length ? '' : ' disabled'}>洗能力<small>${i.a?.length ? `石 ${P.stone}` : '精良以上'}</small></button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : stoneOf(i) ? '拆掉' : '換福氣'}<small>${stoneOf(i) ? '福氣' : ''}＋${worth(i)}</small>${stoneOf(i) ? `<small>石＋${stoneOf(i)}</small>` : ''}</button></div>`;
+  $('gbag').innerHTML = L.map(q => cell(q, cur && mainV(q) > mainV(cur) ? '<strong class="better" title="主屬性更高">↑</strong>' : '')).join(''); const junk = P.bag.filter(q => !q.r && !q.p && !isOn(q)); $('gbk').hidden = !junk.length; $('gbk').textContent = bulkN ? '再按一次就換掉' : `普通換福氣（${junk.length}）`; $('gct').textContent = `背包 ${P.bag.length} / ${BAG}`; $('dxb').textContent = `圖鑑 ${Object.keys(P.dex).length}/${Object.keys(GEAR).length}`; $('dxb').classList.toggle('hot', canClaim());
 };
 const seen = () => { let c = 0; for (const i of P.bag) if (i.n && slot(i.k) === part) { i.n = 0; c = 1; } if (c) save(); };
 const openGear = () => { unlock(); turnAngle = spinA = 0; gearOn = true; $('start').hidden = true; $('gear').hidden = false; sellN = bulkN = 0; const n = P.bag.find(i => i.n); if (n) part = slot(n.k); sel = n?.id || 0; gearUI(); seen(); };
@@ -1226,7 +1227,29 @@ const reDress = () => { const h0 = G.g.hat; G.g = gearSum(); G.mhp += G.g.hat - 
 $('grb').onclick = openGear; $('egr').onclick = () => { home(); $('end').hidden = true; openGear(); }; $('gx').onclick = () => { gearOn = false; $('gear').hidden = true; home(); };
 $('gsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; part = b.dataset.s; sel = sellN = bulkN = 0; gearUI(); seen(); sfx('orb'); };
 $('gbag').onclick = e => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.id; sellN = bulkN = 0; gearUI(); sfx('orb'); };
-$('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q => q.id === sel); if (!b || b.disabled || !i) return; if (b.id === 'gon') { equip(i); reDress(); if (isOn(i)) { spinA = -TAU; fx.burst(G.x, G.z, 2.6, .6, RAR[i.r][2]); fx.sparks(G.x, 1, G.z, 24, RAR[i.r][2], 5, 10); sfx('lv'); G.joy = 1.4; } else sfx('orb'); } else if (b.id === 'gup') { if (enhance(i)) { reDress(); fx.pillar(G.x, G.z, 1.3, 6, .8, 0xffb020); fx.sparks(G.x, .6, G.z, 20, 0xffd060, 5, 11); sfx('lamp'); G.joy = 1.4; } } else { if ((i.r > 1 || i.p) && sellN !== i.id) { sellN = i.id; gearUI(); return; } sell(i); sfx('orb'); sel = 0; } sellN = bulkN = 0; gearUI(); };
+$('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q => q.id === sel); if (!b || b.disabled || !i) return; if (b.id === 'gon') { equip(i); reDress(); if (isOn(i)) { spinA = -TAU; fx.burst(G.x, G.z, 2.6, .6, RAR[i.r][2]); fx.sparks(G.x, 1, G.z, 24, RAR[i.r][2], 5, 10); sfx('lv'); G.joy = 1.4; } else sfx('orb'); } else if (b.id === 'gup') { if (enhance(i)) { reDress(); fx.pillar(G.x, G.z, 1.3, 6, .8, 0xffb020); fx.sparks(G.x, .6, G.z, 20, 0xffd060, 5, 11); sfx('lamp'); G.joy = 1.4; } } else if (b.id === 'gws') openWash(i); else if (b.id === 'gse') { if ((i.r > 1 || i.p) && sellN !== i.id) { sellN = i.id; gearUI(); return; } sell(i); sfx('orb'); sel = 0; } sellN = bulkN = 0; gearUI(); };
+/* ---------- 洗能力 ---------- */
+let wsId = 0, wsL = 0, wsAt = 0, wsSure = 0;
+const wsItem = () => P.bag.find(i => i.id === wsId);
+const afRow = (q, cls = '') => `<b style="--r:${RAR[q[1]][1]}">${RAR[q[1]][0]}</b><span>${afT(q, 1)}<small>${afCap(q[0])}</small></span>${cls}`;
+const washUI = () => {
+  const i = wsItem(), w = P.wash; if (!i) return; if (w) wsL = w.l; if (!i.a[wsL]) wsL = 0;
+  $('wsn').textContent = P.stone; $('wsi').innerHTML = `<img alt="" src="${pics[i.k]}" style="--r:${RAR[i.r][1]}"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}</b>`;
+  $('wsl').innerHTML = i.a.map((q, n) => `<button data-l="${n}" class="${n === wsL ? 'on' : ''}" aria-pressed="${n === wsL}"${w ? ' disabled' : ''}>${afRow(q)}</button>`).join('');
+  $('wsr').innerHTML = w ? `<p>洗出來了，要留哪一個？</p><div class="wsv t${w.t}">${afRow([w.k, w.t])}</div><div class="wsc"><button class="sub" id="wsk">留原本的</button><button class="go" id="wst">${wsSure ? '再按一次' : '換成新的'}</button></div>` : `<p>${i.a.length > 1 ? '選一條來洗，其他條不會變' : '洗完可以選留原本的或新的'}</p><button class="go" id="wsg"${P.stone < WASH ? ' disabled' : ''}>洗這一條<small>洗鍊石 ${WASH} 顆</small></button>${P.stone < WASH ? '<p class="wsh">洗鍊石不夠。打贏王，或拆掉稀有、傳說裝備就有</p>' : ''}`;
+};
+const openWash = i => { snap(P.bag.map(q => q.k)); wsId = P.wash ? P.wash.id : i.id; wsL = wsSure = 0; $('wash').hidden = false; washUI(); };
+$('wso').textContent = '機率：' + AFW.map((n, r) => `${RAR[r][0]} ${n}%`).join('、');
+$('wsx').onclick = () => { $('wash').hidden = true; gearUI(); };
+$('wsl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; wsL = +b.dataset.l; sfx('orb'); washUI(); };
+// 剛洗出來的半秒內不收按鈕，免得連點不小心選掉。新的比較低級時要按兩次
+$('wsr').onclick = e => {
+  const b = e.target.closest('button'), i = wsItem(); if (!b || b.disabled || !i) return;
+  if (b.id === 'wsg') { if (!wash(i, wsL)) return; wsAt = performance.now(); wsSure = 0; sfx(P.wash.t > 2 ? 'lamp' : P.wash.t > 1 ? 'lv' : 'orb'); return washUI(); }
+  if (performance.now() - wsAt < 500 || !P.wash) return;
+  const take = b.id === 'wst'; if (take && P.wash.t < i.a[P.wash.l][1] && !wsSure) { wsSure = 1; return washUI(); }
+  washEnd(take); wsSure = 0; if (take) reDress(); sfx(take ? 'lv' : 'orb'); washUI();
+};
 $('gbk').onclick = () => { if (!bulkN) { bulkN = 1; gearUI(); return; } bulkN = 0; P.bag.filter(q => !q.r && !q.p && !isOn(q)).forEach(sell); sfx('lv'); gearUI(); };
 const setUI = () => {
   $('snd').textContent = '聲音：' + (P.snd ? '開' : '關');
