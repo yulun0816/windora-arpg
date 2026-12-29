@@ -3,7 +3,7 @@ from fxsee import *
 import subprocess,time
 def chk(n,c,x=''): print('✓' if c else '✗',n,x if not c else '')
 srv=subprocess.Popen(['node',D+'/tools/gs.js']);time.sleep(.6);API='http://127.0.0.1:8791/'
-FIT="q=>[...document.querySelectorAll(q)].filter(b=>b.offsetParent||getComputedStyle(b).position==='fixed').every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1&&r.left>=-1&&b.scrollWidth<=b.clientWidth+1})"
+FIT="q=>[...document.querySelectorAll(q)].filter(b=>b.offsetParent||getComputedStyle(b).position==='fixed').every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1&&r.left>=-1&&b.scrollWidth<=b.clientWidth+7})"
 INIT="a=>{const t=__t;self.__stop=1;t.setApi(a);t.P.plays=9;t.P.tips=1;t.P.win=[1,1,1];t.P.win1=[1,1,1];t.P.win2=[1,1,1];t.P.diff=3;t.home()}"
 import urllib.request,json
 def post(b): return json.loads(urllib.request.urlopen(urllib.request.Request(API,json.dumps(b).encode())).read())

@@ -923,8 +923,10 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 // 手機偶爾會漏掉「手指放開」：畫面上已經沒有手指時全部歸零，不然會一直走或亂衝刺
 for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (!e.touches.length) lift(); }, { passive: true }); addEventListener('blur', lift);
 // 一手還按著畫面時，另一手點按鈕手機不會送出 click，這裡補上
-{ let hit = null, last = null, at = 0; addEventListener('pointerdown', e => { hit = e.pointerType === 'touch' && !e.isPrimary ? { id: e.pointerId, b: e.target.closest?.('.pop button, .card, #plz button'), x: e.clientX, y: e.clientY } : null; }, true);
-  addEventListener('pointerup', e => { const h = hit; if (!h || !h.b || h.id !== e.pointerId) return; hit = null; if (h.b.disabled || Math.hypot(e.clientX - h.x, e.clientY - h.y) > 14) return; last = null; h.b.click(); last = h.b; at = performance.now(); }, true);
+{ let hit = null, last = null, at = 0; addEventListener('pointerdown', e => { const pb = e.target.closest?.('#plz button'); hit?.pb?.classList.remove('dn'); hit = e.pointerType === 'touch' && (pb || !e.isPrimary) ? { id: e.pointerId, pb, b: pb || e.target.closest?.('.pop button, .card'), x: e.clientX, y: e.clientY } : null; pb?.classList.add('dn'); }, true);
+  // 廣場的按鈕：放開時手指還在按鈕附近就算，滑一點也沒關係；原本的 click 擋掉，免得按到後面跳出來的畫面
+  addEventListener('touchend', e => { if (e.target.closest?.('#plz button')) e.preventDefault(); }, { passive: false }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => document.querySelectorAll('#plz .dn').forEach(b => b.classList.remove('dn')));
+  addEventListener('pointerup', e => { const h = hit; if (!h || !h.b || h.id !== e.pointerId) return; hit = null; const q = h.b.getBoundingClientRect(), m = 24; if (h.b.disabled || (h.pb ? e.clientX < q.left - m || e.clientX > q.right + m || e.clientY < q.top - m || e.clientY > q.bottom + m : Math.hypot(e.clientX - h.x, e.clientY - h.y) > 14)) return; last = null; h.b.click(); last = h.b; at = performance.now(); }, true);
   addEventListener('click', e => { if (e.isTrusted && last && performance.now() - at < 500 && last.contains(e.target)) { e.stopPropagation(); e.preventDefault(); last = null; } }, true); }
 $('plz').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) emote(+b.dataset.e); }); $('pzx').onclick = () => home();
 for (const i of ['dash', 'torn']) $(i).addEventListener('pointerdown', e => { e.preventDefault(); press(i); });
