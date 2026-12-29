@@ -295,6 +295,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #boss .bar i{background:linear-gradient(var(--accent),var(--deep))}
 #boss .bar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(20% - 2px),#240f3885 calc(20% - 2px) 20%)}
 #incoming{display:none;font-size:14px;color:#fff4cc;margin:5px auto 0}
+#cine{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:11%;background:#0c0620;transition:transform .35s ease-out}
+#cine::before{top:0;transform:translateY(-101%)}#cine::after{bottom:0;transform:translateY(101%)}
+.cine #cine::before,.cine #cine::after{transform:none}
+#cine>div{position:absolute;left:0;right:0;bottom:12.5%;text-align:center;opacity:0;transform:translateY(14px);transition:opacity .2s,transform .3s ease-out}
+.cineW #cine{display:none}
+.cine #cine>div{opacity:1;transform:none;transition-delay:.25s}
+#cineN{display:block;font-size:44px;font-weight:900;letter-spacing:.12em;margin-right:-.12em;color:#ffe9a8;text-shadow:0 0 18px #ff7a20,0 3px 0 #6a2410}
+#cineL{display:block;margin-top:4px;font-size:18px;font-weight:700;color:#fff;text-shadow:0 1px 5px #000}
+@media (max-height:430px){#cine::before,#cine::after{height:9%}#cine>div{left:4%;right:auto;bottom:14%;text-align:left}#cineN{font-size:38px}#cineL{font-size:16px}}
+.cine #hud,.cine #boss,.cine #dash,.cine #torn,.cine #tip,.cine #ov,.cine #toast,.cine:not(.cineW) #msg{visibility:hidden}
 #boss.arrival #incoming{display:block}
 #boss.arrival #bossPct{display:none}
 @media(prefers-reduced-motion:no-preference){
@@ -764,7 +775,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas><div id="storm"></div><canvas id="ov"></canvas>
+<canvas id="gl"></canvas><div id="storm"></div><canvas id="ov"></canvas><div id="cine" aria-hidden="true"><div><b id="cineN"></b><span id="cineL"></span></div></div>
 <div id="hud" hidden><div id="vitals"><div id="portrait"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#eefaff" d="M7 32Q-2 25 6 16Q6 9 15 9Q18-2 26 5Q29 9 23 10Q21 9 23 7Q19 6 20 11Q33 7 34 18Q43 30 30 33Q18 38 7 32Z"/><path stroke="#48203b" stroke-width="4" d="M13 20v3m14-3v3"/><path stroke="#ff9a99" stroke-width="3" d="M8 26h3m18 0h3"/><path fill="#bd344c" d="M17 25h6q-3 8-6 0"/></svg></div><div class="bar" id="hp"><i></i><b></b></div><div class="bar" id="xp"><i></i></div><div id="lvt">Lv 1</div></div><div id="boss" hidden><div class="bossTitle"><span id="bn">燈籠王</span><span id="bossPct">100%</span></div><div class="bar"><i></i></div><span id="incoming">離開紅圈</span></div><div id="goal"><div id="lamps" role="img"><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffcd64" d="M12 4h16v5H12zm0 26h16v4H12zm6 4h4l2 6h-8z"/><rect x="4" y="8" width="32" height="23" rx="10" fill="#f74b38"/><ellipse cx="20" cy="19" rx="8" ry="11" fill="#ff9634"/><path fill="#fff2ae" d="M20 11q-8 10 0 15 8-5 0-15"/></svg></span><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffcd64" d="M12 4h16v5H12zm0 26h16v4H12zm6 4h4l2 6h-8z"/><rect x="4" y="8" width="32" height="23" rx="10" fill="#f74b38"/><ellipse cx="20" cy="19" rx="8" ry="11" fill="#ff9634"/><path fill="#fff2ae" d="M20 11q-8 10 0 15 8-5 0-15"/></svg></span><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffcd64" d="M12 4h16v5H12zm0 26h16v4H12zm6 4h4l2 6h-8z"/><rect x="4" y="8" width="32" height="23" rx="10" fill="#f74b38"/><ellipse cx="20" cy="19" rx="8" ry="11" fill="#ff9634"/><path fill="#fff2ae" d="M20 11q-8 10 0 15 8-5 0-15"/></svg></span></div><div id="left"></div></div><button id="pz" aria-label="暫停">❚❚</button></div>
 
 <div id="msg" aria-live="polite"></div><div id="toast" aria-live="polite"></div><div id="tip" hidden></div>
@@ -893,7 +904,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.20',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.21',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
