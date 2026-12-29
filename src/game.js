@@ -25,7 +25,9 @@ const post = makePost(rn); let usePost = !!P.fine; rn.info.autoReset = false;
 let world = buildWorld(S, P.map); // 換地圖時舊的會整個丟掉
 const ov = $('ov').getContext('2d');
 let VW, VH, CAP = [1.3, 1.6, 2], DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]), camD = 22;
-const size = () => { VW = innerWidth; VH = innerHeight; rn.setPixelRatio(DPR); rn.setSize(VW, VH, false); const d = Math.min(devicePixelRatio || 1, 1.6); $('ov').width = VW * d; $('ov').height = VH * d; ov.setTransform(d, 0, 0, d, 0, 0); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; const sc = sun.shadow.camera, sw = VW / VH < .8 ? 13 : 19; sc.left = -sw; sc.right = sw; sc.updateProjectionMatrix(); C.aspect = VW / VH; camD = VW / VH < .8 ? 24 : 21; C.updateProjectionMatrix(); };
+const size = () => { VW = innerWidth; VH = innerHeight; rn.setPixelRatio(DPR); rn.setSize(VW, VH, false); const d = Math.min(devicePixelRatio || 1, 1.6); $('ov').width = VW * d; $('ov').height = VH * d; ov.setTransform(d, 0, 0, d, 0, 0); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; const sc = sun.shadow.camera, sw = VW / VH < .8 ? 13 : 19; sc.left = -sw; sc.right = sw; sc.updateProjectionMatrix(); C.aspect = VW / VH; camD = VW / VH < .8 ? 27 : 21; C.updateProjectionMatrix(); };
+// 手機轉向時，通知常常比新的寬高先到，所以每一格再對一次（loop 裡），不能只靠 resize
+const fit = () => { if (innerWidth !== VW || innerHeight !== VH) { size(); if (!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) scrollTo(0, 0); } };
 addEventListener('resize', size); size();
 
 /* ---------- 特效池 ---------- */
@@ -1397,7 +1399,7 @@ $('again').onclick = () => { if (DAY) dayGo(); else { unlock(); start(); } };
 /* ---------- 迴圈 ---------- */
 let last = performance.now(), slowN = 0, frames = 0;
 function loop(now) {
-  requestAnimationFrame(loop); if (self.__stop) return;
+  requestAnimationFrame(loop); if (self.__stop) return; fit();
   // 省熱：高更新率螢幕最多約 60 張；首頁和省電 30 張；暫停、選卡、結算更少
   const gap = document.hidden ? 500 : mode === 'pause' || mode === 'pick' || mode === 'camp' ? 95 : mode === 'end' && G.endT <= 0 ? 42 : mode === 'menu' || !P.fine ? 28 : 10.5; if (now - last < gap) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw);
   // 手機跑不順就自動降畫質
@@ -1407,5 +1409,5 @@ function loop(now) {
 }
 setKey(P.map); home();
 if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
-draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
+fit(); draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
 if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
