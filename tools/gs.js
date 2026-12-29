@@ -9,7 +9,7 @@ const ask = b => JSON.parse(doPost({ postData: { contents: typeof b === 'string'
 if (process.argv[2] === 'test') {
   const ok = (n, c, x) => console.log(c ? '✓' : '✗', n, c ? '' : JSON.stringify(x)), id = i => ('p' + i).padEnd(16, 'a'); let r;
   ok('壞資料不會出錯', [ask('{'), ask('null'), ask({}), ask({ t: 'plaza', id: '<x>' }), ask('x'.repeat(900))].every(o => o.ok === 0));
-  ask({ t: 'plaza', id: id(1), n: '<b>阿明</b>一二三四五六七八', x: 999, z: 'x', g: ['hat1', 'evil', 'fan9'], b: 'zzz' }); r = ask({ t: 'plaza', id: id(2), n: '小美', x: 1, z: 2, g: [], b: 'king', e: 2, k: 5 }); ok('看得到別人、內容有清乾淨', r.list.length === 1 && !/[<>]/.test(r.list[0].n) && [...r.list[0].n].length <= 8 && r.list[0].x === 21 && r.list[0].g.join() === 'hat1' && r.list[0].b === '', r);
+  ask({ t: 'plaza', id: id(1), n: '<b>阿明</b>一二三四五六七八', x: 999, z: 'x', g: ['hat1', 'evil', 'fan99'], b: 'zzz' }); r = ask({ t: 'plaza', id: id(2), n: '小美', x: 1, z: 2, g: [], b: 'king', e: 2, k: 5 }); ok('看得到別人、內容有清乾淨', r.list.length === 1 && !/[<>]/.test(r.list[0].n) && [...r.list[0].n].length <= 8 && r.list[0].x === 21 && r.list[0].g.join() === 'hat1' && r.list[0].b === '', r);
   ok('不會洩漏玩家編號', !JSON.stringify(r).includes(id(1)), r); ok('不雅暱稱會換掉', name_('F u c k 你') === '小風' && name_('=1+1') === '=1+1' && name_('') === '小風');
   ask({ t: 'plaza', id: id(1), bye: 1 }); r = ask({ t: 'plaza', id: id(2), n: '小美' }); ok('離開就消失、留在最近來過', r.list.length === 0 && r.past.length === 1, r);
   for (let i = 10; i < 25; i++) r = ask({ t: 'plaza', id: id(i), n: 'n' + i }); ok('一間最多 10 人，滿了開下一間', Object.keys(JSON.parse(store.get('room0'))).length === 10 && Object.keys(JSON.parse(store.get('room1'))).length === 6, r);
@@ -19,7 +19,7 @@ if (process.argv[2] === 'test') {
   ok('全形、大小寫、空白、看不見的字都算重複', nm(52, 'Ａbc').ok === 1 && ['abc', 'ABC', 'a b c', 'ａｂｃ', 'ab\u200bc', 'a\u3164bc'].every(n => nm(53, n).why === 'used'));
   ok('保留字和不雅字不能用', ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].every(n => nm(54, n).why === 'bad'), ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].map(n => nm(54, n)));
   ok('改名後舊名字釋出', nm(50, '石獅').ok === 1 && nm(51, '風獅爺').ok === 1);
-  r = sc(50, '石獅', 0, 12, 300); ok('上傳成績', r.ok === 1 && r.top[0].length === 1 && r.top[0][0].me === 1 && r.top.length === 3, r);
+  r = sc(50, '石獅', 0, 12, 300); ok('上傳成績', r.ok === 1 && r.top[0].length === 1 && r.top[0][0].me === 1 && r.top.length === 4, r);
   sc(51, '風獅爺', 0, 12, 250); sc(52, 'abc', 0, 20, 700); r = ask({ t: 'top', id: id(51) }); ok('波數高的在前，同波數比時間', r.top[0].map(q => q.n).join() === 'abc,風獅爺,石獅' && r.top[0][1].me === 1, r);
   sc(52, 'abc', 0, 9, 200); r = ask({ t: 'top', id: id(1) }); ok('比較差的不會蓋掉', r.top[0][0].w === 20); ok('不會洩漏玩家編號（排行榜）', !JSON.stringify(r).includes('aaaa'), r);
   ok('不能冒用別人的名字上傳', sc(53, '石獅', 0, 99, 9999).why === 'used' && ask({ t: 'top' }).top[0].length === 3);
