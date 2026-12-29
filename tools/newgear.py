@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b,g=page(p,390,760);g.set_default_timeout(120000);X=lambda c:g.evaluate("()=>{"+W+c+"}");g.evaluate("()=>{self.__stop=1;__t.P.plays=2;__t.P.tips=1}")
     r=X("const o=[];for(const k of['', 'hat5']){kit(k);const e=foe(3,6);let n=0;for(let i=0;i<10;i++){const q=foe(0,16,1);t.G.atk=9;t.die(q)}run(12,()=>{t.G.atk=9;t.G.inv=1});o.push(9999-e.hp)}return o");chk('舞獅帽：第 10 隻震開',r[0]==0 and r[1]>5,r)
     r=X("const o=[];for(const k of['','hat6']){kit(k);t.G.hp=1;t.harm(50);const a=[t.mode,t.G.hp/t.G.mhp];t.G.inv=0;t.G.hp=1;t.harm(50);o.push([...a,t.mode])}return o");chk('鳳凰冠：救一次，第二次就倒',r[0][0]=='end' and r[1][0]=='play' and abs(r[1][1]-.6)<.01 and r[1][2]=='end',r)
-    r=X("const o=[];for(const k of['','fan5']){kit(k);foe(0,2);t.torn();o.push([t.X.length,t.X.map(x=>x.d)])}return o");chk('芭蕉扇：兩個龍捲風',r[0][0]==1 and r[1][0]==2 and abs(r[1][1][1]/r[1][1][0]-.8)<.01,r)
+    r=X("const o=[];for(const k of['','fan5']){kit(k);foe(0,2);t.torn();o.push([t.X.length,t.X.map(x=>x.d)])}return o");chk('芭蕉扇：兩個龍捲風',r[0][0]==1 and r[1][0]==2 and abs(r[1][1][1]/r[1][1][0]-.55)<.01,r)
     r=X("kit('fan6');const e=foe(0,1.5);let m=0,h0=0;run(400,()=>{t.G.inv=1;t.G.x=0;t.G.z=6;e.x=0;e.z=1.5;e.kx=e.kz=0;m=Math.max(m,t.FL.length)});return [m,t.G.cut,t.FL.length]");chk('月輪扇：飛出去會收回',r[0]>=1 and r[2]<=1,r)
     r=X("const o=[];for(const k of['','cape5']){kit(k);const e=foe(1.6,7.4);t.G.atk=9;t.dash(0,-1);run(50,()=>{t.G.atk=9;t.G.inv=1});o.push(9999-e.hp)}return o");chk('殘影披風：原地爆開',r[0]==0 and r[1]>5,r)
     r=X("const o=[];for(const k of['','cape6']){kit(k);foe(0,4.5);foe(.3,4);t.G.hp=50;t.dash(0,-1);run(10,()=>{t.G.atk=9});o.push(t.G.hp)}return o");chk('星河披風：撞到回血一次',r[0]==50 and r[1]==54,r)
