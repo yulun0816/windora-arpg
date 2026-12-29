@@ -1,0 +1,18 @@
+# 0.23 夜市裝備：四個能力有沒有作用、掉落地點、圖鑑獎勵不會被收回、截圖
+from see import *
+from PIL import Image
+import json
+def chk(n,c,x=''): print('✓' if c else '✗',n,x if not c else '')
+W="const t=__t;const kit=(k,r=3)=>{t.P.bag.length=0;t.P.eq={};if(k)t.addItem({k,r,p:0});t.P.diff=0;t.start();t.G.sp=99;t.G.x=0;t.G.z=6;t.G.inv=0};const foe=(x,z,h=9999,k='cloud')=>{const e=t.spawn(k,x,z);e.born=0;e.hp=e.mhp=h;return e};const run=(n,f)=>{for(let i=0;i<n;i++){t.G.sp=99;f&&f();t.step(.016)}};"
+with sync_playwright() as p:
+    b,g=page(p,390,760);g.set_default_timeout(200000);X=lambda c:g.evaluate("()=>{"+W+c+"}");g.evaluate("()=>{self.__stop=1;__t.P.plays=5;__t.P.tips=1;__t.P.win=[1,1,1];__t.P.win1=[1,1,1];__t.P.win2=[1,1,1];__t.home()}")
+    r=X("const o=[];for(const k of['','hat7']){kit(k);const e=foe(0,4.5);const z0=e.z;t.G.atk=9;t.dash(0,-1);let f=0;run(40,()=>{t.G.atk=9;t.G.inv=1;f=Math.max(f,e.frz||0)});o.push([z0-e.z,f])}return o");chk('獅王冠：撞飛、頭昏',r[1][0]>r[0][0]+.8 and r[0][1]==0 and r[1][1]>1.5,r);print(r)
+    r=X("const o=[];for(const k of['','fan7']){kit(k);let n=0;for(let i=0;i<3000;i++){const q=foe(0,16,1);t.die(q);n+=t.O.filter(x=>x.k).length;t.O.length=0}o.push(n)}return o");chk('糖葫蘆扇：掉補血變多',r[1]>r[0]*1.7 and r[1]<r[0]*2.8,r);print(r)
+    r=X("const o=[];for(const k of['','cape7']){kit(k);const L=[0,1,2,3].map(i=>foe(Math.sin(i*1.57)*3,6+Math.cos(i*1.57)*3));t.G.atk=9;t.harm(5);const n=t.H.length;run(60,()=>{t.G.atk=9;t.G.inv=1;t.G.palT=9});o.push([n,L.filter(e=>e.hp<9999).length,t.H.length])}return o");chk('彩球披風：受傷灑彩球',r[0]==[0,0,0] and r[1][0]==8 and r[1][1]>=3 and r[1][2]==0,r)
+    r=X("const o=[];for(const k of['','charm7']){kit(k);t.P.tr.torn=0;const e=foe(0,1);t.G.atk=9;t.torn();const n=t.PO.length;t.X.length&&(t.X[0].d=0);run(70,()=>{t.G.atk=9;t.G.inv=1;t.G.palT=9;e.x=0;e.z=1;e.kx=e.kz=0});o.push([n,9999-e.hp,t.PO.length])}return o");chk('鞭炮串：放龍捲風多丟兩串',r[0][0]==0 and r[1][0]==2 and r[1][1]>r[0][1]+5 and r[1][2]==0,r);print(r)
+    r=X("kit('');t.P.dex={};t.P.set={};t.home();t.setMap(3);t.P.diff=0;const c={};t.start();for(let i=0;i<4000;i++){t.drop(0,0);const d=t.D.pop();d.m.visible=d.b.visible=false;c[d.it.k]=(c[d.it.k]||0)+1}t.home();t.setMap(0);t.start();const a={};for(let i=0;i<4000;i++){t.drop(0,0);const d=t.D.pop();d.m.visible=d.b.visible=false;a[d.it.k]=(a[d.it.k]||0)+1}return[c,a]");chk('三件夜市小怪會掉、別張不掉、王冠只有王掉',all(k in r[0] and k not in r[1] for k in('fan7','cape7','charm7')) and 'hat7' not in r[0] and 'undefined' not in r[0],r)
+    r=X("const c=t.toCode(),o=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));o.dex={};for(const s of['hat','fan'])for(let i=0;i<7;i++)o.dex[s+i]=s==='hat'?4:2;o.set={hat:2,fan:1};o.bag=[];t.fromCode('WD1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))));return[t.P.set.hat,t.P.set.fan]");chk('領過的圖鑑獎勵沒有被收回',r==[2,1],r)
+    sh=[]
+    for i,(k,c) in enumerate([('hat7',"t.dash(.15,-1);rd(9)"),('fan7',"t.G.atk=0;rd(4);for(let i=0;i<5;i++){const q=foe(Math.sin(i)*2.5,5+Math.cos(i)*2.5,1);t.die(q)}rd(8)"),('cape7',"t.G.inv=0;t.harm(8);rd(13)"),('charm7',"t.torn();rd(33)")]):
+        X(f"if(t.world.id!==3){{t.home();t.setMap(3)}}kit('{k}');document.getElementById('msg').style.opacity=0;for(let i=0;i<7;i++)foe(Math.sin(i*.9)*3.4,3+Math.cos(i*.9)*2.6,400,['cloud','marble','steam'][i%3]);t.post(false);for(let i=0;i<8;i++)t.draw(.05);t.G.atk=9;const rd=(n)=>{{for(let i=0;i<n;i++){{t.G.sp=99;t.G.inv=.3;t.step(.016);if(t.mode==='pick')t.choose(0);t.draw(.016)}}}};"+c+";t.post(true);t.draw(.01)");g.screenshot(path=OUT+f'gn{i}.png');sh.append(Image.open(OUT+f'gn{i}.png').convert('RGB').crop((0,190,390,600)))
+    I=Image.new('RGB',(1590,410));[I.paste(m,(i*400,0)) for i,m in enumerate(sh)];I.save(OUT+'gn.png');print(ERR);b.close()
