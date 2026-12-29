@@ -422,7 +422,7 @@ const stepFly = dt => {
   for (const q of FL) if (q.dead) flyOff(q); FL = FL.filter(q => !q.dead);
 };
 const dash = (x, z) => { if (cineSkip()) return;
-  if (mode !== 'play' || G.dashT > 0 || shakeOff()) return; if (G.dCd > 0 && G.dN < 1) { if (G.dCd < .45) { G.qD = .5; G.qx = x; G.qz = z; } else deny('dash'); return; } G.qD = 0; let l = Math.hypot(x, z); if (l < .1) { x = Math.sin(G.a); z = Math.cos(G.a); l = 1; } G.dx = x / l; G.dz = z / l; G.dashT = .2; G.dN--; if (G.dCd <= 0) G.dCd = G.dMax; G.dh = new Set; G.dashed++; G.cured = 0; if (G.day?.rule === 'dash') { blast(G.x, G.z, 2.5, pow() * 1.6, 0x50b0ff, 7); if (mode !== 'play') return; } if (gs('cape5')) ghost(G.x, G.z); sfx('dash'); puff(G.x, .5, G.z, 8, 0xdfeeff, 4, 1.5); fx.burst(G.x, G.z, 2.2, .35, 0x3898ff); fx.sparks(G.x, .7, G.z, 14, 0x60c0ff, 12, 2, Math.atan2(-G.dx, -G.dz), 1.3); };
+  if (mode !== 'play' || G.dashT > 0 || shakeOff()) return; if (G.dCd > 0 && G.dN < 1) { if (G.dCd < .22) { G.qD = .25; G.qx = x; G.qz = z; } else deny('dash'); return; } G.qD = 0; let l = Math.hypot(x, z); if (l < .1) { x = Math.sin(G.a); z = Math.cos(G.a); l = 1; } G.dx = x / l; G.dz = z / l; G.dashT = .2; G.dN--; if (G.dCd <= 0) G.dCd = G.dMax; G.dh = new Set; G.dashed++; G.cured = 0; if (G.day?.rule === 'dash') { blast(G.x, G.z, 2.5, pow() * 1.6, 0x50b0ff, 7); if (mode !== 'play') return; } if (gs('cape5')) ghost(G.x, G.z); sfx('dash'); puff(G.x, .5, G.z, 8, 0xdfeeff, 4, 1.5); fx.burst(G.x, G.z, 2.2, .35, 0x3898ff); fx.sparks(G.x, .7, G.z, 14, 0x60c0ff, 12, 2, Math.atan2(-G.dx, -G.dz), 1.3); };
 // 怪最多的那一團
 const crowd = () => { let b = null, m = -1e9; const L = E.filter(e => e.born <= .2 && Math.hypot(e.x - G.x, e.z - G.z) < 11), k = bossAt(); for (const e of k ? [...L, k] : L) { let s = -Math.hypot(e.x - G.x, e.z - G.z) * .22 + (e === k ? 2 : 0); for (const o of L) if (Math.hypot(o.x - e.x, o.z - e.z) < 3) s++; if (s > m) { m = s; b = e; } } return b; };
 const deny = i => { const c = $(i).classList; c.remove('no'); void $(i).offsetWidth; c.add('no'); };
@@ -678,7 +678,7 @@ function step(dt) {
     for (const l of [...G.late]) { l.t -= dt; if (l.t <= 0) { if (mode !== 'play') { l.t = .05; continue; } G.late.splice(G.late.indexOf(l), 1); l.f(); } }
     if (mode !== 'play') return;
     // 冷卻快好時先按，好了自動放
-    if (G.qT > 0) { G.qT -= dt; if (G.tCd <= 0) torn(); } if (G.qD > 0) { G.qD -= dt; if (G.dN > 0) dash(G.qx, G.qz); }
+    if (G.qT > 0) { G.qT -= dt; if (G.tCd <= 0) torn(); } if (G.qD > 0) { G.qD -= dt; if (G.dN > 0) { const w = Math.hypot(inp.x, inp.z) > .3; dash(w ? inp.x : G.qx, w ? inp.z : G.qz); } }
     // 寒氣：在圈裡待 0.9 秒會被凍住 1 秒，連點可以提早掙脫
     { let inC = 0; for (const f of F) { f.t -= dt; if (Math.hypot(G.x - f.x, G.z - f.z) < f.r) inC = 1; } if (G.fz > 0) { G.fz -= dt; G.vx = G.vz = 0; if (G.fz <= 0) { G.chill = -2.2; G.inv = Math.max(G.inv, .5); fx.burst(G.x, G.z, 2.4, .4, 0x70d0ff); fx.sparks(G.x, 1, G.z, 20, 0xd0f4ff, 9, 6); sfx('ice'); } } else { G.chill = G.chill < 0 ? Math.min(0, G.chill + dt) : inC && G.dashT <= 0 ? G.chill + dt * (1 - gs('cape2') / 200) : Math.max(0, G.chill - dt * 1.5); if (G.chill > .9) { harm(6); if (mode !== 'play') return; G.fz = 1; msg('凍住了！', '快速連點掙脫', 1); sfx('ice'); } } }
     const fzn = G.fz > 0, slip = G.map === 1 && onIce(G.x, G.z);
@@ -900,10 +900,23 @@ let joy = null; const kb = {}, aux = new Map;
 const press = i => { const c = $(i).classList; c.add('on'); setTimeout(() => c.remove('on'), 110); i === 'dash' ? dash(inp.x, inp.z) : torn(); };
 const nearBtn = e => { for (const i of ['torn', 'dash']) { const r = $(i).getBoundingClientRect(); if (r.width && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + 14) return i; } };
 const cv = $('gl');
-cv.addEventListener('pointerdown', e => { unlock(); cineSkip(); if (mode !== 'play') return; const nb = nearBtn(e); if (nb && !G.plaza) return press(nb); if (joy) { aux.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); return; } joy = { h: [], id: e.pointerId, ox: e.clientX, oy: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp }; try { cv.setPointerCapture(e.pointerId); } catch { } });
-cv.addEventListener('pointermove', e => { const q = aux.get(e.pointerId); if (q) { const x = e.clientX - q.x, y = e.clientY - q.y; if (!q.u && Math.hypot(x, y) > 30) { q.u = 1; if (e.timeStamp - q.t < 350) dash(x, y); } return; } if (joy && e.pointerId === joy.id) { joy.h.push([e.timeStamp, e.clientX, e.clientY]); while (joy.h.length > 1 && e.timeStamp - joy.h[0][0] > 110) joy.h.shift(); } if (!joy || e.pointerId !== joy.id) return; let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy); if (d > 9) joy.mv = 1; if (!joy.mv) return; if (d > 60) { joy.ox += dx * (1 - 60 / d); joy.oy += dy * (1 - 60 / d); } const m = Math.min(1, d / 34); inp.x = dx / (d || 1) * m; inp.z = dy / (d || 1) * m; });
-const up = e => { const q = aux.get(e.pointerId); if (q) { aux.delete(e.pointerId); if (!q.u && e.type === 'pointerup' && e.timeStamp - q.t < 350) torn(); return; } if (!joy || e.pointerId !== joy.id) return; const dt = e.timeStamp - joy.t, dx = e.clientX - joy.sx, dy = e.clientY - joy.sy, d = Math.hypot(dx, dy), h0 = joy.h.find(p => e.timeStamp - p[0] <= 110), fx1 = h0 ? e.clientX - h0[1] : 0, fy1 = h0 ? e.clientY - h0[2] : 0; joy = null; inp.x = inp.z = 0; if (e.type === 'pointercancel') return; if (dt < 280 && d > 34) dash(dx, dy); else if (dt < 300 && d < 16) torn(); else if (dt >= 280 && Math.hypot(fx1, fy1) > 48) dash(fx1, fy1); };
+/* 手指：joy 是走路的那根；held 記住還按著畫面的每一根。
+   換手指、選完卡、暫停回來時，還按著的那根會直接接手走路，不用放開重按 */
+const held = new Map;
+const walk = (x, y) => { let dx = x - joy.ox, dy = y - joy.oy; const d = Math.hypot(dx, dy); if (d > 9) joy.mv = 1; if (!joy.mv) return; if (d > 60) { joy.ox += dx * (1 - 60 / d); joy.oy += dy * (1 - 60 / d); } const m = Math.min(1, d / 34); inp.x = dx / (d || 1) * m; inp.z = dy / (d || 1) * m; };
+const lift = () => { joy = null; aux.clear(); held.clear(); inp.x = inp.z = 0; };
+const adopt = () => { if (joy || !held.size || mode !== 'play') return; const [id, h] = [...held].pop(); aux.delete(id); joy = { h: [], id, ox: h.ox, oy: h.oy, sx: h.sx, sy: h.sy, t: h.t }; walk(h.x, h.y); if (joy.mv) { h.ox = joy.ox; h.oy = joy.oy; } };
+cv.addEventListener('pointerdown', e => { unlock(); if (e.isPrimary) lift(); cineSkip(); if (mode !== 'play') return; const nb = nearBtn(e); if (nb && !G.plaza) return press(nb); const q = { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp }; held.set(e.pointerId, q); try { cv.setPointerCapture(e.pointerId); } catch { } if (joy) aux.set(e.pointerId, q); else joy = { h: [], id: e.pointerId, ox: q.x, oy: q.y, sx: q.x, sy: q.y, t: q.t }; });
+cv.addEventListener('pointermove', e => { const q = held.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY; if (!joy || e.pointerId !== joy.id) return; joy.h.push([e.timeStamp, e.clientX, e.clientY]); while (joy.h.length > 1 && e.timeStamp - joy.h[0][0] > 110) joy.h.shift(); walk(e.clientX, e.clientY); q.ox = joy.ox; q.oy = joy.oy; });
+// 另一根手指要「快速滑完放開」才算衝刺，拖著不放不算
+const up = e => { held.delete(e.pointerId); const q = aux.get(e.pointerId), quit = e.type !== 'pointerup'; if (q) { aux.delete(e.pointerId); if (quit || mode !== 'play') return; const dt = e.timeStamp - q.t, x = e.clientX - q.sx, y = e.clientY - q.sy, d = Math.hypot(x, y); if (dt < 350 && d > 30) dash(x, y); else if (dt < 350 && d < 20) torn(); return; } if (!joy || e.pointerId !== joy.id) return; const dt = e.timeStamp - joy.t, dx = e.clientX - joy.sx, dy = e.clientY - joy.sy, d = Math.hypot(dx, dy), h0 = joy.h.find(p => e.timeStamp - p[0] <= 110), fx1 = h0 ? e.clientX - h0[1] : 0, fy1 = h0 ? e.clientY - h0[2] : 0; joy = null; inp.x = inp.z = 0; if (quit) return adopt(); if (dt < 280 && d > 34) dash(dx, dy); else if (dt < 300 && d < 16) torn(); else if (dt >= 280 && !held.size && Math.hypot(fx1, fy1) > 58) dash(fx1, fy1); adopt(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// 手機偶爾會漏掉「手指放開」：畫面上已經沒有手指時全部歸零，不然會一直走或亂衝刺
+for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (!e.touches.length) lift(); }, { passive: true }); addEventListener('blur', lift);
+// 一手還按著畫面時，另一手點按鈕手機不會送出 click，這裡補上
+{ let hit = null, last = null, at = 0; addEventListener('pointerdown', e => { hit = e.pointerType === 'touch' && !e.isPrimary ? { id: e.pointerId, b: e.target.closest?.('.pop button, .card, #plz button'), x: e.clientX, y: e.clientY } : null; }, true);
+  addEventListener('pointerup', e => { const h = hit; if (!h || !h.b || h.id !== e.pointerId) return; hit = null; if (h.b.disabled || Math.hypot(e.clientX - h.x, e.clientY - h.y) > 14) return; last = null; h.b.click(); last = h.b; at = performance.now(); }, true);
+  addEventListener('click', e => { if (e.isTrusted && last && performance.now() - at < 500 && last.contains(e.target)) { e.stopPropagation(); e.preventDefault(); last = null; } }, true); }
 $('plz').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) emote(+b.dataset.e); }); $('pzx').onclick = () => home();
 for (const i of ['dash', 'torn']) $(i).addEventListener('pointerdown', e => { e.preventDefault(); press(i); });
 document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop, #inspect')) e.preventDefault(); }, { passive: false });
@@ -969,8 +982,8 @@ for (const dialog of [$('pause'),$('camp')]) dialog.addEventListener('keydown', 
     (e.shiftKey ? last : first).focus();
   }
 });
-const pause = () => { if (mode !== 'play' || G.plaza) return; mode = 'pause'; joy = null; aux.clear(); inp.x = inp.z = 0; setUI(); showPause(); };
-$('pz').onclick = pause; $('res').onclick = () => { $('pause').hidden = true; mode = 'play'; unlock(); }; 
+const pause = () => { if (mode !== 'play' || G.plaza) return; mode = 'pause'; G.qD = G.qT = 0; joy = null; aux.clear(); inp.x = inp.z = 0; setUI(); showPause(); };
+$('pz').onclick = pause; $('pz').addEventListener('pointerdown', e => { e.preventDefault(); pause(); }); $('res').onclick = () => { $('pause').hidden = true; mode = 'play'; unlock(); }; 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 /* ---------- 首頁、修行、設定 ---------- */
@@ -1375,7 +1388,7 @@ function loop(now) {
   const gap = document.hidden ? 500 : mode === 'pause' || mode === 'pick' || mode === 'camp' ? 95 : mode === 'end' && G.endT <= 0 ? 42 : mode === 'menu' || !P.fine ? 28 : 10.5; if (now - last < gap) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw);
   // 手機跑不順就自動降畫質
   if (mode === 'play' && raw < .3) { frames++; if (raw > (P.fine ? .024 : .045)) slowN++; if (frames >= 90) { if (slowN > 50) { if (DPR > 1.25) { DPR = Math.max(1.2, DPR * .84); size(); } else if (usePost) usePost = false; else if (sun.castShadow) sun.castShadow = false; else if (DPR > 1) { DPR = 1; size(); } } frames = slowN = 0; } }
-  let g = dt; if (stop > 0) { stop -= dt; g = 0; } if (mode === 'end') { if (slow < 1) slow = Math.min(1, slow + dt * .5); g *= slow; }
+  adopt(); let g = dt; if (stop > 0) { stop -= dt; g = 0; } if (mode === 'end') { if (slow < 1) slow = Math.min(1, slow + dt * .5); g *= slow; }
   if (cine.t > 0 && mode === 'play') cine.t -= dt; else if (mode === 'play' || mode === 'end') step(g); music(); draw(mode === 'pick' || mode === 'pause' || mode === 'camp' ? 0 : g);
 }
 setKey(P.map); home();
