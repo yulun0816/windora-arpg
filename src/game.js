@@ -1387,7 +1387,7 @@ $('bdl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disa
 /* ---------- 裝備頁：下半部是背包，上半部是真的小風 ---------- */
 // 物品照片，一次拍完再還原畫面大小
 const SHADE = new T.MeshBasicMaterial({ color: 0x1c1040, side: T.DoubleSide, toneMapped: false }), pics = {}, snap = L => { const need = [...new Set(L)].filter(k => !pics[k]); if (!need.length) return; const s = new T.Scene, c = new T.PerspectiveCamera(30, 1, .1, 50), l = new T.DirectionalLight(0xfff0dc, 2.6); s.background = new T.Color(0x3a2670); s.environment = S.environment; l.position.set(-3, 5, 6); s.add(l, new T.HemisphereLight(0xffffff, 0x806090, 1.3)); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(144, 144, false); for (const q0 of need) { const k = q0.replace('?', ''), dark = q0 !== k; s.background.set(dark ? 0x7a66b8 : 0x3a2670); s.overrideMaterial = dark ? SHADE : null; const m = make[k](), w = new T.Group, q = new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere); m.position.sub(q.center); w.add(m); w.scale.setScalar(1 / q.radius); w.rotation.set(slot(k) === 'hat' ? .42 : .1, slot(k) === 'cape' ? Math.PI - .5 : -.35, 0); s.add(w); c.position.set(0, 0, { cape: 3.6, fan: 3.4, hat: 3.1 }[slot(k)] || 3.7); c.lookAt(0, 0, 0); rn.render(s, c); pics[q0] = rn.domElement.toDataURL('image/jpeg', .88); s.remove(w); } size(); draw(0); };
-const cell = (i, x = '') => `<button class="it${isOn(i) ? ' on' : ''}${sel === i.id ? ' sel' : ''}" data-id="${i.id}" style="--r:${RAR[i.r][1]}" aria-label="${RAR[i.r][0]}${GEAR[i.k][0]}"><img alt="" src="${pics[i.k]}">${i.p ? `<u>＋${i.p}</u>` : ''}${i.n ? '<s></s>' : ''}${isOn(i) ? '<em>穿</em>' : ''}${i.j ? `<em class="jt">${JN[i.j]}階</em>` : ''}${x}</button>`;
+const cell = (i, x = '') => `<button class="it${isOn(i) ? ' on' : ''}${sel === i.id ? ' sel' : ''}" data-id="${i.id}" data-tier="${i.r+1}" style="--r:${RAR[i.r][1]}" aria-label="${RAR[i.r][0]}${GEAR[i.k][0]}"><span class="frame"><img alt="" src="${pics[i.k]}"></span>${i.p ? `<u>＋${i.p}</u>` : ''}${i.n ? '<s></s>' : ''}${isOn(i) ? '<em>穿</em>' : ''}${i.j ? `<em class="jt">${JN[i.j]}階</em>` : ''}${x}</button>`;
 // 拖曳只作用在預覽區，位置由面板外的可用空間決定
 let turnAngle = 0, dragging = null;
 const turn = $('turn');
@@ -1424,36 +1424,177 @@ const gearUI = () => {
   const W = worn(), L = P.bag.filter(i => slot(i.k) === part).sort((a, b) => score(b) - score(a) || a.k.localeCompare(b.k)); snap(P.bag.map(i => i.k)); if (!L.some(i => i.id === sel)) sel = (L.find(isOn) || L[0])?.id || 0; const i = P.bag.find(q => q.id === sel), on = i && isOn(i), cur = W.find(q => slot(q.k) === part), g = gearSum();
   $('glk').textContent = P.luck; $('gsum').textContent = `生命＋${g.hat}　攻擊＋${g.fan}%　速度＋${g.cape}%　爆擊＋${g.charm}%`; { const L = Object.keys(SETS).filter(k => g.st[k] > 1); if (L.length) $('gsum').insertAdjacentHTML('beforeend', `<span class="stn">套裝生效：${L.map(k => `${SETS[k][0]} ${g.st[k]} 件`).join('、')}</span>`); }
   $('gsl').innerHTML = Object.entries(SLOT).map(([s, [n]]) => { const w = W.find(q => slot(q.k) === s), nw = P.bag.some(q => q.n && slot(q.k) === s); return `<button data-s="${s}" class="${s === part ? 'on' : ''}" style="--r:${w ? RAR[w.r][1] : '#8a7ab8'}" aria-pressed="${s === part}">${w ? `<img alt="" src="${pics[w.k]}">` : `<i>${badge(s)}</i>`}<span>${n}</span>${nw ? '<s></s>' : ''}</button>`; }).join('');
-  $('gdt').innerHTML = !i ? `<div class="emptyGear">${badge(part)}<b>還沒有${SLOT[part][0]}</b><span>擊敗發光的菁英怪或首領，必定掉落裝備。</span></div>` : `<div class="gn"><b style="color:${RAR[i.r][1]}">${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</b>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}<span class="mt">${mainT(i)}</span></div><div class="sp2"><span>${specT(i)}</span>${ascBtn(i)}</div>${i.a?.length ? `<div class="afx">${i.a.map(q => `<span style="--r:${RAR[q[1]][1]}">${afT(q)}</span>`).join('')}</div>` : ''}${setBox(i)}<div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gws"${i.a?.length ? '' : ' disabled'}>洗能力<small>${i.a?.length ? `石 ${P.stone}` : '精良以上'}</small></button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : stoneOf(i) ? '拆掉' : '換福氣'}<small>${stoneOf(i) ? '福氣' : ''}＋${worth(i)}</small>${stoneOf(i) ? `<small>石＋${stoneOf(i)}</small>` : ''}</button></div>`;
+  $('gdt').innerHTML = !i ? `<div class="emptyGear">${badge(part)}<b>還沒有${SLOT[part][0]}</b><span>擊敗發光的菁英怪或首領，必定掉落裝備。</span></div>` : `<div class="gn"><button id="enlarge" aria-haspopup="dialog" title="放大檢視" style="--r:${RAR[i.r][1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7M6 10h8M10 6v8"/></svg>${RAR[i.r][0]}・${GEAR[i.k][0]}${i.p ? ` ＋${i.p}` : ''}</button>${cur && !on ? (d => `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '＝'}${d ? Math.abs(Math.round(d * 10) / 10) : ''}</span>`)(mainV(i) - mainV(cur)) : ''}<span class="mt">${mainT(i)}</span></div><div class="sp2"><span>${specT(i)}</span>${ascBtn(i)}</div>${i.a?.length ? `<div class="afx">${i.a.map(q => `<span style="--r:${RAR[q[1]][1]}">${afT(q)}</span>`).join('')}</div>` : ''}${setBox(i)}<div class="gb"><button id="gon" class="${on ? 'off' : ''}">${on ? '脫下' : '穿上'}</button><button id="gup"${i.p >= MAXP || P.luck < upCost(i) ? ' disabled' : ''}>${i.p >= MAXP ? '強化滿了' : `強化<small>福氣 ${upCost(i)}</small>`}</button><button id="gws"${i.a?.length ? '' : ' disabled'}>洗能力<small>${i.a?.length ? `石 ${P.stone}` : '精良以上'}</small></button><button id="gse"${on ? ' disabled' : ''}>${sellN === i.id ? '再按一次' : stoneOf(i) ? '拆掉' : '換福氣'}<small>${stoneOf(i) ? '福氣' : ''}＋${worth(i)}</small>${stoneOf(i) ? `<small>石＋${stoneOf(i)}</small>` : ''}</button></div>`;
   $('gbag').innerHTML = L.map(q => cell(q, cur && mainV(q) > mainV(cur) ? '<strong class="better" title="主屬性更高">↑</strong>' : '')).join(''); const junk = P.bag.filter(q => !q.r && !q.p && !q.j && !isOn(q)); $('gbk').hidden = !junk.length; $('gbk').textContent = bulkN ? '再按一次就換掉' : `普通換福氣（${junk.length}）`; $('gct').textContent = `背包 ${P.bag.length} / ${BAG}`; $('dxb').textContent = `圖鑑 ${Object.keys(P.dex).length}/${Object.keys(GEAR).length}`; $('dxb').classList.toggle('hot', canClaim());
 };
 const seen = () => { let c = 0; for (const i of P.bag) if (i.n && slot(i.k) === part) { i.n = 0; c = 1; } if (c) save(); };
 const openGear = () => { unlock(); turnAngle = spinA = 0; gearOn = true; $('start').hidden = true; $('gear').hidden = false; sellN = bulkN = 0; const n = P.bag.find(i => i.n); if (n) part = slot(n.k); sel = n?.id || 0; gearUI(); seen(); };
-// 圖鑑：沒拿過的是黑影，只寫在哪裡掉
-let dxPart = 'hat', dxs = ''; const where = k => { const o = GEAR[k][3]; return !o ? '每張地圖' : o.df ? ['困難以上', '噩夢難度'][o.df - 1] : MAPS[o.map].name + (o.boss ? '的王' : ''); };
-const dexUI = () => { const K = Object.keys(GEAR), n = Object.keys(P.dex).length; snap(K.filter(k => slot(k) === dxPart).map(k => P.dex[k] ? k : k + '?')); $('dxn').textContent = `${n} / ${K.length}`;
+// 圖鑑只記錄最高品質。背包展示實際物件，兩邊共用同一套模型和光源。
+const relic = $('relic'), modelCanvas = $('relicModel');
+const gallery = new T.Scene(), lens = new T.OrthographicCamera(-1,1,1,-1,.1,12);
+const relicLight = new T.DirectionalLight(0xfff0dc,2.6);
+relicLight.position.set(-3,5,6);
+gallery.add(relicLight,new T.HemisphereLight(0xffffff,0x806090,1.3));
+gallery.environment = S.environment;
+gallery.background = new T.Color(0x301e58);
+lens.position.z = 5;
+const mount = new T.Group();
+gallery.add(mount);
+let catalogue = [], atItem = 0, fromDex = false, spin = 0, grip, paintFrame = 0;
+function paintRelic() {
+  paintFrame = 0;
+  if (!relic.open) return;
+  // 沿用遊戲的 WebGL context，只在開啟、換件或拖曳時擷取一次。
+  const view = rn.getViewport(new T.Vector4()), el = rn.domElement;
+  const n = Math.min(el.width,el.height,modelCanvas.width);
+  rn.setRenderTarget(null);
+  rn.setViewport(0,0,n/rn.getPixelRatio(),n/rn.getPixelRatio());
+  rn.render(gallery,lens);
+  modelCanvas.getContext('2d').drawImage(el,0,el.height-n,n,n,0,0,modelCanvas.width,modelCanvas.height);
+  rn.setViewport(view);
+  draw(0);
+}
+function rotateRelic(angle) {
+  mount.rotation.y = angle;
+  if (!paintFrame) paintFrame = requestAnimationFrame(paintRelic);
+}
+function itemSource(k) {
+  const rule = GEAR[k][3];
+  if (!rule) return '所有地圖';
+  if (rule.df) return '所有地圖 · '+where(k);
+  const m = MAPS[rule.map];
+  return m.name + (rule.boss ? ' · 擊敗'+m.boss : '');
+}
+function showItem(index) {
+  atItem = (index+catalogue.length)%catalogue.length;
+  const i = catalogue[atItem], k = i.k, s = slot(k), found = i.r >= 0;
+  const [tier,tint] = found ? RAR[i.r] : ['未收錄','#ccbde8'];
+  relic.style.setProperty('--r',tint);
+  $('relicTitle').textContent = SLOT[s][0]+'　'+(atItem+1)+' / '+catalogue.length;
+  $('prevItem').hidden = $('nextItem').hidden = catalogue.length < 2;
+  $('resetModel').hidden = !found;
+  modelCanvas.setAttribute('aria-label',found ? GEAR[k][0]+'，可拖曳旋轉' : '未收錄的裝備剪影');
+  const title = found ? GEAR[k][0] : '神秘'+SLOT[s][0];
+  let info = '<span class="quality">'+(found && fromDex ? '最高紀錄 · ' : '')+tier+'</span><h3>'+title+'</h3>';
+  if (found) {
+    const [name,keys] = SETS[setOf(k)];
+    info += '<small>'+(fromDex ? '未強化的基礎數值' : '強化 ＋'+i.p+' · 第 '+JN[i.j||0]+' 階')+'</small>';
+    info += '<p><b>'+mainT(i)+'</b><br>'+specT(i)+'</p>';
+    if (i.a?.length) info += '<p>'+i.a.map(q=>afT(q,true)).join('、')+'</p>';
+    info += '<p><b>'+name+'套裝</b><br>'+keys.map(q=>P.dex[q]?GEAR[q][0]:'？？').join('、')+'</p>';
+  }
+  $('relicInfo').innerHTML = info+'<p><b>掉落來源</b><br>'+itemSource(k)+'</p>';
+  $('relicInfo').scrollTop = 0;
+  mount.clear();
+  const obj = make[k](), sphere = new T.Box3().setFromObject(obj).getBoundingSphere(new T.Sphere());
+  obj.position.sub(sphere.center);
+  mount.add(obj);
+  mount.scale.setScalar(.94/sphere.radius);
+  gallery.overrideMaterial = found ? null : SHADE;
+  gallery.background.set(found ? 0x301e58 : 0x8470b9);
+  mount.rotation.set(s==='hat' ? .42 : .1,0,0);
+  spin = s==='cape' ? Math.PI-.5 : -.35;
+  grip = null;
+  rotateRelic(spin);
+}
+function inspectItem(items,index,dex) {
+  catalogue = items;
+  fromDex = dex;
+  relic.showModal();
+  showItem(index);
+}
+$('relicClose').onclick = () => relic.close();
+$('prevItem').onclick = () => showItem(atItem-1);
+$('nextItem').onclick = () => showItem(atItem+1);
+$('resetModel').onclick = () => rotateRelic(spin);
+relic.onkeydown = e => {
+  if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+    e.preventDefault();
+    showItem(atItem+(e.key==='ArrowRight'?1:-1));
+  }
+};
+relic.onclose = () => {
+  cancelAnimationFrame(paintFrame);
+  paintFrame = 0;
+  grip = null;
+  mount.clear();
+  catalogue = [];
+};
+modelCanvas.onpointerdown = e => {
+  if (!e.isPrimary || e.button!==0 || $('resetModel').hidden) return;
+  modelCanvas.setPointerCapture(e.pointerId);
+  grip = {id:e.pointerId,x:e.clientX,a:mount.rotation.y};
+};
+modelCanvas.onpointermove = e => {
+  if (grip?.id===e.pointerId) rotateRelic(grip.a+(e.clientX-grip.x)*TAU/modelCanvas.clientWidth);
+};
+modelCanvas.onlostpointercapture = () => { grip = null; };
+
+let dxPart = 'hat';
+const where = k => {
+  const rule = GEAR[k][3];
+  if (!rule) return '所有地圖';
+  if (rule.df) return ['困難以上','噩夢難度'][rule.df-1];
+  return MAPS[rule.map].name;
+};
+const dexKeys = s => Object.keys(GEAR).filter(k=>slot(k)===s);
+function dexUI() {
+  const keys = dexKeys(dxPart), seen = keys.filter(k=>P.dex[k]).length;
+  const gold = keys.filter(k=>P.dex[k]===4).length, reward = prize(dxPart);
+  const level = P.set[dxPart] || 0;
+  const count = level ? gold : seen;
+  snap(keys.map(k=>P.dex[k] ? k : k+'?'));
+  $('dxn').textContent = Object.keys(P.dex).length+' / '+Object.keys(GEAR).length;
   $('dexTabs').innerHTML = Object.entries(SLOT).map(([s,[name]]) =>
-    `<button data-part="${s}" aria-pressed="${dxPart === s}" class="${prize(s) ? 'ready' : ''}">${name}</button>`).join('');
-  $('dxl').innerHTML = Object.entries(SLOT).filter(([s]) => s === dxPart).map(([s, [nm]]) => { const L = K.filter(k => slot(k) === s), c = L.filter(k => P.dex[k]).length, st = L.filter(k => P.dex[k] === 4).length, ok = prize(s); return `<div class="dx"><div class="dh"><b>${nm}　${c} / ${L.length}</b>${ok ? `<button data-c="${s}">領 ${ok} 福氣</button>` : P.set[s] > 1 ? '<span class="st5">★ 傳說全收滿</span>' : P.set[s] ? `<span class="st5">★ 傳說 ${st} / ${L.length}，集滿送 ${LEGP} 福氣</span>` : `<span>收滿送 ${SETP} 福氣</span>`}</div><div class="dg">${L.map(k => { const r = P.dex[k]; return `<button data-k="${k}" class="${dxs === k ? 'on' : ''}" style="--r:${r ? RAR[r - 1][1] : '#0000'}"><img alt="" src="${pics[r ? k : k + '?']}">${r === 4 ? '<u>★</u>' : ''}<i>${r ? GEAR[k][0] : where(k).replace('的王', '<br>的王')}</i></button>`; }).join('')}</div></div>`; }).join('');
-  const r = P.dex[dxs]; $('dxd').innerHTML = !dxs ? '點一件看說明' : r ? `<b style="color:${RAR[r - 1][1]}">${GEAR[dxs][0]}</b>（最好拿過${RAR[r - 1][0]}）<br>${specT({ k: dxs, r: r - 1 })}・${where(dxs)}${GEAR[dxs][3] ? '' : '都'}會掉` : `<b>還沒拿過</b><br>${where(dxs)}${GEAR[dxs][3] ? '' : '都'}會掉${GEAR[dxs][3]?.boss ? '，打贏才有機會' : GEAR[dxs][3]?.df ? '，每張地圖都有機會' : ''}`; if (dxs && r) $('dxd').innerHTML += `<br><small>${SETS[setOf(dxs)][0]}套裝：${SETS[setOf(dxs)][1].map(k => P.dex[k] ? GEAR[k][0] : '？？').join('、')}</small>`; };
+    `<button data-part="${s}" aria-pressed="${dxPart===s}" class="${prize(s)?'ready':''}">${name}</button>`).join('');
+  const goal = reward ? `<button data-c="${dxPart}">領 ${reward} 福氣</button>` :
+    level===2 ? '<span class="st5">★ 傳說獎勵已領</span>' : '<span>集滿送 '+(level?LEGP:SETP)+' 福氣</span>';
+  const cards = keys.map(k=>{
+    const r = P.dex[k] || 0, name = r ? GEAR[k][0] : where(k);
+    const [tier,tint] = r ? RAR[r-1] : ['未收錄','#9584be'];
+    return `<button data-k="${k}" data-tier="${r}" style="--r:${tint}" aria-haspopup="dialog" aria-label="${name}，${tier}，查看詳情"><span class="gem"><img alt="" src="${pics[r?k:k+'?']}">${r===4?'<u>★</u>':''}</span><i>${name}</i></button>`;
+  });
+  $('dxl').innerHTML = `<div class="dx"><div class="dh"><b>${level?'傳說':'收錄'}　${count} / ${keys.length}</b>${goal}</div><div class="collectBar"><div style="width:${100*count/keys.length}%"></div></div><div class="dg">${cards.join('')}</div></div>`;
+  $('dxd').textContent = (seen===keys.length?'◆ 全部收錄　':'')+'點選裝備查看模型與掉落來源';
+}
 $('dexTabs').onclick = e => {
   const tab = e.target.closest('[data-part]');
-  if (!tab || dxPart === tab.dataset.part) return;
+  if (!tab || dxPart===tab.dataset.part) return;
   dxPart = tab.dataset.part;
-  dxs = '';
   dexUI();
   $('dxl').scrollTop = 0;
+  $('dexTabs').querySelector('[aria-pressed=true]').focus({preventScroll:true});
 };
-$('dxb').onclick = () => { dxPart = part; $('dexTabs').replaceChildren(); dxs = ''; $('dex').hidden = false; $('dxl').innerHTML = ''; $('dxn').textContent = '準備中…'; $('dxd').textContent = ''; requestAnimationFrame(() => setTimeout(() => { if (!$('dex').hidden) dexUI(); })); }; $('dxx').onclick = () => { $('dex').hidden = true; gearUI(); };
-$('dxl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { if (claim(b.dataset.c)) { sfx('lv'); $('dxn').textContent = ''; } } else { dxs = b.dataset.k; sfx('orb'); } dexUI();
-  $('dxd').scrollTop = 0;
-  $('dxl').querySelector('.on')?.scrollIntoView({block:'nearest'});
+$('dxb').onclick = () => {
+  dxPart = part;
+  $('dex').hidden = false;
+  $('dexTabs').replaceChildren();
+  $('dxl').replaceChildren();
+  $('dxn').textContent = '準備中…';
+  $('dxd').textContent = '';
+  requestAnimationFrame(()=>setTimeout(()=>{ if (!$('dex').hidden) dexUI(); }));
+};
+$('dxx').onclick = () => { $('dex').hidden = true; gearUI(); };
+$('dxl').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.c) {
+    if (claim(b.dataset.c)) { sfx('lv'); dexUI(); }
+    return;
+  }
+  const keys = dexKeys(dxPart);
+  sfx('orb');
+  inspectItem(keys.map(k=>({k,r:(P.dex[k]||0)-1,p:0})),keys.indexOf(b.dataset.k),true);
 };
 const reDress = () => { const h0 = G.g.hat; G.g = gearSum(); G.mhp += G.g.hat - h0; G.hp = G.mhp; dress(); };
 $('grb').onclick = openGear; $('egr').onclick = () => { home(); $('end').hidden = true; openGear(); }; $('gx').onclick = () => { gearOn = false; $('gear').hidden = true; home(); };
 $('gsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; part = b.dataset.s; sel = sellN = bulkN = 0; gearUI(); seen(); sfx('orb'); };
 $('gbag').onclick = e => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.id; sellN = bulkN = 0; gearUI(); sfx('orb'); };
-$('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q => q.id === sel); if (!b || b.disabled || !i) return; if (b.id === 'gon') { equip(i); reDress(); if (isOn(i)) { spinA = -TAU; fx.burst(G.x, G.z, 2.6, .6, RAR[i.r][2]); fx.sparks(G.x, 1, G.z, 24, RAR[i.r][2], 5, 10); sfx('lv'); G.joy = 1.4; } else sfx('orb'); } else if (b.id === 'gup') { if (enhance(i)) { reDress(); fx.pillar(G.x, G.z, 1.3, 6, .8, 0xffb020); fx.sparks(G.x, .6, G.z, 20, 0xffd060, 5, 11); sfx('lamp'); G.joy = 1.4; } } else if (b.id === 'gws') openWash(i); else if (b.id === 'gas') openAsc(i); else if (b.id === 'gse') { if ((i.r > 1 || i.p) && sellN !== i.id) { sellN = i.id; gearUI(); return; } sell(i); sfx('orb'); sel = 0; } sellN = bulkN = 0; gearUI(); };
+$('gdt').onclick = e => { const b = e.target.closest('button'), i = P.bag.find(q => q.id === sel); if (!b || b.disabled || !i) return; if (b.id === 'enlarge') {
+    const items = [...$('gbag').querySelectorAll('[data-id]')].map(btn=>P.bag.find(q=>q.id===+btn.dataset.id));
+    return inspectItem(items,items.indexOf(i),false);
+  }
+  if (b.id === 'gon') { equip(i); reDress(); if (isOn(i)) { spinA = -TAU; fx.burst(G.x, G.z, 2.6, .6, RAR[i.r][2]); fx.sparks(G.x, 1, G.z, 24, RAR[i.r][2], 5, 10); sfx('lv'); G.joy = 1.4; } else sfx('orb'); } else if (b.id === 'gup') { if (enhance(i)) { reDress(); fx.pillar(G.x, G.z, 1.3, 6, .8, 0xffb020); fx.sparks(G.x, .6, G.z, 20, 0xffd060, 5, 11); sfx('lamp'); G.joy = 1.4; } } else if (b.id === 'gws') openWash(i); else if (b.id === 'gas') openAsc(i); else if (b.id === 'gse') { if ((i.r > 1 || i.p) && sellN !== i.id) { sellN = i.id; gearUI(); return; } sell(i); sfx('orb'); sel = 0; } sellN = bulkN = 0; gearUI(); };
 /* ---------- 升階 ---------- */
 let asId = 0, asM = 0, asSure = 0;
 const raised = q => q.p > 0 || q.j > 0 || (q.a || []).some(w => w[1] > 1);

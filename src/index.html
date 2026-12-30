@@ -905,6 +905,99 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #routeList span{font-size:12px}
  #routeList i{right:5px;width:41px;height:41px;top:calc(50% - 20px)}
 }
+/* 裝備圖鑑與模型展示 */
+#dex #dxl .dg{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#dex #dxl .dh{margin:0;min-height:30px}
+.collectBar{height:5px;border-radius:8px;background:#120a29;margin:4px 0 10px;overflow:hidden}
+.collectBar div{height:100%;background:linear-gradient(90deg,#ff8749,#ffe493)}
+#dex #dxl .dg button{padding:6px 1px;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#50367866,#63428022);border:1px solid #af86f429}
+#dex #dxl .dg button:active{background:#75509e}
+#dxl .gem,#gbag .frame{position:relative;display:block;overflow:hidden;border-radius:13px;background:linear-gradient(145deg,#fffbec,var(--r) 35%,#2a1346 75%,var(--r));padding:3px;box-shadow:0 2px 6px #13052d}
+#dxl .gem{width:min(94%,69px)}
+#dxl .dg .gem img,#gbag .frame img{width:100%;border:0;aspect-ratio:1;display:block;border-radius:10px}
+#dxl .dg .gem u{right:0;top:0;background:#6b3218e8;border-radius:0 0 0 9px;font-size:14px;padding:3px;color:#ffde7f}
+#dxl .dg button[data-tier="0"] .gem{background:#8675af;padding:1px;opacity:.83}
+#dxl .dg button[data-tier="0"] i{color:#cfc1ea}
+#dex #dxl .dg i{font-size:13px;min-height:0;text-wrap:balance;margin-top:5px;line-height:1.3}
+#dex #dxd{background:transparent;color:#e6d3fd;font-size:13px;padding:0}
+#gbag .it{align-self:start}
+#gear #gbag .sel .frame{outline:2px solid white;outline-offset:1px}
+#gear #gbag{padding-inline:4px}
+#gear #gbag .it.sel img{outline:0}
+[data-tier="4"] :is(.frame,.gem){box-shadow:0 0 8px #ffaf5488,inset 0 0 3px #fff9be}
+[data-tier="4"] :is(.frame,.gem)::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 28%,#fff3be77,transparent 68%);transform:translateX(-130%);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ [data-tier="4"] :is(.frame,.gem)::after{animation:goldDust 5.2s ease-in-out infinite}
+}
+@keyframes goldDust{0%,66%{transform:translateX(-130%)}94%,100%{transform:translateX(130%)}}
+#gear .gn{gap:4px}
+#gear .gn #enlarge{border-radius:9px;display:flex;align-items:center;gap:6px;background:#271743;border:1px solid var(--r);color:var(--r);font-size:15px;font-weight:850;padding:5px 9px;min-height:38px}
+#enlarge svg{width:18px;height:18px;flex:none}
+#relic{color:#fff5e6;background:radial-gradient(ellipse at 0 0,#56397b,transparent 70%),#211438;border:2px solid var(--r);border-radius:22px;width:min(94vw,420px);max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:12px;overflow:hidden;box-shadow:0 16px 50px #08032099}
+#relic::backdrop{background:#100623d9}
+#relic[open]{display:flex;flex-direction:column;gap:10px}
+#relic header{display:flex;align-items:center;justify-content:space-between;color:#ffdf9d;font-size:18px;flex:none}
+#relicClose{min-height:42px;font-size:15px;padding:4px 15px}
+#showcase{min-height:0;display:grid;gap:10px;grid-template-rows:auto minmax(0,1fr)}
+.pedestal{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse,#553785,#251645);border-radius:16px;overflow:hidden;padding:8px 0}
+#relicModel{position:static;width:min(55vw,31dvh,236px);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px var(--r),0 0 0 5px #ffffff0c,0 0 32px #b18bf342;touch-action:none;cursor:grab}
+#relicModel:active{cursor:grabbing}
+#resetModel{margin-top:6px;color:#ffdf9d;font-size:13px;background:none;padding:6px}
+#prevItem,#nextItem{position:absolute;left:4px;top:calc(50% - 22px);width:42px;height:44px;font-size:28px;line-height:1;border-radius:14px;background:#160d33c9;border:1px solid #ffe2b155}
+#nextItem{left:auto;right:4px}
+#relicInfo{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:15px;line-height:1.55;text-align:left;padding:3px 7px}
+#relicInfo .quality{float:right;background:var(--r);color:#271530;font-size:13px;font-weight:800;border-radius:10px;padding:3px 9px}
+#relicInfo h3{margin:0;font-size:20px;color:#fff0ce}
+#relicInfo small{color:#d4c6f9}
+#relicInfo b{color:#ffda89}
+#relicInfo p{margin:6px 0 0;padding-top:6px;border-top:1px solid #ffffff27}
+@media(min-aspect-ratio:19/20){
+ #dex #dxl .dg{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ #dxl .gem{width:min(90%,clamp(42px,14dvh,72px))}
+ #dex #dxl .dg button{padding:3px 0}
+ #dex #dxl .dg i{font-size:13px;margin-top:2px}
+ #relic{width:min(94vw,750px)}
+ #showcase{grid-template-columns:46% 1fr;grid-template-rows:minmax(0,1fr)}
+ .pedestal{align-content:center}
+ #relicModel{width:min(26vw,48dvh,240px)}
+}
+@media(max-height:420px){
+ #dex>.panel{gap:4px;padding:5px 8px}
+ #dex #dxd{display:none}
+ #dex #dxl .dx{padding:2px}
+ #dex #dxl .dh{min-height:24px}
+ .collectBar{margin:2px 0 4px;height:4px}
+ #dex #dxl .dh button{min-height:32px;font-size:14px}
+ #relic{padding:8px}
+ #relic[open]{gap:5px}
+}
+@media(max-width:360px){
+ #dex #dxl .dg{gap:4px}
+ #dex #dxl .dg i{font-size:12px}
+ #dex #dxl .dx{padding:4px}
+ #relicInfo{font-size:14px;padding-inline:2px}
+ #relicInfo .quality{font-size:12px;padding:3px 6px}
+}
+#gear .sth{flex-wrap:wrap}
+#gear .sth>div{flex-shrink:0}
+#gear .gb small{white-space:normal;overflow-wrap:anywhere}
+@media(min-aspect-ratio:19/20) and (max-width:720px){
+ #gear{grid-template-columns:minmax(0,1fr) 74%}
+ #gear>.panel{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);column-gap:6px;padding-inline:6px max(6px,env(safe-area-inset-right))}
+ #gear #gdt{padding-inline:5px}
+ #gear #gdt .gb{gap:3px}
+ #gear #gdt .gb small{font-size:11px}
+ #gear #gdt .gb button{min-width:0}
+ #gear .stb{padding-inline:4px}
+ #gear .sth>b{font-size:13px}
+ #gear .gf button{padding:6px}
+ #gear #gbag{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+ #gear #front{font-size:12px;padding:6px}
+}
+@media(min-aspect-ratio:19/20){
+ #gear #gsum .stn{display:inline-block;max-width:100%;text-wrap:balance}
+ #gear #gdt .gb{bottom:-8px;padding-bottom:7px}
+}
 </style>
 </head>
 <body>
@@ -992,6 +1085,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <div class="pop" id="gear" hidden><div id="turn"><button id="front">拖曳旋轉・點此回正</button></div><div class="panel"><div class="gh"><h2>裝備</h2><div class="chip">福氣<b id="glk">0</b></div><button class="sub" id="gx">完成</button></div><div id="gsum"></div><div id="gsl"></div><div id="gdt"></div><div id="gbag"></div><div class="gf"><span id="gct"></span><button class="gk" id="dxb">圖鑑</button><button id="gbk" hidden></button></div></div></div>
 <div class="pop" id="wash" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="洗能力"><header class="shelf"><h2>洗能力</h2><div class="chip">洗鍊石<b id="wsn">0</b></div><button class="sub" id="wsx">完成</button></header><div id="wsi"></div><div id="wsl"></div><div id="wsr" aria-live="polite"></div><div id="wso"></div></div></div>
 <div class="pop" id="asc" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="升階"><header class="shelf"><h2>升階</h2><div class="chip">同名材料<b id="asn">0</b></div><button class="sub" id="asx">完成</button></header><div id="asi"></div><div id="asr" aria-live="polite"></div><div id="asl"></div></div></div>
+<dialog id="relic" aria-labelledby="relicTitle">
+  <header><strong id="relicTitle"></strong><button id="relicClose" class="sub" autofocus>關閉</button></header>
+  <div id="showcase">
+    <div class="pedestal">
+      <canvas width="360" height="360" id="relicModel" aria-label="裝備模型"></canvas>
+      <button id="resetModel">拖曳旋轉 · 點此回正</button>
+      <button id="prevItem" aria-label="上一件">‹</button><button id="nextItem" aria-label="下一件">›</button>
+    </div>
+    <div id="relicInfo" aria-live="polite" tabindex="0"></div>
+  </div>
+</dialog>
 <div class="pop" id="dex" hidden><div class="panel"><header class="shelf"><h2>裝備圖鑑</h2><span id="dxn" aria-live="polite"></span><button class="sub" id="dxx">完成</button></header><div id="dexTabs" role="group" aria-label="裝備部位"></div><div id="dxl"></div><div id="dxd" aria-live="polite"></div></div></div>
 <div class="pop" id="set" hidden><div class="panel">
 <header class="shelf"><h2>設定</h2><button class="sub" id="stx">完成</button></header>
@@ -1054,7 +1158,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.32',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.33',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
