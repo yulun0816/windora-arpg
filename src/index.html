@@ -1249,6 +1249,83 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #start #lk{font-size:16px}
  #start .row:last-child .sub{--icon:25px}
 }
+/* 戰鬥：同一條金邊串起人物、燈塔與首領。 */
+#vitals,#goal,#pz{
+ background:linear-gradient(160deg,#432653f2,#191131ed 76%);border:1px solid #ffc883;
+ box-shadow:inset 0 0 0 2px #301833,inset 0 3px 6px #ffc87566,0 3px 6px #17082766
+}
+#portrait{box-shadow:0 0 0 2px #381835,inset 0 3px 5px #fff6}
+#vitals #lvt{box-shadow:0 0 0 1px #eaba7a;font-variant-numeric:tabular-nums}
+#hp,#xp,#boss .bar{background:#170d26;box-shadow:inset 0 2px 3px #090115}
+#hp i{background:linear-gradient(#ffc39a,#ff645b 40%,#d82746 78%,#ff6a54)}
+#hp b{text-shadow:0 1px 2px #240623,1px 0 2px #240623,-1px 0 2px #240623;font-variant-numeric:tabular-nums}
+#xp{height:7px;border-color:#9deaff99}
+#xp i{background:linear-gradient(#ddffff,#43e8fb 44%,#4772ed)}
+#vitals:has(.hurt){border-color:#ff8c7e;background:linear-gradient(110deg,#a52438,#36132f)}
+#vitals:has(.hurt) #hp{border-color:#ff9a81;box-shadow:0 0 6px #ff574e}
+#dash,#torn{
+ background:radial-gradient(ellipse at 50% 8%,#ffffff52,transparent 40%),radial-gradient(circle at 50% 30%,var(--core),#25174b 83%);
+ box-shadow:inset 0 0 0 2px #281336,inset 0 0 0 3px #ffeabe91,inset 0 -5px 10px #65daff70,0 3px 0 #4a2438,0 5px 12px #17072499
+}
+#dash{--core:#1485a2}#torn{--core:#5061cd}
+.sk:not(.off){border-color:#ffe5a6 #ffca79 #dc824a}
+.sk span{color:#fff7db;letter-spacing:1px}
+.sk.off i{background:conic-gradient(#100922bc var(--c,0deg),#60eaff33 0)}
+.sk.off u{color:#fff4ce;font-variant-numeric:tabular-nums}
+#boss{
+ inset:auto;position:relative;padding:5px 10px 6px 49px;min-height:44px;
+ background:linear-gradient(110deg,#291238f7,#24122df5);
+ box-shadow:inset 0 0 0 2px #2d133b,inset 0 -6px 13px color-mix(in srgb,var(--deep) 40%,transparent),0 3px 7px #1b082c77
+}
+#boss:before{
+ content:"";position:absolute;top:50%;left:4px;transform:translateY(-50%);width:35px;aspect-ratio:1;border:2px solid var(--accent);border-radius:50%;
+ background:#271330 url(guardians.webp) var(--strip) center/700% 100% no-repeat;box-shadow:0 0 6px var(--deep)
+}
+#boss .bossTitle{justify-content:space-between;gap:2px;margin-bottom:3px}
+#bn:before{content:none}
+#boss .bar i{background:linear-gradient(#fff8,var(--accent) 25%,var(--deep) 90%)}
+#incoming{margin:3px 0 0;line-height:1.35;font-weight:800;color:#ffe2ac}
+#boss.arrival .bossTitle:after{content:"降臨";color:var(--accent);font-size:12px;letter-spacing:2px}
+@media(max-width:540px) and (max-height:500px){
+ #boss{padding:5px 6px}
+ #boss:before,#boss.arrival .bossTitle:after{display:none}
+ #bn{letter-spacing:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #boss.arrival:before{animation:sealIn .43s ease-out}
+ @keyframes sealIn{from{transform:translateY(-50%) scale(.6) rotate(-25deg)}65%{transform:translateY(-50%) scale(1.12)}}
+ #boss.arrival .bar:before{content:"";position:absolute;inset:0;z-index:1;background:#fff9;transform-origin:left;transform:scaleX(var(--landing,1))}
+}
+/* 結算沿用本關地圖。合照保留完整視野。 */
+#end:not(.photo) .report{box-shadow:var(--fest-edge)}
+#end:not(.photo) header{
+ background:linear-gradient(90deg,#180c2d77,#1c1031e6 44%,#190f2ddb 60%,#27123055),url(journey.webp) center var(--strip)/100% 711% no-repeat;
+ border-bottom:1px solid #ffda8766;text-shadow:0 2px 3px #180a27
+}
+#end.win:not(.photo) header{background-image:linear-gradient(90deg,#49202c44,#3b1824df 43%,#381529ce 60%,#45152840),url(journey.webp)}
+#end:not(.photo) #trip{color:#fff0cf}
+#end:not(.photo) #ew{font-weight:650;text-shadow:0 1px 4px #0f071d,0 1px 2px #0f071d}
+#end #luck>b:before{content:"";display:inline-block;width:24px;height:24px;vertical-align:-5px;background:var(--fest-art) 100% 100%/300% 200%;margin-right:4px}
+#end .st div{border:1px solid #f4ce9038;border-radius:12px;background:linear-gradient(#483363,#211434)}
+#end .st b{font-variant-numeric:tabular-nums;color:#ffe1a7}
+#end .sub{background:var(--fest-glass);border-color:#e2b47b}
+@media(max-width:519px){
+ #end.win:not(.photo) header:has(#viewScene:not([hidden])) #trip{padding-right:73px}
+ #end.win:not(.photo) header:has(#viewScene:not([hidden])) h2{padding-right:67px}
+}
+@media(max-width:519px) and (max-height:610px){
+ #summary{padding:6px 9px}
+ #end .st div{padding:3px}
+ #end #lootl img{width:39px;height:39px}
+ #end footer{gap:8px;padding-block:6px 9px}
+ #totals{gap:5px}
+}
+@media(min-width:520px) and (max-height:355px){
+ #summary{padding-block:4px}
+ #end #lootl>div:only-child{display:grid;width:fit-content;margin:auto;grid-template-columns:42px auto;justify-content:center;align-items:center;column-gap:9px}
+ #end #lootl>div:only-child img{grid-row:1/3}
+ #end #lootl>div:only-child u{right:auto;left:26px}
+}
 </style>
 </head>
 <body>
@@ -1430,7 +1507,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.36',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.37',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
