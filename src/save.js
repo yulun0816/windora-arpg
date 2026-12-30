@@ -10,10 +10,10 @@ export const TRAIN = { // 名稱、能力、1～10 級每級、單位、圖示�
 export const tv = (k, l = P.tr[k]) => Math.round((TRAIN[k][2] * Math.min(l, 10) + TRAIN[k][5] * Math.max(0, l - 10)) * 10) / 10;
 export const tornUp = (l = P.tr.torn) => 2 * Math.max(0, l - 10);
 // 夥伴：名稱、招式、怎麼取得。熟練度累積到 BLV 就升級，最多 5 級，每級傷害多一成
-export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'], thunder: ['小雷公', '敲響雷鼓，落雷劈向附近的敵人', '打贏雲上雷廟的雷公燈，他就會加入'], lion: ['小舞獅', '咚咚鏘！往前衝，撞飛一整排敵人', '打贏燈火夜市的舞獅燈，他就會加入'], dragon: ['小海龍', '噴出水柱沖開前面的敵人，也幫你補一點血', '打贏海港燈塔的海龍燈，他就會加入'] };
+export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'], thunder: ['小雷公', '敲響雷鼓，落雷劈向附近的敵人', '打贏雲上雷廟的雷公燈，他就會加入'], lion: ['小舞獅', '咚咚鏘！往前衝，撞飛一整排敵人', '打贏燈火夜市的舞獅燈，他就會加入'], dragon: ['小海龍', '噴出水柱沖開前面的敵人，也幫你補一點血', '打贏海港燈塔的海龍燈，他就會加入'], cedar: ['小神木', '地上冒出樹根，拉住附近的敵人讓他們變慢', '打贏阿里山林鐵的神木爺，他就會加入'] };
 export const BLV = [0, 4, 12, 24, 40];
 export const blv = (k, x = P.bx[k]) => BLV.filter(n => x >= n).length;
-export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0) || k === 'thunder' && s.win2.some(n => n > 0) || k === 'lion' && s.win3.some(n => n > 0) || k === 'dragon' && s.win4.some(n => n > 0);
+export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0) || k === 'thunder' && s.win2.some(n => n > 0) || k === 'lion' && s.win3.some(n => n > 0) || k === 'dragon' && s.win4.some(n => n > 0) || k === 'cedar' && s.win5.some(n => n > 0);
 export const MAXLV = 20;
 // 地圖：名稱、王、每個難度的說明、福氣倍率
 export const MAPS = [
@@ -21,11 +21,12 @@ export const MAPS = [
   { name: '冰雪村莊', sh: '冰雪', boss: '冰燈后', luck: 1.3, hp: 1.3, dmg: 1.8, k: ['win1', 'best1', 'top1'], note: ['冰面會滑，小心別衝過頭', '小怪更多，冰燈后會下冰錐雨', '小怪成群，冰燈后再多一招寒冰環', '', '王會連續出招，守衛裡有兩隻菁英'] },
   { name: '雲上雷廟', sh: '雷廟', boss: '雷公燈', luck: 1.6, hp: 1.75, dmg: 2.5, k: ['win2', 'best2', 'top2'], note: ['落雷會追著你，引去劈怪、敲大鼓', '小怪更多，雷公燈會下雷雨', '小怪成群，雷公燈再多一招雷環', '', '王會連續出招，守衛裡有兩隻菁英'] },
   { name: '燈火夜市', sh: '夜市', boss: '舞獅燈', luck: 1.9, hp: 1.8, dmg: 2.4, k: ['win3', 'best3', 'top3'], note: ['攤車、木箱、燈籠都能打壞，小心鞭炮桶', '小怪更多，舞獅燈會下彩球雨', '小怪成群，舞獅燈再多一招彩帶環', '', '王會連續出招，守衛裡有兩隻菁英'] },
-  { name: '海港燈塔', sh: '海港', boss: '海龍燈', luck: 2.2, hp: 1.9, dmg: 2.5, k: ['win4', 'best4', 'top4'], note: ['漲潮時泡水會變慢，站到木棧台上', '小怪更多，海龍燈會下暴雨', '小怪成群，海龍燈再多一招浪環', '', '王會連續出招，守衛裡有兩隻菁英'] }
+  { name: '海港燈塔', sh: '海港', boss: '海龍燈', luck: 2.2, hp: 1.9, dmg: 2.5, k: ['win4', 'best4', 'top4'], note: ['漲潮時泡水會變慢，站到木棧台上', '小怪更多，海龍燈會下暴雨', '小怪成群，海龍燈再多一招浪環', '', '王會連續出招，守衛裡有兩隻菁英'] },
+  { name: '阿里山林鐵', sh: '林鐵', boss: '神木爺', luck: 2.5, hp: 1.9, dmg: 2.25, k: ['win5', 'best5', 'top5'], note: ['小火車會衝過軌道，引怪去撞', '小怪更多，神木爺會下松果雨', '小怪成群，神木爺再多一招落葉環', '', '王會連續出招，守衛裡有兩隻菁英'] }
 ];
-export const LOCK = ['', '打贏燈籠王', '打贏冰燈后，或平溪村困難', '打贏雷公燈', '打贏舞獅燈'];
+export const LOCK = ['', '打贏燈籠王', '打贏冰燈后，或平溪村困難', '打贏雷公燈', '打贏舞獅燈', '打贏海龍燈'];
 export const rec = (m = P.map, s = P) => { const [a, b, c] = MAPS[m].k; return { win: s[a], best: s[b], top: s[c] }; };
-export const mapOpen = (m, s = P) => m < 1 || (m === 1 ? s.win.some(n => n > 0) : m === 2 ? s.win1.some(n => n > 0) || s.win[1] > 0 : m === 3 ? s.win2.some(n => n > 0) : s.win3.some(n => n > 0));
+export const mapOpen = (m, s = P) => m < 1 || (m === 1 ? s.win.some(n => n > 0) : m === 2 ? s.win1.some(n => n > 0) || s.win[1] > 0 : m === 3 ? s.win2.some(n => n > 0) : m === 4 ? s.win3.some(n => n > 0) : s.win4.some(n => n > 0));
 // 每級固定多 14，20 級一路平均往上，一項點滿 2900
 export const cost = l => 12 + l * 14;
 // hp 小怪生命、boss 王的生命、dmg 受到的傷害、n 每波多幾隻、luck 福氣倍率
@@ -39,9 +40,9 @@ export const DIFF = [
 // 煉獄每張地圖再乘的倍率：小怪生命、王的生命、受到的傷害（前面的地圖底子比較簡單，要補多一點）
 // 煉獄分層：破一層開下一層。hl 是每張地圖破到第幾層，hs 是現在選第幾層。HLUP：每多一層，小怪生命、王生命、傷害各多幾成
 export const HLMAX = 10, HLUP = [.15, .18, .08];
-export const HELL = [[1.35, 1.75, 1.6], [1.3, 1.5, 1.55], [1.2, 1.4, 1.5], [1, 1, 1], [1.15, 1.2, 1.2]];
+export const HELL = [[1.35, 1.75, 1.6], [1.3, 1.5, 1.55], [1.2, 1.4, 1.5], [1, 1, 1], [1.15, 1.2, 1.2], [1.15, 1.2, 1.25]];
 // 無盡燈塔：第 w 波值 12 ＋ w，乘上地圖倍率；倒下只帶走 KEEP 成
-export const KEEP = 7, deepLuck = (w, m, g = 0) => Math.round((w * 12 + w * (w + 1) / 2) * ([1.1, 1.4, 1.7, 2, 2.3][m] + g / 100));
+export const KEEP = 7, deepLuck = (w, m, g = 0) => Math.round((w * 12 + w * (w + 1) / 2) * ([1.1, 1.4, 1.7, 2, 2.3, 2.6][m] + g / 100));
 /* ---------- 每日挑戰 ---------- */
 // 台灣時間半夜 12 點換題。同一天所有人的地圖和規則都一樣；七種規則每週輪一遍，順序每週不同
 // mod：pow 攻擊、hp 生命、sp 怪的速度、ehp 怪的生命、xp 經驗倍率；ban 這天抽不到的能力；ico 圖示
@@ -60,7 +61,7 @@ export const daily = (k = dayKey()) => { const w = Math.floor(k / 7), i = k - w 
 // 難度用這張地圖已經開放的最高難度（不含無盡）；還沒開放的地圖用普通
 export const dayDiff = m => mapOpen(m) ? [2, 1, 0].find(i => open(i, P, m)) : 0;
 export const dayNow = () => P.day.k === dayKey() ? P.day : { k: dayKey(), t: 0, w: 0, n: P.day.n };
-const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0], top: [0, 0, 0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0, lion: 0, dragon: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0, 0, 0], best1: [0, 0, 0, 0, 0], top1: [0, 0, 0, 0, 0], win2: [0, 0, 0, 0, 0], best2: [0, 0, 0, 0, 0], top2: [0, 0, 0, 0, 0], win3: [0, 0, 0, 0, 0], best3: [0, 0, 0, 0, 0], top3: [0, 0, 0, 0, 0], win4: [0, 0, 0, 0, 0], best4: [0, 0, 0, 0, 0], top4: [0, 0, 0, 0, 0], bag: [], eq: {}, gid: 0, stone: 0, wash: null, hl: MAPS.map(() => 0), hs: MAPS.map(() => 1), hsent: MAPS.map(() => 0), dex: {}, set: {}, deep: MAPS.map(() => 0), dsec: MAPS.map(() => 0), sent: MAPS.map(() => 0), pid: '', day: { k: 0, t: 0, w: 0, n: 0 } });
+const fresh = () => ({ v: 1, luck: 0, tr: Object.fromEntries(Object.keys(TRAIN).map(k => [k, 0])), win: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0], top: [0, 0, 0, 0, 0], diff: 0, plays: 0, tips: 0, snd: 1, fine: 1, left: 0, buddy: 'rabbit', bx: { rabbit: 0, king: 0, ice: 0, thunder: 0, lion: 0, dragon: 0, cedar: 0 }, met: 0, nick: '', map: 0, win1: [0, 0, 0, 0, 0], best1: [0, 0, 0, 0, 0], top1: [0, 0, 0, 0, 0], win2: [0, 0, 0, 0, 0], best2: [0, 0, 0, 0, 0], top2: [0, 0, 0, 0, 0], win3: [0, 0, 0, 0, 0], best3: [0, 0, 0, 0, 0], top3: [0, 0, 0, 0, 0], win4: [0, 0, 0, 0, 0], best4: [0, 0, 0, 0, 0], top4: [0, 0, 0, 0, 0], win5: [0, 0, 0, 0, 0], best5: [0, 0, 0, 0, 0], top5: [0, 0, 0, 0, 0], bag: [], eq: {}, gid: 0, stone: 0, wash: null, hl: MAPS.map(() => 0), hs: MAPS.map(() => 1), hsent: MAPS.map(() => 0), dex: {}, set: {}, deep: MAPS.map(() => 0), dsec: MAPS.map(() => 0), sent: MAPS.map(() => 0), pid: '', day: { k: 0, t: 0, w: 0, n: 0 } });
 export const setDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g]);
 export const legDone = (k, s = P) => Object.keys(GEAR).every(g => slot(g) !== k || s.dex[g] === 4);
 // 先領收滿的，再領傳說的。回傳現在可以領多少
@@ -78,12 +79,12 @@ const load = o => {
   // 圖鑑：每件拿過的最高稀有度（1～4）。舊存檔用背包裡有的補上
   for (const k in GEAR) { const n = Math.max(int(o.dex?.[k], 0, 4), 0, ...s.bag.filter(i => i.k === k).map(i => i.r + 1)); if (n) s.dex[k] = n; } for (const k in SLOT) { const n = int(o.set?.[k], 0, 2); if (n > 1 && Object.keys(s.dex).filter(g => slot(g) === k && s.dex[g] === 4).length > 6) s.set[k] = 2; /* 加新裝備前領過的不收回 */ else if (n && Object.keys(s.dex).filter(g => slot(g) === k).length > 4) s.set[k] = 1; }
   s.luck = int(o.luck, 0, 999999); for (const k in s.tr) s.tr[k] = int(o.tr?.[k], 0, MAXLV);
-  for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1', 'win2', 'best2', 'top2', 'win3', 'best3', 'top3', 'win4', 'best4', 'top4']) for (let i = 0; i < 5; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
+  for (const k of ['win', 'best', 'top', 'win1', 'best1', 'top1', 'win2', 'best2', 'top2', 'win3', 'best3', 'top3', 'win4', 'best4', 'top4', 'win5', 'best5', 'top5']) for (let i = 0; i < 5; i++) s[k][i] = int(o[k]?.[i], 0, 99999);
   for (let i = 0; i < MAPS.length; i++) { s.hl[i] = s[MAPS[i].k[0]][4] ? int(o.hl?.[i], 1, HLMAX) : 0; s.hs[i] = int(o.hs?.[i], 1, Math.min(HLMAX, s.hl[i] + 1)); s.hsent[i] = int(o.hsent?.[i], 0, HLMAX); }
   s.plays = int(o.plays, 0, 99999); s.tips = o.tips ? 1 : 0; s.snd = o.snd === 0 ? 0 : 1; s.fine = o.fine === undefined ? 1 : int(o.fine, 0, 2); s.left = o.left ? 1 : 0; s.met = int(o.met, 0, 9); s.nick = typeof o.nick === 'string' ? [...o.nick].slice(0, 8).join('') : ''; s.map = int(o.map, 0, MAPS.length - 1); if (!mapOpen(s.map, s)) s.map = 0; for (const k in s.bx) s.bx[k] = int(o.bx?.[k], 0, 999); if (BUDDY[o.buddy] && Object.hasOwn(BUDDY, o.buddy) && own(o.buddy, s)) s.buddy = o.buddy; for (let i = 0; i < MAPS.length; i++) { s.deep[i] = int(o.deep?.[i], 0, 999); s.dsec[i] = int(o.dsec?.[i], 0, 99999); s.sent[i] = int(o.sent?.[i], 0, 999); } s.pid = /^[a-z0-9]{16}$/.test(o.pid || '') ? o.pid : ''; { const d = o.day || {}; s.day = { k: int(d.k, 0, 999999), t: int(d.t, 0, 9999), w: d.w ? 1 : 0, n: int(d.n, 0, 99999) }; } s.diff = int(o.diff, 0, 4); if (!open(s.diff, s)) s.diff = 0; return s;
 };
 // 無盡：任何一張地圖打贏噩夢就開放
-export const open = (i, s = P, m = s.map) => i > 3 ? rec(m, s).win[2] > 0 : i > 2 ? s.win[2] + s.win1[2] + s.win2[2] + s.win3[2] + s.win4[2] > 0 : i < 1 || rec(m, s).win[i - 1] > 0;
+export const open = (i, s = P, m = s.map) => i > 3 ? rec(m, s).win[2] > 0 : i > 2 ? s.win[2] + s.win1[2] + s.win2[2] + s.win3[2] + s.win4[2] + s.win5[2] > 0 : i < 1 || rec(m, s).win[i - 1] > 0;
 // 破了幾張地圖的煉獄
 export const hells = (s = P) => MAPS.filter((_, m) => rec(m, s).win[4] > 0).length;
 export let P = load();
