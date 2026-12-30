@@ -1,5 +1,5 @@
-// 音效和背景音樂：全部即時合成，不用下載
-let A, out, on = true, next = 0, beat = 0, mood = 0;
+// 音效即時合成；背景音樂是音檔
+let A, out, on = true, mood = 0;
 const nz = () => { const b = A.createBuffer(1, A.sampleRate * .6, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
 let N;
 let bg, fx, bgLevel = .7, fxLevel = .8;
@@ -28,8 +28,7 @@ export function unlock() {
     out.gain.value = 0;
     mix();
     A.onstatechange = () => document.dispatchEvent(new Event('windora-audio'));
-    // 繪製新地圖時畫面更新較慢，音樂仍按音訊時鐘排程。
-    setInterval(music, 100);
+    setInterval(music, 300);
   }
   if (!running()) A.resume().catch(() => {});
   music();
@@ -42,9 +41,9 @@ export const setOn = v => { on = !!v; mix(); };
 export const toggle = () => { setOn(!on); if (on) unlock(); return on; };
 export function setMood(m) {
   if (m === mood) return;
-  mood = m; beat = 0; next = 0;
+  mood = m; music();
 }
-let key = 1; export const setKey = m => key = [1, 1.189, .891, 1.059, 1.122, .944, 1.26][m] || 1; // 冰雪村莊音調高一點
+let key = 1; export const setKey = m => key = PITCH[m] || 1; // 每張地圖的戰鬥曲稍微快慢不同
 const tone = (f, t, v, type = 'sine', f2 = f, d = 0, bus = fx) => { if (!A || !on) return; const o = A.createOscillator(), g = A.createGain(), s = A.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(g); g.connect(bus); o.start(s); o.stop(s + t + .02); };
 const noise = (t, v, f, f2, q = 1, d = 0, bus = fx) => { if (!A || !on) return; const o = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), s = A.currentTime + d; o.buffer = N; o.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, s); b.frequency.exponentialRampToValueAtTime(f2, s + t); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(b); b.connect(g); g.connect(bus); o.start(s); o.stop(s + t); };
 const last = {}, spacing = { orb:.105, hit:.08, slash:.075, kill:.09 };
@@ -62,46 +61,22 @@ const S = {
   king: () => { tone(90, 1.1, .5, 'sawtooth', 45); noise(1, .4, 200, 90); }, win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .5, .18, 'triangle', f, i * .14)), lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, .5, .16, 'triangle', f, i * .2))
 };
 export const sfx = k => { if (!A || !on) return; const n = A.currentTime; if (n - (last[k] ?? -1) < (spacing[k] ?? .045)) return; last[k] = n; S[k](); };
-const SC = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3], ME = [5, 7, 8, 7, 5, 4, 3, -1, 4, 5, 7, 5, 4, 3, 1, -1], BS = [0, 0, 3, 3, 1, 1, 4, 4];
-// 村莊晚風。八小節，柔和的撥弦與高音泛音交錯，沿用各地圖的調性。
-const village = [
-  [4,6,7,9], [7,4,2,4], [6,7,4,2], [1,2,4,6],
-  [7,9,11,9], [7,6,4,2], [4,2,1,2], [4,6,4,1]
-];
-const scale = [196,220,246.94,261.63,293.66,329.63,369.99,392,440,493.88,523.25,587.33];
-function villageBeat(bar, tick, d) {
-  const root = scale[[0,4,1,2,0,4,1,0][bar]] * key;
-  if (tick === 0 || tick === 4) {
-    const bass = root * (tick === 0 ? .5 : .75);
-    tone(bass,1.8,.118,'sine',bass,d,bg);
-    tone(root,1.24,.042,'triangle',root,d+.045,bg);
-  }
-  if (tick===0 || tick===3 || tick===4 || (tick===6 && bar%2===0)) {
-    const f = scale[village[bar][tick===0?0:tick===3?1:tick===4?2:3]] * key;
-    tone(f,1.32,tick===3 ? .06 : .11,'sine',f,d,bg);
-    tone(f*2,.58,.028,'sine',f*2,d+.01,bg);
-    tone(f,.85,.018,'sine',f,d+.245,bg);
-  }
-}
+
+// 配樂是預先算好的音檔（tools/music.py 產生），循環點落在前後都有多留聲音的地方，接縫聽不出來。
+// 記憶體裡只留正在用的曲子；切換時淡出淡入。播一條音檔比即時合成幾十個音省電。
+const TUNE = { 1: ['battle', 60.95238], 2: ['boss', 26.30137], 3: ['home', 48] }, files = {}, PITCH = [1, 1.03, .98, 1, 1.02, .985, 1.03];
+let now = null, asked = 0; const ver = (import.meta.url.match(/\?v=[\w.]+/) || [''])[0];
+const file = k => files[k] ||= fetch(new URL(`./music-${k}.mp3${ver}`, import.meta.url)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete files[k]; return null; });
+export const preload = () => file('home').then(() => file('battle')).then(() => file('boss'));
+const fade = (p, t = .5) => { if (!p) return; const n = A.currentTime; p.g.gain.cancelScheduledValues(n); p.g.gain.setTargetAtTime(0, n, t / 3); try { p.s.stop(n + t * 1.6); } catch { } };
 export function music() {
-  if (!running() || !on || !mood || !bgLevel || document.hidden) return;
-  const now = A.currentTime;
-  if (next < now) next = now + .025;
-  while (next < now + .24) {
-    const d = next-now, boss = mood===2;
-    if (mood===3) {
-      villageBeat((beat>>3)%8,beat%8,d);
-      next += .395;
-    } else {
-      const m = ME[(beat * (boss ? 3 : 1)) % 16];
-      if (m >= 0 && (beat%2===0 || boss)) tone(SC[m]*key,.34,.065,key>1?'sine':'triangle',SC[m]*key,d,bg);
-      if (beat%4===0) {
-        const f=SC[BS[(beat>>2)%8]]/2*key;
-        tone(f,.5,.12,'sine',f,d,bg);
-      }
-      if (beat%2===0) noise(.05,boss ? .08 : .035,180,90,1,d,bg);
-      next += boss ? .19 : .26;
-    }
-    beat++;
-  }
+  if (!A || !running() || !on || document.hidden) return;
+  const want = bgLevel ? mood : 0; if ((now?.m || 0) === want) { if (now) now.s.playbackRate.value = want === 3 ? 1 : key; return; }
+  if (!want) { fade(now, 1.2); now = null; asked = 0; return; }
+  if (asked === want) return; asked = want; const [k, T] = TUNE[want];
+  file(k).then(b => b && new Promise((ok, no) => A.decodeAudioData(b.slice(0), ok, no))).then(buf => {
+    if (asked !== want) return; asked = 0; if (!buf) { asked = want; setTimeout(() => { if (asked === want) asked = 0; }, 8000); return; }
+    fade(now, want === 2 ? .35 : .9); const s = A.createBufferSource(), g = A.createGain(), n = A.currentTime;
+    s.buffer = buf; s.loop = true; s.loopStart = .12; s.loopEnd = .12 + T; s.playbackRate.value = want === 3 ? 1 : key; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.8, n + (want === 2 ? .15 : .7)); s.connect(g); g.connect(bg); s.start(n, .25); now = { m: want, s, g };
+  }).catch(() => { if (asked === want) asked = 0; });
 }

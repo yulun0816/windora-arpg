@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { make, uW } from './chars.js';
 import { FORTS, RAILS, DOCKS, uTide, wet, buildWorld, LAMPS, RAD, START, solids, glow, glowMat, uT, uP, uZ, uFz, uStorm, onIce, ICE, DRUMS, uBolt, STALLS } from './world.js';
-import { sfx, music, setMood, setKey, unlock, toggle, setOn, running, volumes } from './sound.js';
+import { sfx, preload, setMood, setKey, unlock, toggle, setOn, running, volumes } from './sound.js';
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
 import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, every, MAXJ, JN, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT } from './gear.js';
@@ -26,6 +26,20 @@ let world = buildWorld(S, P.map); // 換地圖時舊的會整個丟掉
 const ov = $('ov').getContext('2d');
 let VW, VH, CAP = [1.3, 1.6, 2], DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]), camD = 22;
 const size = () => { VW = innerWidth; VH = innerHeight; rn.setPixelRatio(DPR); rn.setSize(VW, VH, false); const d = Math.min(devicePixelRatio || 1, 1.6); $('ov').width = VW * d; $('ov').height = VH * d; ov.setTransform(d, 0, 0, d, 0, 0); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; const sc = sun.shadow.camera, sw = VW / VH < .8 ? 13 : 19; sc.left = -sw; sc.right = sw; sc.updateProjectionMatrix(); C.aspect = VW / VH; camD = VW / VH < .8 ? 27 : 21; C.updateProjectionMatrix(); };
+// 自動畫質：[解析度倍率, 影子隔幾格更新, 省掉光暈]。只調這三樣，戰鬥中切換不用重編著色器，不會再頓一下
+const QS = [[1, 2, 0], [.88, 2, 0], [.78, 3, 0], [.7, 3, 1], [.62, 4, 1]]; let Q = 0, qFull = DPR, qBad = 0, qGood = 0, qFail = 0, qRose = 0, qRef = null, qCap = false, qMode = ''; const qT = [];
+const setQ = q => { Q = q; const d = Math.max(Math.min(qFull, 1), qFull * QS[q][0]); if (d === DPR) return; DPR = d; rn.setDrawingBufferSize(VW, VH, DPR); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; };
+const watchQ = raw => {
+  if (raw > .12) return; qT.push(raw); if (qT.length < 90) return; // 偶爾頓一下不算，看一秒半的整體
+  const n = qT.filter(v => v > (P.fine ? .024 : .045)).length, m = qT.sort((a, b) => a - b)[45]; qT.length = 0;
+  if (n <= 50) { qBad = 0; qGood++; if (qGood > 2) qRose = 0; if (n < 20) qRef = null; return; }
+  qGood = 0; if (++qBad < 2 || qCap) return;
+  // 降了兩段張數還是一樣，表示是手機限制（例如低耗電模式只給 30 張），降畫質沒用，下次停下來就調回去
+  if (qRef && Q - qRef.q > 1 && m > qRef.m * .92) { qCap = true; return; }
+  if (Q > 3) return; qRef ||= { q: Q, m }; if (qRose) { qFail = Math.min(4, qFail + 1); qRose = 0; } qBad = 1; setQ(Q + 1);
+};
+// 選卡、暫停、回首頁時才調回來，換的那一下看不到。調回來又不順的話，下次要等更久才試
+const riseQ = () => { if (qCap) { if (qRef) setQ(qRef.q); qRef = null; } else if (Q && qGood >= 4 << qFail) { setQ(Q - 1); qRose = 1; qGood = 0; qRef = null; } };
 // 手機轉向時，通知常常比新的寬高先到，所以每一格再對一次（loop 裡），不能只靠 resize
 const fit = () => { if (innerWidth !== VW || innerHeight !== VH) { size(); if (!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) scrollTo(0, 0); } };
 addEventListener('resize', size); size();
@@ -300,7 +314,7 @@ const dropOff = d => { beamP.put(d.b); dropP(d.it.k).put(d.m); };
 const clear = () => { fx.clear(); trainOff(); rkOff(); offUps(); FL.forEach(flyOff); FL = []; DR.forEach(dropOff); DR = []; R.forEach(f => fireP.put(f.m)); R = []; bub.visible = false; E.forEach(free); B.forEach(b => shotP.put(b.m)); K.forEach(b => bladeP.put(b.m)); Z.forEach(z => { (z.ann || (z.line ? lineP : zoneP)).put(z.m); if (z.fall) (z.fp || lanP).put(z.fall); }); O.forEach(o => orbP.put(o.m)); X.forEach(t => tornP.put(t.m)); rings.forEach(r => ringP.put(r.m)); E = []; B = []; K = []; Z = []; O = []; X = []; W.forEach(w => waveP.put(w.m)); W = []; H.forEach(f => (f.pl || fireP).put(f.m)); H = []; F.forEach(f => chP.put(f.m)); F = []; SP.forEach(p => spkP.put(p.m)); SP.length = 0; shield.visible = cube.visible = false; uFz.value.z = -9; uStorm.value = 0; $('storm').style.opacity = 0; rings.length = nums.length = finishStars.length = 0; };
 // 每日挑戰進行中的題目：{ k 哪一天, rule, map, di }，平常是 null
 let DAY = null;
-const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; };
+let oldMats = null; const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); oldMats?.(); oldMats = world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; warmFor(i); };
 const start = (homeScreen = false) => {
   clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat) * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { day: DAY, md, g: gr, hl: !DAY && di === 4 ? P.hs[P.map] : 1, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : di === 4 ? { ...DIFF[4], name: `煉獄第 ${P.hs[P.map]} 層`, luck: DIFF[4].luck * (1 + .1 * (P.hs[P.map] - 1)) } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: gr.sp.charm9 > 9 ? 4 : 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: 1, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
   world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(homeScreen ? 3 : 1); $('bn').textContent = MAPS[G.map].boss;
@@ -418,6 +432,17 @@ let msgT = 0; const msg = (a, b = '', t = 2.2) => { $('msg').innerHTML = a + (b 
 const wob = (x, y, z, s) => { const [a, b] = toScr(x, y, z); post.ripple(a / VW, 1 - b / VH, s); };
 const heal = n => { n *= 1 + gs('hat1') / 100 + (st('market', 2) ? .15 : 0); const h = Math.min(n, G.mhp - G.hp); G.hp += h; if (h > 1) num(G.x, 2.6, G.z, '+' + Math.round(h), '#8dff9a', 1); };
 const hell = i => G.di === 4 ? HELL[G.map][i] * (1 + HLUP[i] * (G.hl - 1)) : 1;
+// 怪走路時前面有燈柱、燈塔擋著就從旁邊繞；旁邊是窄縫就換另一邊
+const steer = (e, ax, az, d) => {
+  let hit = null, near = Math.min(d, 2.6 + e.r); for (const q of solids) { const X = q[0] - e.x, Z = q[1] - e.z, f = X * ax + Z * az, R = q[2] + e.r + .12; if (f > -.1 && f - q[2] < near && Math.abs(X * az - Z * ax) < R) { near = f - q[2]; hit = q; } }
+  if (!hit) { if ((e.avT || 0) < G.t) e.av = 0; return [ax, az]; }
+  // 還是繞不出去（0.7 秒幾乎沒前進）就改走另一邊
+  if (!(e.ckT > G.t - 1.2)) { e.ckT = G.t; e.ckx = e.x; e.ckz = e.z; } else if (G.t - e.ckT > .7) { if (Math.hypot(e.x - e.ckx, e.z - e.ckz) < .7 && e.av) { e.av = -e.av; e.avF = G.t + 1.1; } e.ckT = G.t; e.ckx = e.x; e.ckz = e.z; }
+  const X = hit[0] - e.x, Z = hit[1] - e.z, R = hit[2] + e.r + .35, free = s => { const x = hit[0] + az * s * R, z = hit[1] - ax * s * R; return Math.hypot(x, z) < RAD - e.r && !solids.some(q => q !== hit && Math.hypot(q[0] - x, q[1] - z) < q[2] + e.r); };
+  if (!e.av || e.avQ !== hit && !(e.avF > G.t) && !free(e.av)) { e.av = X * az - Z * ax > 0 ? -1 : 1; if (!free(e.av)) e.av = -e.av; } e.avQ = hit; e.avT = G.t + .5;
+  const L = Math.hypot(X, Z) || 1; if (L < R + .25) { const tx = Z / L * e.av, tz = -X / L * e.av, k = Math.max(0, R - L) * .8; return [tx - X / L * k, tz - Z / L * k]; }
+  const x = X + az * e.av * R, z = Z - ax * e.av * R, l = Math.hypot(x, z) || 1; return [x / l, z / l];
+};
 const spawn = (k, x, z, tag, el) => { const d = ED[k], n = G.lit, hp = d.hp * (G.en ? deepHp() : 1 + n * .95 + G.t / 300) * (G.df.hp + MAPS[G.map].hp - 1) * (G.md.ehp || 1) * hell(0); const r = Math.hypot(x, z); if (r > RAD - 1) { x *= (RAD - 1) / r; z *= (RAD - 1) / r; } const e = { k, x, z, r: d.r, hp, mhp: hp, m: EP[k].get(), kx: 0, kz: 0, t: rnd(.6, 1.6), st: 0, fl: 0, born: .45, tag, a: 0, ph: Math.random() * 9, slow: 0, sp: d.sp * (1 + n * .08) * (G.md.sp || 1) }; if (el) { e.el = 1; e.sc = 1.45; e.r *= 1.35; e.hp = e.mhp *= 5; e.gl = eliteP.get(); } E.push(e); fx.burst(x, z, 1.9, .55, 0x7a30ff, .9); fx.pillar(x, z, .6, 3.4, .5, 0x7a38ff, .9); puff(x, .5, z, 5, 0x8a6ad8, 3, 2); return e; };
 const nova = (x, z, r, d) => { fx.burst(x, z, r * 1.12, .5, 0x2888ff); fx.sparks(x, .8, z, 16, 0x58c0ff, r * 3.4, 3); fx.flash(x, 1, z, r * 1.3, .22, 0x3898ff, .7); for (const e of [...E]) { const q = Math.hypot(e.x - x, e.z - z); if (q < r + e.r) hurt(e, d, (e.x - x) / (q || 1) * 11, (e.z - z) / (q || 1) * 11); } const b = G.boss; if (b && b.hit && Math.hypot(b.x - x, b.z - z) < r + 2) hurtBoss(d); };
 const pow = () => (G.md.pow || 1) * 10 * (G.gn > G.t ? 1.3 : 1) * (1 + gs('charma') * (G.lv - 1) / 100 + .25 * u('dmg') + tv('atk') / 100 + G.g.fan / 100 + (st('vet') ? Math.min(36, (G.kills / 10 | 0) * 3) / 100 : 0));
@@ -917,6 +942,7 @@ function step(dt) {
         if (d < e.r + .4) harm(6 + G.lit); }
       if (e.k === 'frost') { if (e.st === 0) { s *= d > 6.5 ? 1 : d < 4 ? -.8 : 0; if (d < 8 && e.t <= 0) { e.st = 1; e.t = .9; zone(G.x + G.vx * .3, G.z + G.vz * .3, 2.1, .9, 0).chill = 1; } } else { s = 0; if (e.t <= 0) { e.st = 0; e.t = rnd(2.8, 4); } } if (d < e.r + .4) harm(5 + G.lit); }
       if (e.k === 'cracker') { if (e.st === 0) { if (d < 1.9) { e.st = 1; e.t = .8; e.z0 = zone(e.x, e.z, 2.5, .8, 0); sfx('warn'); } } else { s = 0; e.z0.x = e.m.position.x = e.x; e.z0.m.position.x = e.x; e.z0.m.position.z = e.z0.z = e.z; if (e.t <= 0) { boom(e); e.hp = 0; const i = E.indexOf(e); if (i >= 0) { E.splice(i, 1); EP.cracker.put(e.m); G.kills++; orb(e.x, e.z, 0); } continue; } } }
+      if (e.st === 0 && s) { const w = s < 0 ? -1 : 1, l = Math.hypot(ax, az); if (l > .05) { const q = steer(e, ax / l * w, az / l * w, w > 0 ? d : 9); ax = q[0] * l * w; az = q[1] * l * w; } }
       const ic = G.map === 1 && e.k !== 'snow' && onIce(e.x, e.z), gr = ic ? Math.min(1, dt * 2.4) : 1; e.vx = (e.vx || 0) + (ax * s - (e.vx || 0)) * gr; e.vz = (e.vz || 0) + (az * s - (e.vz || 0)) * gr; e.x += (e.vx + e.kx) * dt; e.z += (e.vz + e.kz) * dt; const f = Math.exp(-dt * (ic ? 2.6 : 7)); e.kx *= f; e.kz *= f; for (const o of E) if (o !== e) { const qx = e.x - o.x, qz = e.z - o.z, m = e.r + o.r, qq = qx * qx + qz * qz; if (qq < m * m && qq > 0) { const l = Math.sqrt(qq), p = (m - l) * .25; e.x += qx / l * p; e.z += qz / l * p; o.x -= qx / l * p; o.z -= qz / l * p; } } const ox = e.x, oz = e.z, bk = block(e, e.r); if (bk && e.k === 'marble' && e.st === 2) { let nx = e.x - ox, nz = e.z - oz; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const q = e.ax * nx + e.az * nz; if (q < 0) { e.ax -= 2 * q * nx; e.az -= 2 * q * nz; e.vx = e.vz = 0; fx.sparks(e.x, .7, e.z, 8, 0x90e8ff, 8, 5); sfx('hit'); if (++e.bn > 2) { e.st = 3; e.t = 1.6; } } } if ((bk || e.bust) && e.k === 'snow' && e.st === 2) { e.bust = 0; e.st = 3; e.t = 2.2; e.gr = 1; fx.burst(e.x, e.z, 3, .45, 0x90d0ff); puff(e.x, .8, e.z, 20, 0xf0f8ff, 8, 5, 1.5); sfx('boom'); shake = Math.max(shake, .25); }
     }
     bossStep(dt);
@@ -1033,8 +1059,8 @@ function draw(dt) {
   }
   if (!gearOn && (!menu || VW / VH >= .95) && C.view?.enabled) { C.zoom = 1; C.clearViewOffset(); }
   C.lookAt(look); world.dome.position.set(C.position.x, 0, C.position.z); if (menu) uBolt.value *= .9; { const q = 24 / 1024, X = Math.round(cam.x / q) * q, Y = Math.round(cam.z / q) * q; sun.target.position.set(X, 0, Y); sun.position.set(X + sunD.x, sunD.y, Y + sunD.z); }
-  post.tick(dt); if (P.fine > 1 || menu || drawN++ % 2 === 0) rn.shadowMap.needsUpdate = true;
-  if (usePost) post.render(S, C); else rn.render(S, C); overlay(dt);
+  post.tick(dt); if (P.fine > 1 && !Q || menu || drawN++ % QS[Q][1] === 0) rn.shadowMap.needsUpdate = true;
+  world.fill(); if (usePost) post.render(S, C, QS[Q][2]); else rn.render(S, C); if (oldMats) { oldMats(); oldMats = null; } overlay(dt);
   // 按鈕冷卻
   const dc = G.dN > 0 ? 0 : G.dCd / G.dMax, tc = G.tCd / (G.tMax || 8); $('dash').children[0].style.setProperty('--c', dc * 360 + 'deg'); $('torn').children[0].style.setProperty('--c', tc * 360 + 'deg'); for (const [i, c, s] of [['dash', dc, G.dCd], ['torn', tc, G.tCd]]) { const e = $(i), off = c > 0; if (e.off && !off && mode === 'play') { e.classList.remove('rdy'); void e.offsetWidth; e.classList.add('rdy'); } e.off = off; e.classList.toggle('off', off); const n = off && s > .9 ? String(Math.ceil(s)) : ''; if (e.n !== n) e.children[2].textContent = e.n = n; }
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; }
@@ -1194,7 +1220,7 @@ function stageArt(el,i) {
   el.classList.toggle('locked',!mapOpen(i));
 }
 function stageCard(i) {
-  stageIndex = i;
+  stageIndex = i; $('rec').inert = $('diffs').inert = false;
   const m = MAPS[i], locked = !mapOpen(i);
   stageArt($('maps'),i);
   $('stageNum').textContent = padStage(i)+' / '+padStage(MAPS.length-1);
@@ -1223,14 +1249,13 @@ async function travel(i, change) {
   try {
     // 先讓卡片完成繪製，再同步建立場景。等待新地圖第一幀才揭幕。
     await frame();
-    const revealAt = performance.now() + (calm ? 350 : 650);
-    await new Promise(resolve => setTimeout(resolve, calm ? 100 : 200));
+    const revealAt = performance.now() + 260;
+    await new Promise(resolve => setTimeout(resolve, 90));
     change();
     fit();
     draw(0);
     const remaining = revealAt - performance.now();
     if (remaining > 0) await new Promise(resolve => setTimeout(resolve,remaining));
-    await frame();
     await frame();
   } finally {
     veil.classList.remove('on');
@@ -1241,11 +1266,21 @@ async function travel(i, change) {
   }
 }
 function visitStage(i) {
+  clearTimeout(stageWait);
   if (changingStage || mode !== 'menu') return;
   if (!mapOpen(i) || i === P.map) return stageCard(i);
   travel(i, () => setMap(i));
 }
-function shiftStage(d) { visitStage((stageIndex + MAPS.length + d) % MAPS.length); }
+// 左右翻：圖卡馬上換，停下來 0.35 秒才真的載入，連翻好幾張只載一次
+let stageWait = 0;
+const stagePending = () => stageIndex !== P.map && mapOpen(stageIndex);
+function shiftStage(d) {
+  if (changingStage || mode !== 'menu') return;
+  clearTimeout(stageWait); const i = (stageIndex + MAPS.length + d) % MAPS.length; stageCard(i);
+  if (!stagePending()) return;
+  $('rec').inert = $('diffs').inert = true;
+  stageWait = setTimeout(() => { if (mode !== 'menu') return; if (document.querySelector('.pop:not([hidden]):not(#start),dialog[open]')) return stageCard(P.map); visitStage(i); }, 350);
+}
 $('returnStage').onclick = () => stageCard(P.map);
 $('prevStage').onclick = () => shiftStage(-1);
 $('nextStage').onclick = () => shiftStage(1);
@@ -1833,11 +1868,10 @@ $('wsr').onclick = e => {
 };
 $('gbk').onclick = () => { if (!bulkN) { bulkN = 1; gearUI(); return; } bulkN = 0; P.bag.filter(q => !q.r && !q.p && !isOn(q)).forEach(sell); sfx('lv'); gearUI(); };
 function soundStatus() {
-  const button = $('listen'), playing = !!P.snd && running();
-  button.querySelector('span').textContent = !P.snd ? '已靜音' : playing ? '聲音開' : '開啟聲音';
+  const button = $('listen'), playing = !!P.snd;
+  button.querySelector('span').textContent = playing ? '聲音開' : '已靜音';
   button.setAttribute('aria-label', playing ? '關閉遊戲聲音' : '開啟遊戲聲音');
-  if (P.snd && !playing) button.removeAttribute('aria-pressed');
-  else button.setAttribute('aria-pressed', String(playing));
+  button.setAttribute('aria-pressed', String(playing));
 }
 function syncAudio() {
   setOn(P.snd); volumes(P.bgm,P.effects);
@@ -1858,10 +1892,11 @@ for (const k of ['bgm','effects']) {
 }
 document.addEventListener('windora-audio',soundStatus);
 function wakeSound(e) {
-  if (!e.target.closest?.('#listen,#snd,#snd2') && P.snd && !running()) unlock();
+  if (P.snd && !running() && !(e.type === 'click' && e.target.closest?.('#listen,#snd,#snd2'))) { unlock(); wokeAt = performance.now(); }
 }
+let wokeAt = -1e9;
 document.addEventListener('click',wakeSound,true);
-document.addEventListener('pointerup',wakeSound,true);
+for (const k of ['pointerup','touchend','keydown']) document.addEventListener(k,wakeSound,true);
 const setUI = () => {
   syncAudio();
   $('snd').textContent = '聲音：' + (P.snd ? '開' : '關');
@@ -1875,7 +1910,8 @@ let wipeN = 0, quitN = 0;
 const snd = () => { P.snd = toggle() ? 1 : 0; save(); setUI(); };
 $('snd').onclick = $('snd2').onclick = snd;
 $('listen').onclick = () => {
-  if (P.snd && !running()) { unlock(); soundStatus(); }
+  // 第一下是把聲音叫醒，不要同一下又關掉
+  if (P.snd && (!running() || performance.now() - wokeAt < 700)) { unlock(); soundStatus(); }
   else snd();
 };
 syncAudio();
@@ -1884,7 +1920,7 @@ const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('
 $('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
 $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('apm').hidden = true; $('set').hidden = false; $('prefs').scrollTop = 0; }; $('stx').onclick = () => { $('set').hidden = true; };
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
-function applyQuality() { fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]); size(); }
+function applyQuality() { fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = qFull = Math.min(devicePixelRatio || 1, CAP[P.fine]); Q = qBad = qGood = qFail = 0; qRef = null; qCap = false; size(); }
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; applyQuality(); save(); setUI(); };
 $('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); syncId(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
 $('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
@@ -2036,22 +2072,40 @@ $('move').addEventListener('keydown', e => {
 $('hm').onclick = () => {
   if (DAY && world.id !== P.map) travel(P.map,home);
   else home();
-}; $('play').onclick = () => { unlock(); start(); };
+}; $('play').onclick = () => { unlock(); if (stagePending()) { clearTimeout(stageWait); const i = stageIndex; return travel(i, () => { setMap(i); start(); }); } start(); };
 // 每日挑戰打到半夜換題，再玩一次就換成新的題目
 $('again').onclick = () => { if (DAY) startDaily(); else { unlock(); start(); } };
 
 /* ---------- 迴圈 ---------- */
-let last = performance.now(), slowN = 0, frames = 0;
+let last = performance.now();
+// 先準備好：這張地圖會用到的怪、王、特效，趁首頁空檔做好模型和著色器，打到一半才不會頓
+let warmQ = [], warmed = new Set;
+const ready = o => { rn.setRenderTarget(usePost ? post.full : null); rn.compile(o, C, S); rn.setRenderTarget(null); };
+function warmFor(id) {
+  const pre = (k, f) => { if (!warmed.has(k)) warmQ.push([k, f]); }, one = q => () => { const m = q.get(); ready(m); q.put(m); };
+  warmQ = []; const C0 = [COMP0, COMP1, COMP2, COMP3, COMP4, COMP5, COMP6][id];
+  for (const k of new Set(['cloud', 'bad', 'cracker', ...C0.flat().map(q => q[0])])) pre(k, one(EP[k]));
+  Object.entries({ bladeP, ringP, shotP, orbP, zoneP, lineP, waveP, fireP, tornP, eliteP, lanP, chP }).forEach(([k, q]) => pre(k, one(q)));
+  Object.entries([{}, { spkP }, { beamP }, { pomP }, {}, { trnP, cnP }, { rkP, foP }][id]).forEach(([k, q]) => pre(k, one(q)));
+  const bs = [[kingA, kingB], [queenA, queenB], [thunA, thunB], [lionA, lionB], [dragA, dragB], [cedA, cedB], [forA, forB]][id];
+  pre('b' + id, () => ready(bs[0])); pre('B' + id, () => ready(bs[1])); pre('sh', () => ready(shield));
+  // 特效在鏡頭外放一次，連同場景裡藏著的東西一起準備
+  pre('fx', () => { fx.burst(0, 400, 1, .1, 0xffffff); fx.pillar(0, 400, 1, 1, .1, 0xffffff); fx.flash(0, 1, 400, 1, .1, 0xffffff); fx.sparks(0, 1, 400, 1, 0xffffff, 1, 1); fx.mark(0, 400, 1, 0xffffff, .1); ready(S); });
+}
+const warmStep = ms => world.warm(ms);
+function warmFx() { if (mode === 'play' || !warmQ.length) return; const [k, f] = warmQ.shift(); warmed.add(k); f(); }
 function loop(now) {
   requestAnimationFrame(loop); if (self.__stop || changingStage) return; fit();
   // 省熱：高更新率螢幕最多約 60 張；首頁和省電 30 張；暫停、選卡、結算更少
   const gap = document.hidden ? 500 : mode === 'pause' || mode === 'pick' || mode === 'camp' ? 95 : mode === 'end' && G.endT <= 0 ? 42 : mode === 'menu' || !P.fine ? 28 : 10.5; if (now - last < gap) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw);
   // 手機跑不順就自動降畫質
-  if (mode === 'play' && raw < .3) { frames++; if (raw > (P.fine ? .024 : .045)) slowN++; if (frames >= 90) { if (slowN > 50) { if (DPR > 1.25) { DPR = Math.max(1.2, DPR * .84); size(); } else if (usePost) usePost = false; else if (sun.castShadow) sun.castShadow = false; else if (DPR > 1) { DPR = 1; size(); } } frames = slowN = 0; } }
+if (mode !== qMode) { if (/menu|pick|pause|camp/.test(mode)) riseQ(); if (mode === 'menu') { qCap = false; qRef = null; } qMode = mode; qT.length = qBad = 0; } if (mode === 'play') watchQ(raw);
+  if (!warmStep(mode === 'menu' ? 8 : mode === 'play' ? 3 : 14)) warmFx();
   adopt(); let g = dt; if (stop > 0) { stop -= dt; g = 0; } if (mode === 'end') { if (slow < 1) slow = Math.min(1, slow + dt * .5); g *= slow; }
-  if (cine.t > 0 && mode === 'play') cine.t -= dt; else if (mode === 'play' || mode === 'end') step(g); music(); draw(mode === 'pick' || mode === 'pause' || mode === 'camp' ? 0 : g);
+  if (cine.t > 0 && mode === 'play') cine.t -= dt; else if (mode === 'play' || mode === 'end') step(g); draw(mode === 'pick' || mode === 'pause' || mode === 'camp' ? 0 : g);
 }
-setKey(P.map); home();
+setKey(P.map); home(); warmFor(world.id);
 if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
 fit(); draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
-if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
+if (P.snd) unlock(); setTimeout(preload, 600);
+if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get mode() { return mode; }, get Q() { return Q; }, get DPR() { return DPR; }, setQ, watchQ, riseQ, warmAll() { while (world.warm(99)); while (warmQ.length && mode !== 'play') warmFx(); }, block, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };

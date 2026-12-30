@@ -16,12 +16,16 @@ export const makePost = rn => {
     float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.16);c=mix(c,c*c*(3.-2.*c),.28);c+=mix(vec3(-.012,-.006,.03),vec3(.022,.008,-.02),l);
     vec2 d=(v-.5)*vec2(min(asp,1.2),1.);c*=1.-.62*smoothstep(.3,.85,length(d));
     c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`, { t: null, a: null, b: null, asp: 1, rp: new T.Vector4(0, 0, 9, 0) });
+  const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true;
   const rp = out.uniforms.rp.value, go = (m, to) => { q.material = m; rn.setRenderTarget(to); rn.render(S, C); };
   return {
+    full,
     ripple(x, y, s) { rp.set(x, y, 0, s); }, tick(dt) { rp.z += dt * 1.9; },
     size(w, h) { full.setSize(w, h); rt.forEach((r, i) => { const k = i < 2 ? 4 : 10; r.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); }); out.uniforms.asp.value = w / h; },
-    render(scene, cam) {
+    // lite：省掉光暈，但調色照舊，畫面才不會突然變樣，也不用重編著色器
+    render(scene, cam, lite) {
       rn.setRenderTarget(full); rn.render(scene, cam); const [a, a2, b, b2] = rt, u = blur.uniforms;
+      if (lite) { out.uniforms.t.value = full.texture; out.uniforms.a.value = out.uniforms.b.value = none; return go(out, null); }
       pre.uniforms.t.value = full.texture; pre.uniforms.p.value.set(1 / full.width, 1 / full.height); go(pre, a);
       const bl = (from, to, x, y) => { u.t.value = from.texture; u.p.value.set(x / from.width, y / from.height); go(blur, to); };
       bl(a, a2, 1, 0); bl(a2, a, 0, 1); bl(a, b, 1, 0); bl(b, b2, 0, 1); bl(b2, b, 1.6, 0); bl(b, b2, 0, 1.6);
