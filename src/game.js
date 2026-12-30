@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { make, uW } from './chars.js';
 import { FORTS, RAILS, DOCKS, uTide, wet, buildWorld, LAMPS, RAD, START, solids, glow, glowMat, uT, uP, uZ, uFz, uStorm, onIce, ICE, DRUMS, uBolt, STALLS } from './world.js';
-import { sfx, music, setMood, setKey, unlock, toggle, setOn } from './sound.js';
+import { sfx, music, setMood, setKey, unlock, toggle, setOn, running, volumes } from './sound.js';
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
 import { SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, every, MAXJ, JN, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT } from './gear.js';
@@ -301,9 +301,9 @@ const clear = () => { fx.clear(); trainOff(); rkOff(); offUps(); FL.forEach(flyO
 // 每日挑戰進行中的題目：{ k 哪一天, rule, map, di }，平常是 null
 let DAY = null;
 const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; };
-const start = () => {
+const start = (homeScreen = false) => {
   clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat) * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { day: DAY, md, g: gr, hl: !DAY && di === 4 ? P.hs[P.map] : 1, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : di === 4 ? { ...DIFF[4], name: `煉獄第 ${P.hs[P.map]} 層`, luck: DIFF[4].luck * (1 + .1 * (P.hs[P.map] - 1)) } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: gr.sp.charm9 > 9 ? 4 : 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: 1, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
-  world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(1); $('bn').textContent = MAPS[G.map].boss;
+  world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(homeScreen ? 3 : 1); $('bn').textContent = MAPS[G.map].boss;
   for (const i of ['start', 'end', 'pick', 'camp', 'pause', 'boss', 'train', 'set', 'bud', 'gear', 'daily', 'rank', 'nick']) $(i).hidden = true; gearOn = false; $('toast').textContent = ''; for (const i of ['hud', 'dash', 'torn']) $(i).hidden = false; cam.set(G.x, 0, G.z); hud(); if (G.day) msg(`每日挑戰：${md.name}`, md.desc, 3.4); else if (G.en) msg('無盡燈塔', '每 5 波來一隻王，看你能撐多久', 2.6); else msg(G.di ? `${G.df.name}：點亮三座燈塔` : '點亮三座燈塔', '跟著黃色箭頭走');
 };
 /* ---------- 天色：黃昏 0 → 入夜 1 → 夜晚 2 → 深夜 3 → 天亮 4 → 又是黃昏 5（無盡會一直循環） ---------- */
@@ -1181,7 +1181,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 /* ---------- 首頁、修行、設定 ---------- */
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
-const home = () => { if (G?.plaza) plazaOff(); if (DAY) { DAY = null; setKey(P.map); swapWorld(P.map); } start(); mode = 'menu'; G.a = .16; Object.assign(G.pal, { x: G.x + 1.38, z: G.z + .55, a: -.12 }); const w = rec().win.some(Boolean); world.zones.forEach(z => z.set(w)); light(w ? .25 : 1.6, 1); world.sky.forEach(s => { s.visible = w; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip']) $(i).hidden = true; $('start').hidden = false; $('msg').style.opacity = 0; msgT = 0; setMood(0); homeUI(); };
+const home = () => { if (G?.plaza) plazaOff(); if (DAY) { DAY = null; setKey(P.map); swapWorld(P.map); } start(true); mode = 'menu'; G.a = .16; Object.assign(G.pal, { x: G.x + 1.38, z: G.z + .55, a: -.12 }); const w = rec().win.some(Boolean); world.zones.forEach(z => z.set(w)); light(w ? .25 : 1.6, 1); world.sky.forEach(s => { s.visible = w; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip']) $(i).hidden = true; $('start').hidden = false; $('msg').style.opacity = 0; msgT = 0; homeUI(); };
 // 換地圖：先蓋上淡入畫面，再換，手機才不會看起來當掉
 const setMap = i => { if (!mapOpen(i)) return; P.map = i; if (!open(P.diff)) P.diff = 0; save(); setKey(i); swapWorld(i); home(); };
 // 預覽鎖定關卡時，只換卡面，不更動 P、場景或出發目的地。
@@ -1207,21 +1207,43 @@ function stageCard(i) {
   $('returnStage').hidden = !locked;
   $('returnStage').textContent = '回到'+MAPS[P.map].name;
 }
+async function travel(i, change) {
+  if (changingStage) return;
+  changingStage = true;
+  const focused = document.activeElement, veil = $('veil');
+  const panels = ['start','daily','end'].map($);
+  panels.forEach(el => el.inert = true);
+  $('journeyNo').textContent = '第 '+padStage(i)+' 站';
+  $('journeyName').textContent = MAPS[i].name;
+  $('journeyBoss').textContent = MAPS[i].boss;
+  veil.style.setProperty('--strip', (i/(MAPS.length-1)*100)+'%');
+  veil.setAttribute('aria-hidden','false');
+  veil.classList.add('on');
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  try {
+    // 先讓卡片完成繪製，再同步建立場景。等待新地圖第一幀才揭幕。
+    await frame();
+    const revealAt = performance.now() + (calm ? 350 : 650);
+    await new Promise(resolve => setTimeout(resolve, calm ? 100 : 200));
+    change();
+    fit();
+    draw(0);
+    const remaining = revealAt - performance.now();
+    if (remaining > 0) await new Promise(resolve => setTimeout(resolve,remaining));
+    await frame();
+    await frame();
+  } finally {
+    veil.classList.remove('on');
+    veil.setAttribute('aria-hidden','true');
+    panels.forEach(el => el.inert = false);
+    changingStage = false;
+    if ($('maps').contains(focused) && mode==='menu') focused.focus({preventScroll:true});
+  }
+}
 function visitStage(i) {
   if (changingStage || mode !== 'menu') return;
   if (!mapOpen(i) || i === P.map) return stageCard(i);
-  changingStage = true;
-  const focused = document.activeElement;
-  $('start').inert = true;
-  $('veil').classList.add('on');
-  setTimeout(() => {
-    setMap(i);
-    requestAnimationFrame(() => setTimeout(() => {
-      $('veil').classList.remove('on');
-      $('start').inert = changingStage = false;
-      if ($('maps').contains(focused)) focused.focus({preventScroll:true});
-    },120));
-  },240);
+  travel(i, () => setMap(i));
 }
 function shiftStage(d) { visitStage((stageIndex + MAPS.length + d) % MAPS.length); }
 $('returnStage').onclick = () => stageCard(P.map);
@@ -1414,8 +1436,13 @@ const dayUI = () => {
   dayPanel(q,d,di);
   $('dyGo').textContent = d.w ? '再挑戰一次' : '開始挑戰';
 };
-const dayGo = () => { stopDayClock(); const q = daily(); DAY = { ...q, di: dayDiff(q.map) }; unlock(); setKey(q.map); swapWorld(q.map); start(); };
-$('dyb').onclick = () => { unlock(); stopDayClock(); dayUI(); dailyTimer = setInterval(dayClock,1000); $('daily').hidden = false; $('dyGo').focus({ preventScroll: true }); }; $('dyx').onclick = () => { stopDayClock(); $('daily').hidden = true; dayUI(); }; $('dyGo').onclick = dayGo;
+const dayGo = (q = daily()) => { stopDayClock(); DAY = { ...q, di: dayDiff(q.map) }; unlock(); setKey(q.map); swapWorld(q.map); start(); };
+$('dyb').onclick = () => { unlock(); stopDayClock(); dayUI(); dailyTimer = setInterval(dayClock,1000); $('daily').hidden = false; $('dyGo').focus({ preventScroll: true }); }; $('dyx').onclick = () => { stopDayClock(); $('daily').hidden = true; dayUI(); }; function startDaily() {
+  const q = daily();
+  if (q.map === world.id) dayGo(q);
+  else travel(q.map, () => dayGo(q));
+}
+$('dyGo').onclick = startDaily;
 $('daily').addEventListener('keydown', e => { if (e.key === 'Escape') return $('dyx').click(); if (e.key !== 'Tab') return; e.preventDefault(); (e.target === $('dyGo') ? $('dyx') : $('dyGo')).focus(); });
 const hlBox = () => { const n = P.hs[P.map], m = Math.min(HLMAX, P.hl[P.map] + 1), pc = i => Math.round(HLUP[i] * (n - 1) * 100); return `<span class="hlb"><button data-h="-1" aria-label="低一層"${n < 2 ? ' disabled' : ''}>‹</button><span><b>第 ${n} 層</b><small>${n > 1 ? `怪生命 ＋${pc(0)}%・傷害 ＋${pc(2)}%` : '王會連續出招'}</small></span><button data-h="1" aria-label="高一層"${n >= m ? ' disabled' : ''}>›</button></span>${P.hl[P.map] ? `破到第 <b>${P.hl[P.map]}</b> 層　` : ''}`; };
 const homeUI = () => { dayUI(); const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').hidden = !canPlaza(); $('maps').hidden = false; stageCard(P.map);
@@ -1805,7 +1832,38 @@ $('wsr').onclick = e => {
   washEnd(take); wsSure = 0; if (take) reDress(); sfx(take ? 'lv' : 'orb'); washUI();
 };
 $('gbk').onclick = () => { if (!bulkN) { bulkN = 1; gearUI(); return; } bulkN = 0; P.bag.filter(q => !q.r && !q.p && !isOn(q)).forEach(sell); sfx('lv'); gearUI(); };
+function soundStatus() {
+  const button = $('listen'), playing = !!P.snd && running();
+  button.querySelector('span').textContent = !P.snd ? '已靜音' : playing ? '聲音開' : '開啟聲音';
+  button.setAttribute('aria-label', playing ? '關閉遊戲聲音' : '開啟遊戲聲音');
+  if (P.snd && !playing) button.removeAttribute('aria-pressed');
+  else button.setAttribute('aria-pressed', String(playing));
+}
+function syncAudio() {
+  setOn(P.snd); volumes(P.bgm,P.effects);
+  for (const k of ['bgm','effects']) {
+    $(k).value = P[k];
+    $(k).disabled = !P.snd;
+    $(k+'Value').textContent = P[k]+'%';
+  }
+  soundStatus();
+}
+for (const k of ['bgm','effects']) {
+  $(k).oninput = () => {
+    P[k] = Number($(k).value);
+    $(k+'Value').textContent = P[k]+'%';
+    volumes(P.bgm,P.effects);
+  };
+  $(k).onchange = () => { save(); if (k==='effects') sfx('orb'); };
+}
+document.addEventListener('windora-audio',soundStatus);
+function wakeSound(e) {
+  if (!e.target.closest?.('#listen,#snd,#snd2') && P.snd && !running()) unlock();
+}
+document.addEventListener('click',wakeSound,true);
+document.addEventListener('pointerup',wakeSound,true);
 const setUI = () => {
+  syncAudio();
   $('snd').textContent = '聲音：' + (P.snd ? '開' : '關');
   $('snd2').innerHTML = `遊戲聲音<b>${P.snd ? '開啟' : '關閉'}</b>`;
   $('snd2').setAttribute('aria-pressed', String(!!P.snd));
@@ -1814,7 +1872,13 @@ const setUI = () => {
   $('nkc').textContent = P.nick ? '更改暱稱 ・ ' + P.nick : '設定廣場暱稱';
   document.body.classList.toggle('left', !!P.left); $('wipe').textContent = '清除進度'; wipeN = 0; $('quit').textContent = '結束這局'; quitN = 0; };
 let wipeN = 0, quitN = 0;
-const snd = () => { unlock(); P.snd = toggle() ? 1 : 0; save(); setUI(); }; $('snd').onclick = $('snd2').onclick = snd; setOn(P.snd);
+const snd = () => { P.snd = toggle() ? 1 : 0; save(); setUI(); };
+$('snd').onclick = $('snd2').onclick = snd;
+$('listen').onclick = () => {
+  if (P.snd && !running()) { unlock(); soundStatus(); }
+  else snd();
+};
+syncAudio();
 $('diffs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; P.diff = +b.dataset.i; save(); homeUI(); };
 const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('trb').onclick = openTrain; $('etr').onclick = () => { home(); $('end').hidden = true; openTrain(); };
 $('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
@@ -1969,14 +2033,17 @@ $('move').addEventListener('keydown', e => {
     (e.shiftKey ? last : first).focus();
   }
 });
-$('hm').onclick = home; $('play').onclick = () => { unlock(); start(); };
+$('hm').onclick = () => {
+  if (DAY && world.id !== P.map) travel(P.map,home);
+  else home();
+}; $('play').onclick = () => { unlock(); start(); };
 // 每日挑戰打到半夜換題，再玩一次就換成新的題目
-$('again').onclick = () => { if (DAY) dayGo(); else { unlock(); start(); } };
+$('again').onclick = () => { if (DAY) startDaily(); else { unlock(); start(); } };
 
 /* ---------- 迴圈 ---------- */
 let last = performance.now(), slowN = 0, frames = 0;
 function loop(now) {
-  requestAnimationFrame(loop); if (self.__stop) return; fit();
+  requestAnimationFrame(loop); if (self.__stop || changingStage) return; fit();
   // 省熱：高更新率螢幕最多約 60 張；首頁和省電 30 張；暫停、選卡、結算更少
   const gap = document.hidden ? 500 : mode === 'pause' || mode === 'pick' || mode === 'camp' ? 95 : mode === 'end' && G.endT <= 0 ? 42 : mode === 'menu' || !P.fine ? 28 : 10.5; if (now - last < gap) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw);
   // 手機跑不順就自動降畫質
