@@ -13,7 +13,7 @@ const MAX = 10, ROOMS = 6, STALE = 15000, KEEP = 21600;
 const BLOCK = ['幹', '操你', '婊', 'fuck', 'shit', '雞掰', '機掰', '智障', '垃圾', '去死']; // 不給看的暱稱，可以自己加
 const RESERVE = ['小風', '官方', '管理員', '系統', '風燈島']; // 不能拿來當暱稱
 const HIDE = []; // 要從排行榜拿掉的暱稱寫在這裡，例如 ['阿明']，存檔後重新部署新版本
-const TOP = 50, MAPS = 4, IDLE = 180; // 名次留幾個、幾張地圖、暱稱幾天沒用而且不在榜上就可以讓出來
+const TOP = 50, MAPS = 6, IDLE = 180; // 名次留幾個、幾張地圖（先多留兩張）、暱稱幾天沒用而且不在榜上就可以讓出來
 
 function doGet() { return out_({ ok: 1, msg: '風燈島廣場運作中' }); }
 function doPost(e) {
@@ -41,14 +41,16 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function day_() { return Math.floor(Date.now() / 864e5); }
 // 全形半形、大小寫、空白不同，都算同一個名字
 function key_(s) { return s.normalize('NFKC').toLowerCase().replace(/[\s\u3164\u115f\u1160\u00ad\u034f\ufe00-\ufe0f]/g, ''); }
-function board_(m) { try { return JSON.parse(props_().getProperty('b' + m) || '[]'); } catch (e) { return []; } }
+// 兩種榜：b 是無盡（比波數）、h 是煉獄（比層數）。每種每張地圖一份
+function parse_(s) { try { return JSON.parse(s || '[]'); } catch (e) { return []; } }
+function boards_() { const all = props_().getProperties(), L = []; ['b', 'h'].forEach(k => { for (let m = 0; m < MAPS; m++) L.push({ key: k + m, list: parse_(all[k + m]) }); }); return L; }
 function locked_(b, fn) {
   if (!ID.test(String(b.id || ''))) return { ok: 0, why: 'id' };
   const lock = LockService.getScriptLock(); if (!lock.tryLock(6000)) return { ok: 0, why: 'busy' };
   try { return fn(b); } finally { lock.releaseLock(); }
 }
 function sweep_() { // 滿了才清：很久沒用、也不在排行榜上的暱稱
-  const p = props_(), all = p.getProperties(), keep = {}; for (let m = 0; m < MAPS; m++) board_(m).forEach(q => keep[q.i] = 1);
+  const p = props_(), all = p.getProperties(), keep = {}; boards_().forEach(o => o.list.forEach(q => keep[q.i] = 1));
   for (const k in all) if (k.indexOf('n_') === 0) { const v = all[k].split('|'); if (!keep[v[0]] && day_() - v[1] > IDLE) { p.deleteProperty(k); p.deleteProperty('i_' + v[0]); } }
 }
 function claim_(id, raw) {
@@ -58,27 +60,27 @@ function claim_(id, raw) {
   const old = p.getProperty('i_' + id), put = () => { p.setProperty('n_' + k, id + '|' + day_()); p.setProperty('i_' + id, k); };
   if (!v || old !== k || day_() - v[1] > 7) { try { put(); } catch (e) { sweep_(); put(); } }
   if (old && old !== k) { const o = p.getProperty('n_' + old); if (o && o.split('|')[0] === id) p.deleteProperty('n_' + old); }
-  if (!v || old !== k) for (let m = 0; m < MAPS; m++) { const L = board_(m), q = L.find(q => q.i === id); if (q && q.n !== n) { q.n = n; p.setProperty('b' + m, JSON.stringify(L)); } }
+  if (!v || old !== k) boards_().forEach(o => { const q = o.list.find(q => q.i === id); if (q && q.n !== n) { q.n = n; p.setProperty(o.key, JSON.stringify(o.list)); } });
   return { ok: 1, n: n };
 }
 function setName_(b) { return claim_(b.id, b.n); }
 
-/* ---------- 排行榜：無盡燈塔最高波數 ---------- */
+/* ---------- 排行榜：無盡燈塔最高波數、煉獄最高層數 ---------- */
 function int_(x, a, b) { x = Math.floor(Number(x)); return x >= a && x <= b ? x : -1; }
 function score_(b) {
-  const m = int_(b.m, 0, MAPS - 1), w = int_(b.w, 1, 300), t = int_(b.s, 0, 36000);
-  // 一波最快也要好幾秒，時間短得不合理就不收。0 是舊版沒記到時間的紀錄
-  if (m < 0 || w < 0 || t < 0 || t && t < w * 6) return { ok: 0, why: 'score' };
+  const hell = b.k === 'h', m = int_(b.m, 0, MAPS - 1), w = int_(b.w, 1, hell ? 30 : 300), t = int_(b.s, 0, 36000);
+  // 煉獄一局再快也要半分鐘；無盡一波最快也要好幾秒，時間短得不合理就不收。0 是舊版沒記到時間的紀錄
+  if (m < 0 || w < 0 || t < 0 || t && t < (hell ? 30 : w * 6)) return { ok: 0, why: 'score' };
   const cache = CacheService.getScriptCache(), ck = 'up' + b.id; if (cache.get(ck)) return { ok: 0, why: 'busy' };
   const c = claim_(b.id, b.n); if (!c.ok) return c;
-  const L = board_(m), q = L.find(q => q.i === b.id);
+  const key = (hell ? 'h' : 'b') + m, L = parse_(props_().getProperty(key)), q = L.find(q => q.i === b.id);
   if (!q) L.push({ i: b.id, n: c.n, w: w, t: t }); else if (w > q.w || w === q.w && t && (!q.t || t < q.t)) { q.w = w; q.t = t; }
-  L.sort((a, b) => b.w - a.w || (a.t || 1e9) - (b.t || 1e9)); props_().setProperty('b' + m, JSON.stringify(L.slice(0, TOP))); cache.put(ck, '1', 3);
+  L.sort((a, b) => b.w - a.w || (a.t || 1e9) - (b.t || 1e9)); props_().setProperty(key, JSON.stringify(L.slice(0, TOP))); cache.put(ck, '1', 3);
   return top_(b);
 }
 function top_(b) {
-  const id = String(b.id || ''), all = []; for (let m = 0; m < MAPS; m++) all.push(board_(m).filter(q => !HIDE.some(w => key_(w) === key_(q.n))).map(q => ({ n: q.n, w: q.w, t: q.t, me: q.i === id ? 1 : 0 })));
-  return { ok: 1, top: all };
+  const id = String(b.id || ''), all = boards_().map(o => o.list.filter(q => !HIDE.some(w => key_(w) === key_(q.n))).map(q => ({ n: q.n, w: q.w, t: q.t, me: q.i === id ? 1 : 0 })));
+  return { ok: 1, top: all.slice(0, MAPS), hell: all.slice(MAPS) };
 }
 
 function plaza_(b) {
@@ -100,7 +102,7 @@ function plaza_(b) {
     let nm = old && old.r === raw ? { n: old.n, d: old.d } : null; if (!nm) { let c = { ok: 0 }; try { c = claim_(id, raw); } catch (e) { } nm = { n: c.ok ? c.n : '小風', d: c.why === 'used' ? 1 : 0 }; }
     const me = { s: now, r: raw, d: nm.d, n: nm.n, x: num_(b.x, 21), z: num_(b.z, 21), a: num_(b.a, 7),
       g: (Array.isArray(b.g) ? b.g : []).filter(k => /^(hat|fan|cape|charm)[0-9]$/.test(k)).slice(0, 4),
-      b: ['rabbit', 'king', 'ice', 'thunder', 'lion'].indexOf(b.b) >= 0 ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535, h: Math.max(0, Math.min(4, b.h | 0)) };
+      b: /^[a-z]{2,10}$/.test(b.b) ? b.b : '', e: Math.max(0, Math.min(3, b.e | 0)), k: (b.k | 0) & 65535, h: Math.max(0, Math.min(MAPS, b.h | 0)) };
     rooms[r][id] = me; cache.put(keys[r], JSON.stringify(rooms[r]), 120);
     let past = []; try { past = JSON.parse(got.past || '[]'); } catch (e) { }
     const p = pub_(id);

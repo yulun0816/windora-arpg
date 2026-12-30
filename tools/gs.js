@@ -9,7 +9,7 @@ const ask = b => JSON.parse(doPost({ postData: { contents: typeof b === 'string'
 if (process.argv[2] === 'test') {
   const ok = (n, c, x) => console.log(c ? '✓' : '✗', n, c ? '' : JSON.stringify(x)), id = i => ('p' + i).padEnd(16, 'a'); let r;
   ok('壞資料不會出錯', [ask('{'), ask('null'), ask({}), ask({ t: 'plaza', id: '<x>' }), ask('x'.repeat(900))].every(o => o.ok === 0));
-  ask({ t: 'plaza', id: id(1), n: '<b>阿明</b>一二三四五六七八', x: 999, z: 'x', g: ['hat1', 'evil', 'fan99'], b: 'zzz' }); r = ask({ t: 'plaza', id: id(2), n: '小美', x: 1, z: 2, g: [], b: 'king', e: 2, k: 5 }); ok('看得到別人、內容有清乾淨', r.list.length === 1 && !/[<>]/.test(r.list[0].n) && [...r.list[0].n].length <= 8 && r.list[0].x === 21 && r.list[0].g.join() === 'hat1' && r.list[0].b === '', r);
+  ask({ t: 'plaza', id: id(1), n: '<b>阿明</b>一二三四五六七八', x: 999, z: 'x', g: ['hat1', 'evil', 'fan99'], b: 'z<z' }); r = ask({ t: 'plaza', id: id(2), n: '小美', x: 1, z: 2, g: [], b: 'king', e: 2, k: 5 }); ok('看得到別人、內容有清乾淨', r.list.length === 1 && !/[<>]/.test(r.list[0].n) && [...r.list[0].n].length <= 8 && r.list[0].x === 21 && r.list[0].g.join() === 'hat1' && r.list[0].b === '', r);
   ok('不會洩漏玩家編號', !JSON.stringify(r).includes(id(1)), r); ok('不雅暱稱會換掉', name_('F u c k 你') === '小風' && name_('=1+1') === '=1+1' && name_('') === '小風');
   ask({ t: 'plaza', id: id(1), bye: 1 }); r = ask({ t: 'plaza', id: id(2), n: '小美' }); ok('離開就消失、留在最近來過', r.list.length === 0 && r.past.length === 1, r);
   for (let i = 10; i < 25; i++) r = ask({ t: 'plaza', id: id(i), n: 'n' + i }); ok('一間最多 10 人，滿了開下一間', Object.keys(JSON.parse(store.get('room0'))).length === 10 && Object.keys(JSON.parse(store.get('room1'))).length === 6, r);
@@ -19,12 +19,15 @@ if (process.argv[2] === 'test') {
   ok('全形、大小寫、空白、看不見的字都算重複', nm(52, 'Ａbc').ok === 1 && ['abc', 'ABC', 'a b c', 'ａｂｃ', 'ab\u200bc', 'a\u3164bc'].every(n => nm(53, n).why === 'used'));
   ok('保留字和不雅字不能用', ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].every(n => nm(54, n).why === 'bad'), ['小風', '官 方', '', '  ', 'fuck', 'ＦＵＣＫ'].map(n => nm(54, n)));
   ok('改名後舊名字釋出', nm(50, '石獅').ok === 1 && nm(51, '風獅爺').ok === 1);
-  r = sc(50, '石獅', 0, 12, 300); ok('上傳成績', r.ok === 1 && r.top[0].length === 1 && r.top[0][0].me === 1 && r.top.length === 4, r);
+  r = sc(50, '石獅', 0, 12, 300); ok('上傳成績', r.ok === 1 && r.top[0].length === 1 && r.top[0][0].me === 1 && r.top.length === 6 && r.hell.length === 6, r);
   sc(51, '風獅爺', 0, 12, 250); sc(52, 'abc', 0, 20, 700); r = ask({ t: 'top', id: id(51) }); ok('波數高的在前，同波數比時間', r.top[0].map(q => q.n).join() === 'abc,風獅爺,石獅' && r.top[0][1].me === 1, r);
   sc(52, 'abc', 0, 9, 200); r = ask({ t: 'top', id: id(1) }); ok('比較差的不會蓋掉', r.top[0][0].w === 20); ok('不會洩漏玩家編號（排行榜）', !JSON.stringify(r).includes('aaaa'), r);
   ok('不能冒用別人的名字上傳', sc(53, '石獅', 0, 99, 9999).why === 'used' && ask({ t: 'top' }).top[0].length === 3);
   ok('不合理的成績不收', [[0, 100, 60], [0, -1, 9], [9, 5, 90], [0, 1e9, 0], [0, 'x', 1]].every(a => sc(55, '測試員', ...a).why === 'score'));
-  nm(52, '新名字'); ok('改名後排行榜跟著改', ask({ t: 'top' }).top[0][0].n === '新名字');
+  const hl = (i, n, m, w, s) => { store.delete('up' + id(i)); return ask({ t: 'score', id: id(i), n, m, w, s, k: 'h' }); };
+  hl(50, '石獅', 0, 3, 200); hl(52, 'abc', 0, 5, 240); r = hl(51, '風獅爺', 0, 5, 220); ok('煉獄榜分開記，比層數再比時間', r.hell[0].map(q => q.n + q.w).join() === '風獅爺5,abc5,石獅3' && r.top[0][0].w === 20 && r.top[0].length === 3, r);
+  ok('煉獄不合理的不收', [[0, 31, 300], [0, 3, 10], [6, 3, 300], [0, 0, 300]].every(a => hl(55, '測試員', ...a).why === 'score')); ok('第五張地圖先開好', sc(51, '風獅爺', 4, 5, 100).top[4].length === 1);
+  nm(52, '新名字'); ok('改名後排行榜跟著改', ask({ t: 'top' }).top[0][0].n === '新名字' && ask({ t: 'top' }).hell[0][1].n === '新名字');
   ok('連續上傳會擋', ask({ t: 'score', id: id(56), n: '快手', m: 1, w: 5, s: 100 }).ok === 1 && ask({ t: 'score', id: id(56), n: '快手', m: 1, w: 6, s: 100 }).why === 'busy');
   for (let i = 100; i < 170; i++) sc(i, '名字很長喔' + i, 2, i, 9999); r = ask({ t: 'top' }); ok('每張地圖留 50 名、存得下', r.top[2].length === 50 && r.top[2][0].w === 169 && Buffer.byteLength(prop.get('b2')) < 9000, Buffer.byteLength(prop.get('b2')));
   store.clear(); ask({ t: 'plaza', id: id(60), n: '石獅' }); r = ask({ t: 'plaza', id: id(60), n: '石獅' }); const o = ask({ t: 'plaza', id: id(61), n: '路人' }); ok('廣場裡撞名會提醒，先顯示小風', r.dup === 1 && o.list[0].n === '小風' && o.dup === 0, [r, o]);

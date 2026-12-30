@@ -1,4 +1,4 @@
 <!doctype html><meta charset="utf-8"><title>排行榜檢查</title><pre id="o">檢查中</pre><script type="module">
 const src = await (await fetch('../src/online.js', { cache: 'no-store' })).text(), api = /let API = '([^']+)'/.exec(src)[1];
-try { const r = await (await fetch(api, { method: 'POST', body: JSON.stringify({ t: 'top' }) })).json(); document.getElementById('o').textContent = r.ok ? '排行榜已接通，各地圖人數 ' + r.top.map(l => l.length).join('、') : '廣場程式還是舊版 ' + JSON.stringify(r); } catch (e) { document.getElementById('o').textContent = '連不上 ' + e; }
+try { const r = await (await fetch(api, { method: 'POST', body: JSON.stringify({ t: 'top' }) })).json(); document.getElementById('o').textContent = r.ok ? '排行榜已接通，各地圖人數 ' + r.top.map(l => l.length).join('、')+ (r.hell ? "；煉獄 " + r.hell.map(l => l.length).join("、") : "（煉獄榜還沒更新）") : '廣場程式還是舊版 ' + JSON.stringify(r); } catch (e) { document.getElementById('o').textContent = '連不上 ' + e; }
 </script>

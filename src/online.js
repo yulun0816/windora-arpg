@@ -12,7 +12,7 @@ const ask = async (body, ms = 9000) => { const c = new AbortController, t = setT
 // 暱稱和排行榜。回傳 { ok, why }：used 有人用了、bad 不能用、busy 太忙、net 連不上、old 對方還是舊版
 const call = async body => { try { const o = await ask(body, 15000); return o.ok ? o : { ok: 0, why: o.why || (o.busy ? 'busy' : 'old') }; } catch { return { ok: 0, why: 'net' }; } };
 export const claimName = n => call({ t: 'name', n });
-export const sendScore = (n, m, w, s) => call({ t: 'score', n, m, w, s });
+export const sendScore = (n, m, w, s, k = 'e') => call({ t: 'score', n, m, w, s, k });
 export const getTop = () => call({ t: 'top' });
 // state() 給現在的自己，got(資料) 收別人，連不上時 got(null)
 let state, got;
