@@ -93,9 +93,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 /* 風燈島 0.10 */
 .art{width:25px;height:25px;stroke:none;stroke-linecap:round;filter:drop-shadow(0 2px 1px #210e39aa);pointer-events:none}
-#start h1{position:relative;letter-spacing:.05em;color:#fff0ac;text-shadow:0 2px #ffa241,0 4px #af4826,0 6px #531d37,0 8px 12px #120929,0 0 22px #ff9d48aa}
-#start h1 .art{position:absolute;width:.55em;height:.55em;top:.42em;right:-.55em;filter:drop-shadow(0 0 6px #ff8140)}
-#start h1:after{content:"";position:absolute;width:85%;height:.17em;border-bottom:.045em solid #ffcf75;transform:rotate(-3deg);bottom:-.01em;left:6%;border-radius:50%}
 #start .chip{border-color:#efbf7077;background:#231842db}
 #rot{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:8px;font-size:12px;padding:3px 8px;margin:0;animation:rotHint 3s forwards;pointer-events:none}
 @keyframes rotHint{0%,74%{opacity:1}100%{opacity:0;visibility:hidden}}
@@ -1164,6 +1161,94 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #rkMapArt i{width:34px;height:34px}
 }
 #rank #rkUp{white-space:nowrap}
+/* 風燈島：首頁字標、廟埕按鈕與共用視窗 */
+:root{
+ --fest-trim:#ffda91;
+ --fest-type:#ffefbe;
+ --fest-art:url(festival-icons.webp);
+ --fest-edge:inset 0 0 0 3px #3a1d46,inset 0 0 0 4px #ffd88936,inset 0 9px 28px #fbad7912,0 14px 36px #0e041ea8;
+ --fest-glass:linear-gradient(180deg,#734883 0,#52346f 48%,#3a255e 100%);
+ --fest-red:linear-gradient(180deg,#ff9c51 0,#ff6947 24%,#e5352c 62%,#bc1f31 100%);
+}
+#start h1{width:min(85%,clamp(160px,29dvh,277px));line-height:1;margin:0;text-indent:0;letter-spacing:0;filter:drop-shadow(0 3px 2px #1e082ba6)}
+#start h1 img{width:100%;height:auto;display:block;font:900 24px serif;color:#ffdf88}
+#start .chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:4px 15px 4px 9px;background:linear-gradient(#42254eea,#201235eb);border:1px solid #ecc482a6;box-shadow:inset 0 1px 3px #fff2,0 2px 6px #1c0b3099;font-size:14px;color:#ffeec9}
+#start #lk{margin:0;color:#ffda75;font-variant-numeric:tabular-nums}
+#start #rot{animation:rotHint 3s forwards}
+#start .chip:before,#start .sub:before,.festHead:before{
+ content:"";display:inline-block;flex:none;width:var(--icon,29px);height:var(--icon,29px);background:var(--fest-art) var(--sx) var(--sy)/300% 200% no-repeat;filter:drop-shadow(0 2px 1px #22072199);pointer-events:none
+}
+#start .chip:before{--icon:22px;--sx:100%;--sy:100%}
+#trb,#train{--sx:0%;--sy:0%}
+#grb,#gear,#dex{--sx:50%;--sy:0%}
+#bdb,#bud{--sx:100%;--sy:0%}
+#stb,#set{--sx:0%;--sy:100%}
+#pzb,#join{--sx:50%;--sy:100%}
+#daily,#rank,#sendLink{--sx:100%;--sy:100%}
+#start .sub>.art{display:none}
+#start .row:last-child{gap:6px}
+#start .row:last-child .sub,#start #pzb{
+ --icon:clamp(25px,7.6vw,32px);border-radius:16px;color:#fff1db;gap:4px;white-space:nowrap;
+ background:linear-gradient(180deg,#735599 0%,#503473 47%,#342355 100%);
+ border:1px solid #f2c581;box-shadow:inset 0 2px 0 #ffecd538,inset 0 0 0 3px #28153d52,0 3px 0 #281033,0 5px 9px #18051f96;
+ text-shadow:0 2px 1px #28102e;font-weight:850
+}
+#start .sub.hot::after{width:10px;height:10px;right:3px;top:-4px;border:1px solid #fff0b5;background:radial-gradient(at 30% 25%,#fff7a4,#ff9428 50%,#f94119);box-shadow:0 0 7px #ffb238}
+#start #pzb{border-radius:21px;--icon:32px;gap:6px}
+#start #play,.pop button.go:not(:disabled),dialog button.go:not(:disabled){
+ background:var(--fest-red);border-color:#ffe9a2;color:#fff9d7;text-shadow:0 2px 1px #a92124;
+ box-shadow:inset 0 2px 1px #fff9cf82,inset 0 -3px 0 #8c0f323d,0 4px 0 #821739,0 6px 12px #1804246b
+}
+#start #play{position:relative;min-width:158px;font-weight:900;padding-inline:33px;letter-spacing:1px;box-shadow:inset 0 2px 0 #fff8be88,inset 0 0 0 3px #ffe99a38,0 4px 0 #841534,0 6px 18px #f647254d}
+#start #play:enabled::before,#start #play:enabled::after{content:"";position:absolute;width:11px;height:15px;top:calc(50% - 7px);left:14px;background:#ffe39b;clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%)}
+#start #play:enabled::after{left:auto;right:14px}
+#start .row:last-child .sub:active,#start #pzb:active,#start #play:active,.pop button.go:enabled:active,dialog button.go:enabled:active{transform:translateY(2px);box-shadow:inset 0 3px 6px #3a102657,0 1px 0 #30102d;filter:brightness(.95)}
+:is(#train,#gear,#bud,#dex,#set,#rank,#daily,#join,#sendLink,#move,#wash,#asc,#pause,#camp,#nick)>.panel,dialog:is(#routes,#inspect,#relic){
+ border-color:var(--fest-trim);box-shadow:var(--fest-edge)
+}
+#relic[open]{border-color:var(--r)}
+:is(#train,#gear,#bud,#dex,#set,#rank,#daily,#join,#sendLink,#move,#wash,#asc,#pause,#camp) :is(.shelf,.gh) h2{
+ color:var(--fest-type);text-shadow:0 2px 0 #74263a,0 1px 10px #ffb65742
+}
+.festHead:before{--icon:27px;vertical-align:-5px;margin-right:6px}
+.pop :is(.shelf,.gh) button.sub,#routes #closeRoutes,#inspect #closeInspect,#relic #relicClose{
+ border:1px solid #ebcba6;background:var(--fest-glass);color:#fff3d6;box-shadow:inset 0 2px 0 #fff2,0 2px 0 #1e112e;border-radius:15px
+}
+@media(prefers-reduced-motion:no-preference){
+ #start .sub,button.go,.shelf .sub,.gh .sub{transition:transform .12s ease,filter .15s ease,box-shadow .14s ease}
+ #start #play:enabled::before,#start #play:enabled::after{animation:festStar 3.4s ease-in-out infinite}
+ #start #play:enabled::after{animation-delay:-1.7s}
+ @keyframes festStar{0%,68%,100%{opacity:.85;transform:scale(.85)}83%{opacity:1;transform:scale(1.18)}}
+}
+@media(hover:hover){
+ #start .sub:hover,.go:enabled:hover,.shelf .sub:hover,.gh .sub:hover{filter:brightness(1.14)}
+}
+@media(max-width:380px),(min-aspect-ratio:19/20) and (max-width:700px){
+ #start .row:last-child .sub{--icon:23px;gap:2px;font-size:14px;border-radius:14px}
+ #start .row:last-child{gap:4px}
+ #start #pzb{--icon:26px;padding-inline:12px!important}
+ #start #play{min-width:135px;padding-inline:25px}
+ .festHead:before{--icon:22px;margin-right:4px;vertical-align:-4px}
+ #rank .festHead:before,#daily .festHead:before,#train .festHead:before{display:none}
+}
+@media(max-aspect-ratio:19/20){
+ #start>div:has(#maps:not([hidden])){padding-top:calc(env(safe-area-inset-top) + clamp(8px,3.5vh,40px))}
+ #start:has(#maps:not([hidden])) .chip{margin-top:2px}
+ #start:has(#maps:not([hidden])) .row{margin-top:10px}
+}
+@media(max-aspect-ratio:19/20) and (max-height:700px){
+ #start>div:has(#maps:not([hidden])){padding-top:calc(env(safe-area-inset-top) + 6px)}
+ #start:has(#maps:not([hidden])) .row{margin-top:6px}
+ #start:has(#maps:not([hidden])) .chip{padding:2px 9px 2px 6px}
+ #start .chip:before{--icon:18px}
+}
+@media(min-aspect-ratio:19/20) and (max-height:500px){
+ #start h1{width:min(31vw,46dvh);top:max(6px,env(safe-area-inset-top));left:max(14px,calc(env(safe-area-inset-left) + 8px))}
+ #start .chip{top:calc(max(6px,env(safe-area-inset-top)) + min(10.34vw,15.34dvh) + 3px);left:max(24px,calc(env(safe-area-inset-left) + 14px));margin:0;padding:2px 9px 2px 6px}
+ #start .chip:before{--icon:18px}
+ #start #lk{font-size:16px}
+ #start .row:last-child .sub{--icon:25px}
+}
 </style>
 </head>
 <body>
@@ -1172,7 +1257,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 <div id="msg" aria-live="polite"></div><div id="toast" aria-live="polite"></div><div id="tip" hidden></div>
 <button class="sk" id="dash" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#57d9ff" d="M0 19h19L9 32l28-12L9 6l8 10z"/><path fill="#fffbe2" d="m15 3 24 17-24 17 11-17zM4 10h7l3 3H5zM4 29l2-3h7l-3 3z"/></svg>衝刺</span><u></u></button><button class="sk" id="torn" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#97faff" d="M3 8Q25-1 37 8Q31 14 6 13Q21 16 35 12Q34 22 9 20Q20 24 30 20Q28 26 13 27Q21 30 25 27L15 38Q19 31 11 25L7 18 1 11Z"/><path fill="#fffde2" d="M2 9Q16 15 38 8Q36 16 5 14ZM7 18Q18 23 33 17Q30 24 10 23ZM12 26Q17 29 27 25Q24 32 15 30Z"/></svg>龍捲風</span><u></u></button>
-<div class="pop" id="start"><div><h1>風燈島<svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffcd64" d="M12 4h16v5H12zm0 26h16v4H12zm6 4h4l2 6h-8z"/><rect x="4" y="8" width="32" height="23" rx="10" fill="#f74b38"/><ellipse cx="20" cy="19" rx="8" ry="11" fill="#ff9634"/><path fill="#fff2ae" d="M20 11q-8 10 0 15 8-5 0-15"/></svg></h1><div class="chip">福氣<b id="lk">0</b></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
+<div class="pop" id="start"><div><h1><img src="windora-title.webp" width="900" height="300" alt="風燈島" fetchpriority="high" draggable="false"></h1><div class="chip">福氣<b id="lk">0</b></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
 <div class="how" id="how"><div><b>拖曳移動</b>靠近自動攻擊</div><div><b>快滑衝刺</b>途中無敵</div><div><b>輕點畫面</b>施放龍捲風</div></div>
 <button id="dyb" hidden></button><div id="maps" role="group" aria-label="冒險地圖" hidden>
   <button class="stepMap" id="prevStage" aria-label="上一張地圖"><span>‹</span></button>
@@ -1210,13 +1295,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   </div>
 </div>
 <div class="pop" id="daily" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dyTitle">
-<header class="shelf"><h2 id="dyTitle">每日挑戰</h2><span id="dyClock"></span><button class="sub" id="dyx">關閉</button></header>
+<header class="shelf"><h2 class="festHead" id="dyTitle">每日挑戰</h2><span id="dyClock"></span><button class="sub" id="dyx">關閉</button></header>
 <section><div id="dyMap" class="eventArt"></div><div class="dyRule"><span id="dyIcon"></span><div><b id="dyName"></b><p id="dyDesc"></p></div></div>
 <div class="dyCol"><div id="dyInfo"></div><div id="dyGift"></div></div>
 <small>全服同地圖、同規則，台灣時間午夜換題。</small></section>
 <footer><button class="go" id="dyGo"></button></footer></div></div>
 <div class="pop" id="rank" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="rkTitle">
-<header class="shelf"><h2 id="rkTitle">排行榜</h2><div class="seg" id="rkKind"><button data-k="e">無盡</button><button data-k="h">煉獄</button></div><button class="sub" id="rkx">關閉</button></header>
+<header class="shelf"><h2 class="festHead" id="rkTitle">排行榜</h2><div class="seg" id="rkKind"><button data-k="e">無盡</button><button data-k="h">煉獄</button></div><button class="sub" id="rkx">關閉</button></header>
 <div class="seg" id="rkMaps"></div><div id="rkMapArt" class="eventArt"></div>
 <div id="rkList" tabindex="0" aria-live="polite"></div>
 <footer><button id="rkJump" hidden></button><div id="rkMe" aria-live="polite"></div><button class="go" id="rkUp"></button></footer></div></div>
@@ -1245,10 +1330,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   </div>
 </div>
 
-<div class="pop" id="train" hidden><div class="panel"><header class="shelf"><h2>小風修行</h2><div class="chip">福氣<b id="tlk">0</b></div><button class="sub" id="trx">完成</button></header><div id="trl"></div></div></div>
+<div class="pop" id="train" hidden><div class="panel"><header class="shelf"><h2 class="festHead">小風修行</h2><div class="chip">福氣<b id="tlk">0</b></div><button class="sub" id="trx">完成</button></header><div id="trl"></div></div></div>
 <div class="pop" id="bud" hidden>
   <div class="panel">
-    <header class="shelf"><h2>同行夥伴</h2><span id="palCount"></span><button class="sub" id="bdx">完成</button></header>
+    <header class="shelf"><h2 class="festHead">同行夥伴</h2><span id="palCount"></span><button class="sub" id="bdx">完成</button></header>
     <section id="palLead" aria-label="出戰夥伴" aria-live="polite"></section>
     <div id="bdl" aria-label="夥伴一覽"></div>
     <div class="buddyNote">點選夥伴看大圖、招式與加入條件</div>
@@ -1269,7 +1354,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   </div>
 </dialog>
 
-<div class="pop" id="gear" hidden><div id="turn"><button id="front">拖曳旋轉・點此回正</button></div><div class="panel"><div class="gh"><h2>裝備</h2><div class="chip">福氣<b id="glk">0</b></div><button class="sub" id="gx">完成</button></div><div id="gsum"></div><div id="gsl"></div><div id="gdt"></div><div id="gbag"></div><div class="gf"><span id="gct"></span><button class="gk" id="dxb">圖鑑</button><button id="gbk" hidden></button></div></div></div>
+<div class="pop" id="gear" hidden><div id="turn"><button id="front">拖曳旋轉・點此回正</button></div><div class="panel"><div class="gh"><h2 class="festHead">裝備</h2><div class="chip">福氣<b id="glk">0</b></div><button class="sub" id="gx">完成</button></div><div id="gsum"></div><div id="gsl"></div><div id="gdt"></div><div id="gbag"></div><div class="gf"><span id="gct"></span><button class="gk" id="dxb">圖鑑</button><button id="gbk" hidden></button></div></div></div>
 <div class="pop" id="wash" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="洗能力"><header class="shelf"><h2>洗能力</h2><div class="chip">洗鍊石<b id="wsn">0</b></div><button class="sub" id="wsx">完成</button></header><div id="wsi"></div><div id="wsl"></div><div id="wsr" aria-live="polite"></div><div id="wso"></div></div></div>
 <div class="pop" id="asc" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="升階"><header class="shelf"><h2>升階</h2><div class="chip">同名材料<b id="asn">0</b></div><button class="sub" id="asx">完成</button></header><div id="asi"></div><div id="asr" aria-live="polite"></div><div id="asl"></div></div></div>
 <dialog id="relic" aria-labelledby="relicTitle">
@@ -1283,9 +1368,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <div id="relicInfo" aria-live="polite" tabindex="0"></div>
   </div>
 </dialog>
-<div class="pop" id="dex" hidden><div class="panel"><header class="shelf"><h2>裝備圖鑑</h2><span id="dxn" aria-live="polite"></span><button class="sub" id="dxx">完成</button></header><div id="dexTabs" role="group" aria-label="裝備部位"></div><div id="dxl"></div><div id="dxd" aria-live="polite"></div></div></div>
+<div class="pop" id="dex" hidden><div class="panel"><header class="shelf"><h2 class="festHead">裝備圖鑑</h2><span id="dxn" aria-live="polite"></span><button class="sub" id="dxx">完成</button></header><div id="dexTabs" role="group" aria-label="裝備部位"></div><div id="dxl"></div><div id="dxd" aria-live="polite"></div></div></div>
 <div class="pop" id="set" hidden><div class="panel">
-<header class="shelf"><h2>設定</h2><button class="sub" id="stx">完成</button></header>
+<header class="shelf"><h2 class="festHead">設定</h2><button class="sub" id="stx">完成</button></header>
 <div id="prefs">
 <section><h3>遊戲偏好</h3>
 <button id="snd2">聲音</button><button id="fine">畫質</button><button id="hand">按鈕</button>
@@ -1345,7 +1430,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.35',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.36',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
