@@ -8,7 +8,7 @@ const part=(id,n)=>S[id].slice(0,n);"""
 if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,390,760,d=1.5);g.set_default_timeout(200000);X=lambda c:g.evaluate("()=>{"+W+c+"}");g.evaluate("()=>{self.__stop=1;__t.P.plays=5;__t.P.tips=1;for(const k of['win','win1','win2','win3'])__t.P[k]=[1,1,1,0,0];__t.home();__t.post(false)}")
-    r=g.evaluate("async()=>{const G=await import('./gear.js');const a=Object.values(G.SETS).flatMap(s=>s[1]);return[a.length,new Set(a).size,Object.keys(G.GEAR).every(k=>G.setOf(k)),Object.values(G.SETS).every(s=>new Set(s[1].map(k=>G.slot(k))).size===4)]}");chk('40 件剛好分成 10 套，每套四個部位',r==[40,40,True,True],r)
+    r=g.evaluate("async()=>{const G=await import('./gear.js');const a=Object.values(G.SETS).flatMap(s=>s[1]);return[a.length,new Set(a).size,Object.keys(G.GEAR).every(k=>G.setOf(k)),Object.values(G.SETS).every(s=>new Set(s[1].map(k=>G.slot(k))).size===4)]}");chk('44 件剛好分成 11 套，每套四個部位',r==[44,44,True,True],r)
     r=X("const o=[];for(const n of[1,2]){o.push(kit(part('trav',n),0).mhp)}const q=kit(['hat1','fan1'],0).g.charm;const a=kit(['hat1'],0).g.charm;return[...o,q-a]");chk('2 件：旅人生命、夜行爆擊',r==[106,121,6],r)
     r=X("const f=(L)=>{const G=kit(L,0);G.lit=3;t.bossIn();const b=G.boss;run(110);b.st='walk';b.t=99;b.dizzy=0;const R=Math.random;Math.random=()=>.99;const h=b.hp;t.hurtBoss(100);Math.random=R;return Math.round((h-b.hp)*10)/10};return[f(['fan2']),f(['fan2','cape3'])]");chk('2 件：燈籠王對王傷害',r==[100,108],r)
     r=X("const f=L=>{const G=kit(L,0);G.inv=0;G.icT=99;const h=G.hp;t.harm(20);return h-G.hp};return[f(['fan3']),f(['fan3','cape2'])]");chk('2 件：冰燈后受傷減少',abs(r[1]/r[0]-.92)<.001,r)
