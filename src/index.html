@@ -827,6 +827,84 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #rec .lk{display:inline-block;margin-left:8px;min-height:32px;padding:3px 12px;border-radius:16px;border:1px solid #ffd588;background:#6a3a72;color:#fff2c8;font:inherit;font-weight:800;font-size:14px}
 #toRank{display:block;margin:6px auto 0;min-height:44px;padding:6px 20px}#toRank[hidden]{display:none}
 @media(min-aspect-ratio:19/20) and (max-height:500px){#rank>.panel{width:min(100%,680px);height:100%;gap:4px}#rank .shelf{padding:5px 12px 0}#rank .seg{padding:2px}#rank .seg button{min-height:36px}.rk{min-height:36px}#rank footer{padding:5px 12px 8px}}
+/* 旅程卡與關卡總覽共用七景橫幅和首領圖集 */
+#start>div>*:not(.sp){flex-shrink:0}
+#start #maps,#routeList button{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffda87;border-radius:18px;background:#311c4e;box-shadow:0 3px 10px #0b021b88,inset 0 0 0 3px #fff1c724}
+#start #maps{display:flex;align-items:stretch;width:100%;min-height:96px;touch-action:pan-y;gap:0;margin-top:5px}
+#maps::before,#routeList button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#14092dec 0%,#1e0f39a6 34%,#14082a0a 68%,#13092d45),url(journey.webp) center var(--strip) / 100% 711% no-repeat}
+#maps.locked::before,#routeList .locked::before{filter:saturate(.55) brightness(.76)}
+#start #maps button{background:transparent;touch-action:pan-y;white-space:normal;position:relative;padding:0!important;font-weight:bold;text-shadow:0 2px 4px #14062b}
+#maps .stepMap{width:42px;flex:none;display:grid;place-items:center}
+.stepMap span{width:30px;height:36px;border-radius:13px;background:#190e35a6;display:grid;place-items:center;font:27px/1 system-ui;color:#ffdf9b;border:1px solid #ffdf9b66}
+#allStages{flex:1;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:2px;line-height:1.15}
+#allStages>span:first-child{display:flex;align-items:center;gap:8px;color:#ffe5a9;font-size:12px}
+#stageName{font:900 24px/1.2 Georgia,"Noto Serif TC",serif;letter-spacing:1px}
+#stageMedal{font-size:12px;color:#ffde84}
+#stageMedal svg,#routeList svg,#diffs svg{width:11px;height:13px;vertical-align:-1px;margin-right:3px}
+#bossTag{display:flex;align-items:center;gap:6px;font-size:13px;background:#1c0c32bc;border-radius:20px;padding-right:10px}
+#bossTag i,#routeList i{display:block;width:26px;height:26px;border-radius:50%;border:1px solid #ffdb8b;background:#392356 url(guardians.webp) var(--strip) center/700% 100% no-repeat}
+#start #rec,#stagePreview{margin:4px 0;font-size:14px;padding:3px 8px;line-height:1.45;background:#170d34b8;width:100%;border-radius:12px}
+#stagePreview{display:grid;place-items:center;min-height:70px;color:#ffe2a1}
+#start #returnStage{font-size:18px;padding:8px 14px}
+#start #diffs{gap:2px;padding:3px;background:#160e32dd}
+#start #diffs button{font-size:15px}
+#start #diffs svg{width:10px;margin-right:2px}
+#routes{width:min(92vw,510px);color:white;border:2px solid #efc47e;background:linear-gradient(155deg,#452765,#1b1037);border-radius:22px;padding:10px;max-height:90dvh}
+#routes[open]{display:flex;flex-direction:column}
+#routes::backdrop{background:#0c0424c9}
+#routes header{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px;color:#ffe1a0;font-size:20px}
+#closeRoutes{font-size:15px;min-height:42px;padding:5px 16px}
+#routeList{min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;display:grid;gap:7px;padding:2px}
+#routeList button{min-height:76px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;gap:4px;border-color:#d9bbe24d;text-shadow:0 2px 3px #100722}
+#routeList [aria-pressed=true]{border:2px solid #ffda82;box-shadow:0 0 0 2px #e48d43}
+#routeList b{font-size:18px}
+#routeList span{font-size:13px;color:#ffebb8;background:#170b30b8;border-radius:7px;padding:2px 6px}
+#routeList i{width:48px;height:48px;position:absolute;right:10px;top:calc(50% - 24px)}
+@media(max-aspect-ratio:19/20){
+ #start>div:has(#maps:not([hidden])){padding-top:calc(env(safe-area-inset-top) + 3.7vh)}
+ #start:has(#maps:not([hidden])) h1{font-size:clamp(34px,6.5vh,56px)}
+ #start:has(#maps:not([hidden])) .chip{margin-top:4px}
+ #start #dyb{margin:0;min-height:44px;line-height:1.2}
+ #start:has(#maps:not([hidden])) .row{margin-top:8px}
+}
+@media(max-height:740px){
+ #start #maps{min-height:80px}
+ #stageName{font-size:21px}
+ #bossTag i{width:22px;height:22px}
+ #start #rec{font-size:13px;line-height:1.32}
+ #start #diffs button{min-height:38px}
+}
+@media(max-height:640px) and (max-aspect-ratio:19/20){
+ #start>div:has(#maps:not([hidden])){padding:calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom))}
+ #start:has(#maps:not([hidden])) .chip{padding:2px 10px;font-size:13px}
+ #start:has(#maps:not([hidden])) #lk{font-size:15px}
+ #start:has(#maps:not([hidden])) .row{margin-top:5px}
+}
+@media(min-aspect-ratio:19/20) and (max-height:500px){
+ #start #maps{margin:0;min-height:78px}
+ #start .row{margin-top:5px}
+ #start #rec{margin:3px 0;padding:1px 2px}
+ #start #diffs{padding:2px}
+ #start .hlb{margin:0}
+ #start .hlb button{height:36px;width:40px}
+ #start #dyb{max-width:40vw}
+}
+@media(max-height:350px){
+ #start #maps{min-height:68px}
+ #start #allStages{gap:0}
+ #stageName{font-size:19px}
+ #start #diffs button{min-height:34px}
+ #start .row{margin-top:3px}
+}
+#start #how:not([hidden]){margin-bottom:2px}
+#start #maps:not([hidden])~#stagePreview:not([hidden]){min-height:54px}
+@media(min-aspect-ratio:19/20) and (max-height:500px){
+ #start #how:not([hidden]){display:flex}
+}
+@media(max-width:360px){
+ #routeList span{font-size:12px}
+ #routeList i{right:5px;width:41px;height:41px;top:calc(50% - 20px)}
+}
 </style>
 </head>
 <body>
@@ -837,7 +915,22 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <button class="sk" id="dash" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#57d9ff" d="M0 19h19L9 32l28-12L9 6l8 10z"/><path fill="#fffbe2" d="m15 3 24 17-24 17 11-17zM4 10h7l3 3H5zM4 29l2-3h7l-3 3z"/></svg>衝刺</span><u></u></button><button class="sk" id="torn" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#97faff" d="M3 8Q25-1 37 8Q31 14 6 13Q21 16 35 12Q34 22 9 20Q20 24 30 20Q28 26 13 27Q21 30 25 27L15 38Q19 31 11 25L7 18 1 11Z"/><path fill="#fffde2" d="M2 9Q16 15 38 8Q36 16 5 14ZM7 18Q18 23 33 17Q30 24 10 23ZM12 26Q17 29 27 25Q24 32 15 30Z"/></svg>龍捲風</span><u></u></button>
 <div class="pop" id="start"><div><h1>風燈島<svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffcd64" d="M12 4h16v5H12zm0 26h16v4H12zm6 4h4l2 6h-8z"/><rect x="4" y="8" width="32" height="23" rx="10" fill="#f74b38"/><ellipse cx="20" cy="19" rx="8" ry="11" fill="#ff9634"/><path fill="#fff2ae" d="M20 11q-8 10 0 15 8-5 0-15"/></svg></h1><div class="chip">福氣<b id="lk">0</b></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
 <div class="how" id="how"><div><b>拖曳移動</b>靠近自動攻擊</div><div><b>快滑衝刺</b>途中無敵</div><div><b>輕點畫面</b>施放龍捲風</div></div>
-<button id="dyb" hidden></button><p id="rec"></p><div class="seg" id="maps" style="margin-bottom:6px"></div><div class="seg" id="diffs"></div><div class="row"><button class="go" id="play" disabled>準備中…</button><button class="sub" id="pzb" hidden style="min-height:58px;border-radius:29px;align-self:center"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path stroke="#ffdf86" stroke-width="4" d="M10 35V16m20 0v19M5 20h30"/><path fill="#ff7151" d="M1 8Q14 12 20 3Q26 12 39 8L34 15H6Z"/></svg>廣場</button></div><div class="row"><button class="sub" id="trb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffe9ad" d="M8 6h24v28H8z"/><path stroke="#f87151" stroke-width="5" d="M6 6h28M6 34h28"/><path fill="#d65832" d="m20 10 3 7 6 3-6 3-3 7-3-7-6-3 6-3z"/></svg>修行</button><button class="sub" id="grb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#f55f56" d="M12 7h16l9 24-16 6L4 31Z"/><path fill="#a32b50" d="m18 16 4 18-11-4z"/><path stroke="#ffdb78" stroke-width="4" d="m10 8 10 6 10-6"/><circle cx="20" cy="14" r="4" fill="#fff4b0"/></svg>裝備</button><button class="sub" id="bdb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><g fill="#ffe7bd"><ellipse cx="12" cy="13" rx="5" ry="12" transform="rotate(-14 12 13)"/><ellipse cx="28" cy="13" rx="5" ry="12" transform="rotate(14 28 13)"/><ellipse cx="20" cy="25" rx="16" ry="13"/></g><path stroke="#f38d92" stroke-width="3" d="m11 6 2 8m16-8-2 8"/><path stroke="#552640" stroke-width="4" d="M13 23v2m14-2v2"/><path stroke="#cf6250" stroke-width="2" d="M17 29q3 4 6 0"/></svg>夥伴</button><button class="sub" id="stb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><circle cx="20" cy="20" r="12" fill="none" stroke="#ffe2a7" stroke-width="8"/><circle cx="20" cy="20" r="17" fill="none" stroke="#ffd081" stroke-width="5" stroke-dasharray="6.7 6.65"/></svg>設定</button></div></div></div>
+<button id="dyb" hidden></button><div id="maps" role="group" aria-label="冒險地圖" hidden>
+  <button class="stepMap" id="prevStage" aria-label="上一張地圖"><span>‹</span></button>
+  <button id="allStages" aria-haspopup="dialog" aria-live="polite">
+    <span>地圖總覽 <b id="stageNum"></b><span id="stageMedal"></span></span>
+    <strong id="stageName"></strong>
+    <span id="bossTag"><i aria-hidden="true"></i><span id="stageBoss"></span></span>
+  </button>
+  <button class="stepMap" id="nextStage" aria-label="下一張地圖"><span>›</span></button>
+</div>
+<div id="stagePreview" hidden><b id="stageNeed"></b></div>
+<p id="rec"></p>
+<div class="seg" id="diffs"></div><div class="row"><button id="returnStage" class="go" hidden></button><button class="go" id="play" disabled>準備中…</button><button class="sub" id="pzb" hidden style="min-height:58px;border-radius:29px;align-self:center"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path stroke="#ffdf86" stroke-width="4" d="M10 35V16m20 0v19M5 20h30"/><path fill="#ff7151" d="M1 8Q14 12 20 3Q26 12 39 8L34 15H6Z"/></svg>廣場</button></div><div class="row"><button class="sub" id="trb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#ffe9ad" d="M8 6h24v28H8z"/><path stroke="#f87151" stroke-width="5" d="M6 6h28M6 34h28"/><path fill="#d65832" d="m20 10 3 7 6 3-6 3-3 7-3-7-6-3 6-3z"/></svg>修行</button><button class="sub" id="grb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#f55f56" d="M12 7h16l9 24-16 6L4 31Z"/><path fill="#a32b50" d="m18 16 4 18-11-4z"/><path stroke="#ffdb78" stroke-width="4" d="m10 8 10 6 10-6"/><circle cx="20" cy="14" r="4" fill="#fff4b0"/></svg>裝備</button><button class="sub" id="bdb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><g fill="#ffe7bd"><ellipse cx="12" cy="13" rx="5" ry="12" transform="rotate(-14 12 13)"/><ellipse cx="28" cy="13" rx="5" ry="12" transform="rotate(14 28 13)"/><ellipse cx="20" cy="25" rx="16" ry="13"/></g><path stroke="#f38d92" stroke-width="3" d="m11 6 2 8m16-8-2 8"/><path stroke="#552640" stroke-width="4" d="M13 23v2m14-2v2"/><path stroke="#cf6250" stroke-width="2" d="M17 29q3 4 6 0"/></svg>夥伴</button><button class="sub" id="stb"><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><circle cx="20" cy="20" r="12" fill="none" stroke="#ffe2a7" stroke-width="8"/><circle cx="20" cy="20" r="17" fill="none" stroke="#ffd081" stroke-width="5" stroke-dasharray="6.7 6.65"/></svg>設定</button></div></div></div>
+<dialog id="routes" aria-labelledby="routesTitle">
+  <header><strong id="routesTitle">冒險地圖</strong><button class="sub" id="closeRoutes" autofocus>關閉</button></header>
+  <div id="routeList"></div>
+</dialog>
 <div id="veil"></div>
 <div class="pop" id="pick" role="dialog" aria-modal="true" aria-labelledby="pt" aria-describedby="pickStage" tabindex="-1" hidden><div>
 <header><span id="pickStage"></span><h2 id="pt"></h2></header>
@@ -961,7 +1054,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.31',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.32',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

@@ -967,8 +967,17 @@ function draw(dt) {
     G.a = turnAngle + spinA;
     hero.rotation.y = G.a;
     spinA *= Math.exp(-dt * 4);
-  } else if (menu) { const wide = VW / VH > .95, w = wide ? 3 : .5; C.position.set(Math.sin(gt * .22) * .9 + w, 2.3, G.z + (wide ? 7.5 : P.plays ? (VH < 741 ? 12.5 : 10.5) : 9));
-    look.set(w, wide ? 1.5 : P.plays ? (VH < 741 ? -.13 : .38) : .85, G.z); }
+  } else if (menu) {
+    const wide = VW / VH >= .95, w = wide ? 3 : .5;
+    C.position.set(Math.sin(gt * .22) * .9 + w, 2.3, G.z + (wide ? 7.5 : 10.5));
+    look.set(w, wide ? 1.5 : 1.36, G.z);
+    if (!wide) {
+      // 角色構圖只使用標題與操作區中間的空間，煉獄多一列時也保留月兔的臉。
+      const gap = stageSpace.getBoundingClientRect();
+      C.zoom = Math.max(.48, Math.min(1.12, gap.height * 2.42 / VH, VW * 2.18 / VH));
+      C.setViewOffset(VW, VH, 0, (VH-gap.top-gap.bottom)/2, VW, VH);
+    }
+  }
   { // 運鏡：k 是電影鏡頭的比重，0 就是平常的鏡頭
     const won = mode === 'end' && G.win && !G.en && b && !calm, inn = cine.t > 0 && mode === 'play' && b; let k = 0, p = 0;
     if (inn) { p = 1 - cine.t / cine.T; k = ease(clamp((cine.T - cine.t) / .5, 0, 1)) * ease(clamp(cine.t / .45, 0, 1)); }
@@ -978,7 +987,7 @@ function draw(dt) {
     if (k > .45) { if (gapTo(b, cine.a, cine.d, G.x, G.z) < 2.6) hero.visible = false; if (G.bd && gapTo(b, cine.a, cine.d, G.pal.x, G.pal.z) < 2.4) pals[G.bd].visible = false; for (const o of BK) if (!o.dead && gapTo(b, cine.a, cine.d, o.x, o.z) < o.r + 1.9) o.m.visible = false; }
     const film = inn ? 1 : won && G.endT > .5 ? 2 : 0; if (film !== cine.on) { cine.on = film; document.body.classList.toggle('cine', film > 0); document.body.classList.toggle('cineW', film === 2); }
   }
-  if (!gearOn && C.view?.enabled) { C.zoom = 1; C.clearViewOffset(); }
+  if (!gearOn && (!menu || VW / VH >= .95) && C.view?.enabled) { C.zoom = 1; C.clearViewOffset(); }
   C.lookAt(look); world.dome.position.set(C.position.x, 0, C.position.z); if (menu) uBolt.value *= .9; { const q = 24 / 1024, X = Math.round(cam.x / q) * q, Y = Math.round(cam.z / q) * q; sun.target.position.set(X, 0, Y); sun.position.set(X + sunD.x, sunD.y, Y + sunD.z); }
   post.tick(dt); if (P.fine > 1 || menu || drawN++ % 2 === 0) rn.shadowMap.needsUpdate = true;
   if (usePost) post.render(S, C); else rn.render(S, C); overlay(dt);
@@ -1130,7 +1139,91 @@ const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`;
 const home = () => { if (G?.plaza) plazaOff(); if (DAY) { DAY = null; setKey(P.map); swapWorld(P.map); } start(); mode = 'menu'; G.a = .16; Object.assign(G.pal, { x: G.x + 1.38, z: G.z + .55, a: -.12 }); const w = rec().win.some(Boolean); world.zones.forEach(z => z.set(w)); light(w ? .25 : 1.6, 1); world.sky.forEach(s => { s.visible = w; s.position.y = s.dl * 6 - 2; }); for (const i of ['hud', 'dash', 'torn', 'tip']) $(i).hidden = true; $('start').hidden = false; $('msg').style.opacity = 0; msgT = 0; setMood(0); homeUI(); };
 // 換地圖：先蓋上淡入畫面，再換，手機才不會看起來當掉
 const setMap = i => { if (!mapOpen(i)) return; P.map = i; if (!open(P.diff)) P.diff = 0; save(); setKey(i); swapWorld(i); home(); };
-$('maps').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || +b.dataset.i === P.map) return; $('veil').classList.add('on'); setTimeout(() => { setMap(+b.dataset.i); requestAnimationFrame(() => setTimeout(() => $('veil').classList.remove('on'), 120)); }, 260); };
+// 預覽鎖定關卡時，只換卡面，不更動 P、場景或出發目的地。
+const stageSpace = document.querySelector('#start .sp');
+let stageIndex = 0, changingStage = false;
+const padStage = i => String(i+1).padStart(2,'0');
+const lockIcon = '<svg aria-hidden="true" viewBox="0 0 16 18"><path d="M4 8V6a4 4 0 1 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="7" width="14" height="10" rx="3" fill="currentColor"/></svg>';
+function stageArt(el,i) {
+  el.style.setProperty('--strip', (i / (MAPS.length-1) * 100) + '%');
+  el.classList.toggle('locked',!mapOpen(i));
+}
+function stageCard(i) {
+  stageIndex = i;
+  const m = MAPS[i], locked = !mapOpen(i);
+  stageArt($('maps'),i);
+  $('stageNum').textContent = padStage(i)+' / '+padStage(MAPS.length-1);
+  $('stageName').textContent = m.name;
+  $('stageBoss').textContent = m.boss;
+  $('stageMedal').innerHTML = locked ? lockIcon+'未解鎖' : rec(i).win[4] ? '◆ 煉獄通關' : rec(i).win.some(Boolean) ? '✓ 已通關' : '';
+  $('stagePreview').hidden = !locked;
+  $('stageNeed').textContent = LOCK[i]+'即可解鎖';
+  for (const id of ['rec','diffs','play']) $(id).hidden = locked || (id==='diffs' && !P.plays);
+  $('returnStage').hidden = !locked;
+  $('returnStage').textContent = '回到'+MAPS[P.map].name;
+}
+function visitStage(i) {
+  if (changingStage || mode !== 'menu') return;
+  if (!mapOpen(i) || i === P.map) return stageCard(i);
+  changingStage = true;
+  const focused = document.activeElement;
+  $('start').inert = true;
+  $('veil').classList.add('on');
+  setTimeout(() => {
+    setMap(i);
+    requestAnimationFrame(() => setTimeout(() => {
+      $('veil').classList.remove('on');
+      $('start').inert = changingStage = false;
+      if ($('maps').contains(focused)) focused.focus({preventScroll:true});
+    },120));
+  },240);
+}
+function shiftStage(d) { visitStage((stageIndex + MAPS.length + d) % MAPS.length); }
+$('returnStage').onclick = () => stageCard(P.map);
+$('prevStage').onclick = () => shiftStage(-1);
+$('nextStage').onclick = () => shiftStage(1);
+$('maps').onkeydown = e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  shiftStage(e.key === 'ArrowRight' ? 1 : -1);
+};
+let stageDrag, swipedAt = -Infinity;
+$('maps').onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  stageDrag = [e.pointerId,e.clientX,e.clientY];
+  e.target.setPointerCapture(e.pointerId);
+};
+$('maps').onpointercancel = () => { stageDrag = null; };
+$('maps').onpointerup = e => {
+  if (stageDrag?.[0] !== e.pointerId) return;
+  const dx = e.clientX-stageDrag[1], dy = e.clientY-stageDrag[2];
+  stageDrag = null;
+  if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy)*1.4) return;
+  swipedAt = performance.now();
+  shiftStage(dx < 0 ? 1 : -1);
+};
+$('maps').addEventListener('click',e=>{
+  if (e.detail && performance.now()-swipedAt < 320) e.stopImmediatePropagation();
+},true);
+$('allStages').onclick = () => {
+  const list = $('routeList');
+  list.replaceChildren();
+  MAPS.forEach((m,i)=>{
+    const item = document.createElement('button');
+    item.type='button';
+    stageArt(item,i);
+    item.setAttribute('aria-pressed',String(i===stageIndex));
+    const R = rec(i);
+    const status = !mapOpen(i) ? lockIcon+LOCK[i] : R.win[4] ? '◆ 煉獄通關' : R.win.some(Boolean) ? '✓ 已通關' : '尚未通關';
+    item.innerHTML = '<b>'+padStage(i)+'　'+m.name+'</b><span>'+status+'</span><i aria-hidden="true"></i>';
+    item.onclick = () => { $('routes').close(); visitStage(i); };
+    list.append(item);
+  });
+  $('routes').showModal();
+  list.children[stageIndex].scrollIntoView({block:'nearest'});
+};
+$('closeRoutes').onclick = () => $('routes').close();
+
 // 分享的網址只有目的地，不帶暱稱、玩家編號或存檔。
 const gameUrl = 'https://yulun0816.github.io/windora-arpg/';
 function showLink(invite) {
@@ -1224,11 +1317,11 @@ const dayGo = () => { const q = daily(); DAY = { ...q, di: dayDiff(q.map) }; unl
 $('dyb').onclick = () => { unlock(); dayUI(); $('daily').hidden = false; $('dyGo').focus({ preventScroll: true }); }; $('dyx').onclick = () => { $('daily').hidden = true; dayUI(); }; $('dyGo').onclick = dayGo;
 $('daily').addEventListener('keydown', e => { if (e.key === 'Escape') return $('dyx').click(); if (e.key !== 'Tab') return; e.preventDefault(); (e.target === $('dyGo') ? $('dyx') : $('dyGo')).focus(); });
 const hlBox = () => { const n = P.hs[P.map], m = Math.min(HLMAX, P.hl[P.map] + 1), pc = i => Math.round(HLUP[i] * (n - 1) * 100); return `<span class="hlb"><button data-h="-1" aria-label="低一層"${n < 2 ? ' disabled' : ''}>‹</button><span><b>第 ${n} 層</b><small>${n > 1 ? `怪生命 ＋${pc(0)}%・傷害 ＋${pc(2)}%` : '王會連續出招'}</small></span><button data-h="1" aria-label="高一層"${n >= m ? ' disabled' : ''}>›</button></span>${P.hl[P.map] ? `破到第 <b>${P.hl[P.map]}</b> 層　` : ''}`; };
-const homeUI = () => { dayUI(); const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').hidden = !canPlaza(); $('maps').hidden = !P.plays; $('maps').innerHTML = MAPS.map((m, i) => `<button data-i="${i}" class="${i === P.map ? 'on' : ''}" aria-pressed="${i === P.map}"${mapOpen(i) ? '' : ' disabled'}>${rec(i).win[4] ? '<u class="fire" aria-label="破過煉獄">🔥</u>' : ''}${m.sh}${mapOpen(i) ? '' : '<small>未開放</small>'}</button>`).join('');
+const homeUI = () => { dayUI(); const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').hidden = !canPlaza(); $('maps').hidden = false; stageCard(P.map);
   $('how').hidden = !!P.tips; $('lk').textContent = P.luck; $('trb').classList.toggle('hot', canBuy()); $('grb').classList.toggle('hot', P.bag.some(i => i.n) || canClaim()); $('bdb').classList.toggle('hot', own('king') && P.met < 1 || own('ice') && P.met < 2 || own('thunder') && P.met < 3 || own('lion') && P.met < 4 || own('dragon') && P.met < 5 || own('cedar') && P.met < 6 || own('fort') && P.met < 7); $('diffs').hidden = !P.plays;
-  $('diffs').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" class="${i === P.diff ? 'on' : ''}${i === 4 ? ' hell' : ''}" aria-pressed="${i === P.diff}"${open(i) ? '' : ' disabled'}>${d.name}${open(i) ? '' : '<small>未開放</small>'}</button>`).join('');
-  if (P.diff === 3) { $('rec').innerHTML = `${MAPS[P.map].name}：每 5 波一隻王，撐越久福氣越多<br>${P.deep[P.map] ? `最佳 <b>${P.deep[P.map]} 波</b>` : '還沒有紀錄'}${canPlaza() ? '<button class="lk">排行榜</button>' : ''}`; return; }
-  const b = R.best[P.diff]; $('rec').innerHTML = !P.plays ? '點亮三座燈塔，把燈籠王引出來' : `${(i => i > 0 && P.plays ? `<span class="nx">${LOCK[i]}，就開放${MAPS[i].name}</span><br>` : '')(MAPS.findIndex((_, i) => !mapOpen(i)))}${P.diff === 4 && P.hl[P.map] ? hlBox() : MAPS[P.map].note[P.diff] + '<br>'}${b ? `最快 <b>${mmss(b)}</b>　` : ''}${P.diff === 4 && P.hl[P.map] && canPlaza() ? '<button class="lk">排行榜</button>' : R.top[P.diff] ? `最高 <b>Lv ${R.top[P.diff]}</b>` : '還沒有紀錄'}`;
+  $('diffs').innerHTML = DIFF.map((d, i) => `<button data-i="${i}" class="${i === P.diff ? 'on' : ''}${i === 4 ? ' hell' : ''}" aria-pressed="${i === P.diff}"${open(i) ? '' : ' disabled'}>${open(i) ? '' : lockIcon}${d.name}</button>`).join('');
+  if (P.diff === 3) { $('rec').innerHTML = `每 5 波一隻王，撐越久福氣越多<br>${P.deep[P.map] ? `最佳 <b>${P.deep[P.map]} 波</b>` : '還沒有紀錄'}${canPlaza() ? '<button class="lk">排行榜</button>' : ''}`; return; }
+  const b = R.best[P.diff]; $('rec').innerHTML = !P.plays ? '點亮三座燈塔，把燈籠王引出來' : `${P.diff === 4 && P.hl[P.map] ? hlBox() : MAPS[P.map].note[P.diff] + '<br>'}${b ? `最快 <b>${mmss(b)}</b>　` : ''}${P.diff === 4 && P.hl[P.map] && canPlaza() ? '<button class="lk">排行榜</button>' : R.top[P.diff] ? `最高 <b>Lv ${R.top[P.diff]}</b>` : '還沒有紀錄'}`;
 };
 // 修行與裝備共用的徽章
 const motifs = {
