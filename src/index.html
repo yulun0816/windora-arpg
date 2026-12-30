@@ -1398,6 +1398,40 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #gear #gdt:not(:has(.emptyGear)){height:auto}
  #gear .gearText{flex:auto}
 }
+#start .chip:has(#listen){padding-right:4px;gap:5px}
+#listen{position:relative;display:inline-flex;align-items:center;gap:4px;font:700 13px system-ui;background:#ffd583;color:#401d36;min-height:26px;border-radius:18px;padding:2px 9px;margin-left:2px}
+#listen:before{content:"";position:absolute;inset:-8px -2px}
+#listen svg{width:15px;height:15px;fill:currentColor}
+#listen[aria-pressed=true]{background:#305056;color:#b3ffeb}
+#listen[aria-pressed=false]{background:#584168;color:#ffecdd}
+.mixRow{display:grid;grid-template-columns:auto minmax(0,1fr) 50px;align-items:center;gap:10px;color:#ffe8bb;font-size:15px;min-height:40px;padding:0 10px}
+.mixRow input{width:100%;min-width:0;accent-color:#ffc46a;touch-action:pan-y;height:34px;margin:0}
+.mixRow output{text-align:right;font-variant-numeric:tabular-nums}
+.mixRow:has(:disabled){opacity:.6}
+#veil{display:grid;place-items:center;z-index:1000;visibility:hidden;transition:opacity .16s,visibility 0s .16s;
+ background:radial-gradient(ellipse at 50% 36%,#492552,#1b1034 61%,#100923)}
+#veil.on{visibility:visible;pointer-events:auto;transition-delay:0s}
+#journeyCard{width:min(86vw,480px,146dvh);color:#ffe2ab;text-align:center;border-radius:23px;border:2px solid #ffcf80;overflow:hidden;
+ box-shadow:0 0 0 4px #341d43,0 0 0 5px #db95595e,0 12px 40px #0c052d;background:#271538}
+#journeyView{position:relative;aspect-ratio:4.4;min-height:100px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6%;
+ background:linear-gradient(90deg,#190c2be6,#200c2d44 61%,transparent),url(journey.webp) center var(--strip)/100% 711% no-repeat;text-shadow:0 2px 4px #180722}
+#journeyView small{font-size:13px;font-weight:bold;letter-spacing:2px}
+#journeyName{color:#fff4d7;font-size:clamp(23px,5vw,32px);letter-spacing:2px}
+#journeyFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 5%;border-top:1px solid #efbc6b;font-size:14px;font-weight:750}
+#journeyBoss{display:flex;gap:7px;align-items:center;color:#fff4e1}
+#journeyBoss:before{content:"";width:34px;height:34px;border:1px solid #ffe1ae;border-radius:50%;background:url(guardians.webp) var(--strip) center/700% 100%}
+#journeyLight{display:inline-block;vertical-align:middle;width:25px;height:25px;background:var(--fest-art) 100% 100%/300% 200%}
+@media(prefers-reduced-motion:no-preference){
+ #veil.on #journeyLight{animation:guideLight .65s ease-in-out infinite alternate}
+ @keyframes guideLight{from{transform:translateY(2px)}to{transform:translateY(-3px);filter:drop-shadow(0 0 5px #ffaf41)}}
+}
+@media(prefers-reduced-motion:reduce){#veil{transition:none}}
+@media(max-height:500px) and (min-aspect-ratio:19/20){#start .chip:has(#listen){left:max(8px,env(safe-area-inset-left));font-size:12px}#listen{font-size:12px;padding-inline:6px}}
+#veil:not(.on) #journeyCard{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ #veil.on #journeyCard{animation:journeyIn .14s .1s backwards}
+ @keyframes journeyIn{from{opacity:0;transform:translateY(5px)}}
+}
 </style>
 </head>
 <body>
@@ -1406,7 +1440,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 <div id="msg" aria-live="polite"></div><div id="toast" aria-live="polite"></div><div id="tip" hidden></div>
 <button class="sk" id="dash" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#57d9ff" d="M0 19h19L9 32l28-12L9 6l8 10z"/><path fill="#fffbe2" d="m15 3 24 17-24 17 11-17zM4 10h7l3 3H5zM4 29l2-3h7l-3 3z"/></svg>衝刺</span><u></u></button><button class="sk" id="torn" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#97faff" d="M3 8Q25-1 37 8Q31 14 6 13Q21 16 35 12Q34 22 9 20Q20 24 30 20Q28 26 13 27Q21 30 25 27L15 38Q19 31 11 25L7 18 1 11Z"/><path fill="#fffde2" d="M2 9Q16 15 38 8Q36 16 5 14ZM7 18Q18 23 33 17Q30 24 10 23ZM12 26Q17 29 27 25Q24 32 15 30Z"/></svg>龍捲風</span><u></u></button>
-<div class="pop" id="start"><div><h1><img src="windora-title.webp" width="900" height="300" alt="風燈島" fetchpriority="high" draggable="false"></h1><div class="chip">福氣<b id="lk">0</b></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
+<div class="pop" id="start"><div><h1><img src="windora-title.webp" width="900" height="300" alt="風燈島" fetchpriority="high" draggable="false"></h1><div class="chip">福氣<b id="lk">0</b><button id="listen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4 21 1v15a4 4 0 1 1-2-3.46V7L10 9v10a4 4 0 1 1-2-3.46Z"/></svg><span>開啟聲音</span></button></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
 <div class="how" id="how"><div><b>拖曳移動</b>靠近自動攻擊</div><div><b>快滑衝刺</b>途中無敵</div><div><b>輕點畫面</b>施放龍捲風</div></div>
 <button id="dyb" hidden></button><div id="maps" role="group" aria-label="冒險地圖" hidden>
   <button class="stepMap" id="prevStage" aria-label="上一張地圖"><span>‹</span></button>
@@ -1424,7 +1458,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <header><strong id="routesTitle">冒險地圖</strong><button class="sub" id="closeRoutes" autofocus>關閉</button></header>
   <div id="routeList"></div>
 </dialog>
-<div id="veil"></div>
+<div id="veil" role="status" aria-live="polite" aria-atomic="true" aria-hidden="true">
+ <div id="journeyCard">
+  <div id="journeyView"><small id="journeyNo"></small><strong id="journeyName"></strong></div>
+  <div id="journeyFoot"><span id="journeyBoss"></span><span><i id="journeyLight"></i> 地圖載入中…</span></div>
+ </div>
+</div>
 <div class="pop" id="pick" role="dialog" aria-modal="true" aria-labelledby="pt" aria-describedby="pickStage" tabindex="-1" hidden><div>
 <header><span id="pickStage"></span><h2 id="pt"></h2></header>
 <div id="cards"></div>
@@ -1522,7 +1561,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <header class="shelf"><h2 class="festHead">設定</h2><button class="sub" id="stx">完成</button></header>
 <div id="prefs">
 <section><h3>遊戲偏好</h3>
-<button id="snd2">聲音</button><button id="fine">畫質</button><button id="hand">按鈕</button>
+<button id="snd2">聲音</button><label class="mixRow">音樂<input type="range" id="bgm" min="0" max="100" step="5"><output id="bgmValue" for="bgm"></output></label><label class="mixRow">音效<input type="range" id="effects" min="0" max="100" step="5"><output id="effectsValue" for="effects"></output></label><button id="fine">畫質</button><button id="hand">按鈕</button>
 <p>移動時，用另一指輕點放龍捲風、滑動衝刺。手機發熱時可切換為省電畫質。</p></section>
 <section><h3>分享與安裝</h3>
 <button id="shareGame">分享風燈島</button>
@@ -1579,7 +1618,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.38',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.39',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
