@@ -1326,6 +1326,78 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  #end #lootl>div:only-child img{grid-row:1/3}
  #end #lootl>div:only-child u{right:auto;left:26px}
 }
+/* 裝備內容與操作分區，說明可使用整列寬度。 */
+#gear #gdt:not(:has(.emptyGear)){
+ display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:8px 10px;
+ font-variant-numeric:tabular-nums
+}
+.gearText{overflow-y:auto;min-height:0;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#9d7b68 #eddfce}
+#gear .gn{justify-content:space-between;gap:4px 2px}
+#gear .gn #enlarge{padding-inline:7px;gap:4px;white-space:nowrap}
+#gear #gas{padding:3px 8px;white-space:nowrap}
+#gear .gearMain{display:flex;gap:6px;align-items:baseline;color:#482858;margin:4px 0 1px;font-weight:850;line-height:1.35}
+#gear .gearMain span,.gearUnit{display:inline-block;white-space:nowrap}
+#gear .sp2{display:block;line-height:1.38;text-wrap:balance}
+#gear .afx{gap:4px}
+#gear .afx span{padding-inline:6px}
+#gear #gdt .stb p{display:grid;grid-template-columns:auto 1fr;align-items:start;text-wrap:pretty;line-height:1.4}
+#gear .stb p i{white-space:nowrap}
+#gear .stb p.on i{background:#af5018}
+#gear #gdt .gb{position:static;flex:none;padding:0;gap:4px;margin-top:6px}
+#gear #gdt .gb button{white-space:nowrap;min-width:0;padding:4px 1px;line-height:1.15;font-size:14px}
+#gear #gdt .gb small{white-space:nowrap;overflow-wrap:normal;font-size:12px}
+#relicInfo .effects{display:flex;gap:5px;flex-wrap:wrap}
+#relicInfo .effects span{padding:2px 7px;color:#ffeab9;border-radius:7px;background:#fff1;white-space:nowrap;font-size:14px}
+#relicInfo p,#asr .asv span{text-wrap:pretty}
+@media(max-aspect-ratio:19/20){
+ #gear>.panel{width:min(100%,510px)}
+ #gear #gdt:not(:has(.emptyGear)){flex:0 1 auto;min-height:178px}
+ #gear #gbag{min-height:74px}
+}
+@media(min-aspect-ratio:19/20){
+ #gear{grid-template-columns:minmax(0,1fr) min(71%,790px)}
+ #gear>.panel{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ #gear #gdt:not(:has(.emptyGear)){height:100%}
+ #gear .gearText{flex:1}
+ #gear .gf{gap:4px}
+}
+@media(min-aspect-ratio:19/20) and (max-width:720px){
+ #gear{grid-template-columns:minmax(0,1fr) 77%}
+ #gear>.panel{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+}
+@media(max-height:630px){
+ #gear>.panel{gap:4px;padding-block:5px max(6px,env(safe-area-inset-bottom))}
+ #gear #gdt:not(:has(.emptyGear)){padding:5px 7px}
+ #gear .gn #enlarge,#gear #gas{min-height:32px;padding-block:2px}
+ #gear .gearMain{margin:2px 0 0}
+ #gear #gdt .gb{margin-top:4px}
+ #gear #gdt .stb p{line-height:1.3}
+}
+@media(max-width:360px),(max-aspect-ratio:19/20) and (max-height:600px){
+ #gear #gbag{min-height:68px}
+ #gear>.panel{padding-inline:6px}
+}
+@media(min-aspect-ratio:19/20) and (max-height:360px){
+ #gear #gsl button{min-height:32px}
+ #gear #gsl :is(img,i){width:24px;height:24px}
+ #gear .gh .chip{padding-block:1px}
+ #gear #gdt .gb small{font-size:11px}
+ #gear #gdt .gb button{font-size:13px}
+}
+#gear .gearMain .up{color:#147349}
+#gear .gearMain .dn{color:#a6342a}
+#gear .gearMain span:not(.mt){font-size:13px;background:#4a24550e;border-radius:7px;padding-inline:6px}
+.gearText{
+ background:linear-gradient(#fff6e4 38%,transparent) top/100% 18px local,
+ linear-gradient(transparent,#fff6e4 62%) bottom/100% 18px local,
+ linear-gradient(#6d391b3b,transparent) top/100% 7px scroll,
+ linear-gradient(transparent,#6d391b3b) bottom/100% 7px scroll;
+ background-repeat:no-repeat
+}
+@media(min-aspect-ratio:19/20) and (min-height:475px){
+ #gear #gdt:not(:has(.emptyGear)){height:auto}
+ #gear .gearText{flex:auto}
+}
 </style>
 </head>
 <body>
@@ -1507,7 +1579,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.37',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.38',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
