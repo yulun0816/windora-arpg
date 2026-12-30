@@ -16,7 +16,7 @@ if __name__=='__main__':
     chk('紀錄不會變少',X(N+"t.P.deep=[9,0,0];const G=go(3);G.dc=2;t.finish(false);return t.P.deep[0]")==9)
     chk('回普通模式一切照舊',X(N+"t.P.diff=0;t.start();const G=t.G;return !G.en&&G.bk===undefined&&G.di===0"))
     chk('怪最多不超過 24 隻',X(N+"let m=0;for(const w of[19,24,33]){const G=go(w);for(let i=0;i<500;i++){G.hp=G.mhp;G.inv=1;G.atk=9;G.palT=9;t.step(.016);m=Math.max(m,t.E.length)}}self.__m=m;return m<=24"),X("return self.__m"))
-    r=X("const t=__t,c=t.toCode();t.P.deep=[0,0,0];const a=t.fromCode(c)&&t.P.deep[0]===9;const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));delete o.deep;const q=t.fromCode('WD1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))));return a&&q&&t.P.deep.join()==='0,0,0,0'");chk('搬進度、舊存檔',r)
+    r=X("const t=__t,c=t.toCode();t.P.deep=[0,0,0];const a=t.fromCode(c)&&t.P.deep[0]===9;const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));delete o.deep;const q=t.fromCode('WD1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o)))));return a&&q&&t.P.deep.join()==='0,0,0,0,0'");chk('搬進度、舊存檔',r)
     b.close()
     FIT="q=>[...document.querySelectorAll(q)].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1&&r.left>=-1&&b.scrollWidth<=b.clientWidth+1})"
     I=Image.new('RGB',(2000,760+360));x=0

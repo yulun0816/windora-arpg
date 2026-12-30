@@ -8,7 +8,7 @@ if __name__=='__main__':
     chk('沒打贏過王就不出現',X("const t=__t;self.__stop=1;t.home();const a=document.getElementById('dyb').hidden;t.P.win=[1,0,0];t.P.plays=2;t.home();return a&&!document.getElementById('dyb').hidden"))
     chk('台灣半夜 12 點換日',X("const k=__t.dayKey,a=Date.parse('2026-12-28T23:59:59+08:00');return k(a+1000)===k(a)+1&&k(a)===k(Date.parse('2026-12-28T00:00:00+08:00'))"))
     r=X("const t=__t,o=[];for(let k=20000;k<20000+7*60;k++)o.push(t.daily(k));let same=0;for(let i=1;i<o.length;i++)if(o[i].rule===o[i-1].rule)same++;let bad=0;for(let i=0;i<o.length;i++){}const c={};o.forEach(q=>{c[q.rule+q.map]=(c[q.rule+q.map]||0)+1});return[same,Object.keys(c).length,JSON.stringify(t.daily(20710))===JSON.stringify(t.daily(20710)),Math.min(...Object.values(c)),Math.max(...Object.values(c))]")
-    chk('連續兩天規則不同、28 種組合都會出現、同一天結果固定',r[0]==0 and r[1]==28 and r[2],r);print(r)
+    chk('連續兩天規則不同、35 種組合都會出現、同一天結果固定',r[0]==0 and r[1]==35 and r[2],r);print(r)
     S="const day=(rule,map=0,di=0,k=t.dayKey())=>{t.DAY={k,rule,map,di};t.swapWorld(map);t.start();return t.G};const run=n=>{for(let i=0;i<n;i++){t.G.hp=t.G.mhp;t.G.sp=99;if(t.mode==='pick')t.choose(0);t.step(.016)}};const E1=()=>{t.E.length=0;const e=t.spawn('cloud',t.G.x,t.G.z-3);e.born=0;e.hp=e.mhp=9999;return e};"
     chk('龍捲風日不砍、冷卻短、抽不到風刃能力',X(N+S+"const G=day('torn');G.palT=99;E1();run(90);const a=G.cut===0;t.torn();const c=G.tCd<4;let q=1;for(let i=0;i<60;i++){t.showPick(false);if(t.G.offer.some(k=>t.RULES.torn.ban.includes(k)))q=0;t.G.offer[0]='heal';t.choose(0);t.G.up={}}return a&&c&&q===1"))
     chk('玻璃小風生命一半、是整數',X(N+S+"t.P.tr.hp=5;t.P.tr.hp=t.P.tr.hp;const G=day('glass');const h=G.mhp;t.P.tr.hp=0;return h===58"),X("return __t.G.mhp"))

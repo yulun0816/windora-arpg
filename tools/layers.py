@@ -4,7 +4,7 @@ from bot import *
 mp,n=int(A[0]),int(A[1]);LS=list(map(int,A[2].split(',')));J=int(A[3]) if len(A)>3 else 0;W_=int(A[4]) if len(A)>4 else 1
 K=['hat2 fan1 cape1 charm4','hat6 fan5 cape4 charm0','hat5 fan5 cape5 charm5','hat3 fan3 cape2 charm0']
 AF=["()=>[]","s=>GM.fillAf({r:3,k:'x',id:1}).a","s=>['atk','as','bs'].map(k=>[k,3])"][W_]
-W=BOT.replace("(sk)=>{","async(sk)=>{const GM=await import('./gear.js');const AFN="+AF+";",1).replace("for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0})","for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0,j:sk.j,a:AFN(k)});t.P.hl=[9,9,9,9];t.P.hs=[sk.hs,sk.hs,sk.hs,sk.hs]")
+W=BOT.replace("(sk)=>{","async(sk)=>{const GM=await import('./gear.js');const AFN="+AF+";",1).replace("for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0})","for(const k of sk.kit)t.addItem({k,r:sk.gr,p:sk.gp||0,j:sk.j,a:AFN(k)});t.P.hl=t.P.hl.map(()=>9);t.P.hs=t.P.hs.map(()=>sk.hs)")
 assert 'sk.hs' in W
 with sync_playwright() as p:
   b,g=page(p,200,300)
