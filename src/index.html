@@ -804,7 +804,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #start>div>*:not(.sp){flex-shrink:0}
 #start #maps,#routeList button{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffda87;border-radius:18px;background:#311c4e;box-shadow:0 3px 10px #0b021b88,inset 0 0 0 3px #fff1c724}
 #start #maps{display:flex;align-items:stretch;width:100%;min-height:96px;touch-action:pan-y;gap:0;margin-top:5px}
-#maps::before,#routeList button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#14092dec 0%,#1e0f39a6 34%,#14082a0a 68%,#13092d45),url(journey.webp) center var(--strip) / 100% 711% no-repeat}
+#maps::before,#routeList button::before,.eventArt::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#14092dec 0%,#1e0f39a6 34%,#14082a0a 68%,#13092d45),url(journey.webp) center var(--strip) / 100% 711% no-repeat}
 #maps.locked::before,#routeList .locked::before{filter:saturate(.55) brightness(.76)}
 #start #maps button{background:transparent;touch-action:pan-y;white-space:normal;position:relative;padding:0!important;font-weight:bold;text-shadow:0 2px 4px #14062b}
 #maps .stepMap{width:42px;flex:none;display:grid;place-items:center}
@@ -815,7 +815,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #stageMedal{font-size:12px;color:#ffde84}
 #stageMedal svg,#routeList svg,#diffs svg{width:11px;height:13px;vertical-align:-1px;margin-right:3px}
 #bossTag{display:flex;align-items:center;gap:6px;font-size:13px;background:#1c0c32bc;border-radius:20px;padding-right:10px}
-#bossTag i,#routeList i{display:block;width:26px;height:26px;border-radius:50%;border:1px solid #ffdb8b;background:#392356 url(guardians.webp) var(--strip) center/700% 100% no-repeat}
+#bossTag i,#routeList i,.eventArt i{display:block;width:26px;height:26px;border-radius:50%;border:1px solid #ffdb8b;background:#392356 url(guardians.webp) var(--strip) center/700% 100% no-repeat}
 #start #rec,#stagePreview{margin:4px 0;font-size:14px;padding:3px 8px;line-height:1.45;background:#170d34b8;width:100%;border-radius:12px}
 #stagePreview{display:grid;place-items:center;min-height:70px;color:#ffe2a1}
 #start #returnStage{font-size:18px;padding:8px 14px}
@@ -1061,6 +1061,109 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #palLead p,#iskill p,.palHint{text-wrap:balance}
 #palScene{touch-action:pan-y}
 #palLead button:focus-visible,#bdl button:focus-visible{outline:2px solid #75ffef}
+/* 每日挑戰和排行榜共用關卡插畫及首領頭像 */
+#rank,#daily{padding:max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+#rank>.panel,#daily>.panel{min-width:0;background:radial-gradient(ellipse at 0 0,#543171,transparent 68%),linear-gradient(155deg,#332058,#18102f)}
+.eventArt{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:88px;border-radius:15px;border:1px solid #ffd381;padding:8px 12px;flex:none;text-shadow:0 2px 4px #150a29}
+.eventArt b,.eventArt span{display:block}
+.eventArt b{font:900 23px/1.35 Georgia,"Noto Serif TC",serif;letter-spacing:1px}
+.eventArt span{font-weight:700;font-size:14px;color:#ffe7a9}
+.eventArt i{width:54px;height:54px;border:2px solid #ffdb89;box-shadow:0 3px 8px #190934aa}
+#dyClock{font-size:13px;color:#ffdb95;font-weight:bold;font-variant-numeric:tabular-nums}
+#daily .shelf,#daily footer,#rank .shelf,#rank footer,#rank .seg{flex:none}
+#daily section{display:grid;gap:10px;overscroll-behavior:contain}
+#daily .dyRule p{color:#4e3242;text-wrap:balance}
+#daily #dyInfo,#daily #dyGift{margin:0}
+#daily #dyInfo div{text-align:center;background:#170d3599}
+#daily #dyInfo b{font-size:18px;color:#fff2cf}
+#daily .dyCol{display:grid;gap:9px}
+#daily #dyGift{background:linear-gradient(120deg,#5d344d,#34204e);padding:9px;display:grid;grid-template-columns:auto auto;gap:6px;align-content:center;justify-content:space-evenly}
+#dyGift strong{grid-column:1/-1;font-size:15px;color:#ffdf94}
+#dyGift div{display:flex;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:750}
+#dyGift svg{width:30px;height:30px}
+#daily #dyGift b{font-size:16px}
+#dyGift span{grid-column:1/-1;font-size:14px}
+#daily #dyGift.claimed{background:#183b46;border-color:#63e5ca77}
+#dyGift.claimed strong{color:#7ffad5}
+#daily small{margin:0;text-align:center;font-size:13px}
+#rkMapArt{margin:0 12px;min-height:70px}
+#rkMapArt i{width:46px;height:46px}
+#rank #rkMaps{gap:2px;padding:3px}
+#rank #rkList{overscroll-behavior:contain;padding-block:2px}
+#rank .rk{grid-template-columns:36px minmax(0,1fr) auto auto;gap:6px;min-height:44px;border:1px solid transparent;background:#130c2d8f;font-variant-numeric:tabular-nums}
+#rank .rk:is(.g1,.g2,.g3){border-color:var(--edge);background:linear-gradient(108deg,var(--glint),#1b1034 78%)}
+.rk.g1{--metal:#ffcb46;--disc:#ffe68c;--edge:#c97728;--ribbon:#f24837;--glint:#844624}
+.rk.g2{--metal:#b6cafa;--disc:#f0f5ff;--edge:#8193c9;--ribbon:#608ceb;--glint:#465584}
+.rk.g3{--metal:#ed9252;--disc:#ffcf9f;--edge:#ab5f40;--ribbon:#c2614a;--glint:#683942}
+#rank .rk i{background:none;height:auto;line-height:1}
+.rk i svg{display:block;width:100%;height:35px}
+#rank .rk.me{background:linear-gradient(115deg,#21586a,#173944);outline:2px solid #70f6dd;outline-offset:-2px;color:#a8ffed}
+#rank .rk.me b::before{content:"我";display:inline-block;margin-right:5px;border-radius:6px;font-size:12px;background:#87ffdf;color:#123633;padding:1px 4px;vertical-align:2px}
+#rkJump{font-weight:800;background:#194a54;color:#91ffe3;border:1px solid #78f9d9;border-radius:14px;padding:6px 10px;min-height:44px}
+#rank footer{gap:8px}
+#rank #rkMe{font-size:13px;line-height:1.55}
+#rank #rkMe b{font-size:15px;white-space:nowrap}
+#rank #rkUp{font-size:15px;padding:6px 12px;min-height:44px}
+@media(max-width:365px){
+ #rank .shelf,#daily .shelf{padding:7px 8px 3px}
+ #rank .shelf h2,#daily .shelf h2{font-size:18px}
+ #rkx,#dyx{padding:4px 9px}
+ #rank #rkKind{margin:0;gap:2px;min-width:0}
+ #rank #rkKind button{min-height:38px;font-size:14px}
+ #rank #rkMaps,#rkMapArt{margin-inline:6px}
+ #rank #rkList{padding-inline:6px}
+ #rank .rk{gap:4px;padding-inline:3px 6px;font-size:14px}
+ #rank footer{padding:6px;gap:5px}
+ #rkJump,#rank #rkUp{font-size:14px;padding:4px 7px}
+ #daily section{padding-inline:8px;gap:7px}
+ #dyGift svg{width:23px;height:23px}
+ #daily #dyGift{padding:6px 2px}
+ #dyGift div{font-size:13px}
+ #daily #dyGift b{font-size:14px}
+ #daily footer{padding:6px 10px 11px}
+}
+@media(min-aspect-ratio:19/20) and (max-height:500px){
+ #daily>.panel{width:min(100%,720px)}
+ #daily section{grid-template-columns:1.15fr 1fr;gap:7px;padding:4px 10px}
+ #daily #dyMap{grid-area:1/1;min-height:69px;padding:4px 8px}
+ #daily .dyRule{grid-area:2/1;gap:6px;padding:6px}
+ #daily .dyRule b{font-size:17px}
+ #daily .dyRule p{font-size:14px;line-height:1.25;margin:0}
+ #daily .dyCol{grid-area:1/2/3/3;grid-template-columns:1fr;gap:5px;margin:0}
+ #daily #dyInfo div{padding:3px}
+ #daily #dyGift{grid-template-columns:1fr;gap:1px;padding:4px}
+ #daily #dyGift svg{width:24px;height:24px}
+ #daily small{grid-column:1/-1}
+ #daily footer{padding:4px 10px 9px}
+ #rank>.panel{width:min(100%,815px);height:100%;display:grid;grid-template-columns:39% minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:6px;padding:6px 9px}
+ #rank .shelf{grid-column:1/-1;padding:0}
+ #rank #rkMapArt{grid-area:2/1;min-height:60px;margin:0;padding:6px;align-self:center;width:100%;height:min(100%,95px)}
+ #rkMapArt b{font-size:19px}
+ #rkMapArt span{font-size:12px}
+ #rkMapArt i{width:40px;height:40px}
+ #rank #rkMaps{grid-area:3/1;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row;margin:0}
+ #rank #rkList{grid-area:2/2/5/3;padding:0 0 3px}
+ #rank .rk{font-size:14px;padding:1px 6px 1px 2px;gap:4px;min-height:39px}
+ #rank footer{grid-area:4/1;padding:4px;gap:3px;flex-wrap:wrap;border:0;border-radius:12px}
+ #rank #rkMe{min-width:91px;font-size:12px;text-align:center}
+ #rank #rkMe b{font-size:13px}
+ #rank #rkUp,#rkJump{font-size:13px;padding:3px 6px;min-height:38px}
+}
+@media(min-aspect-ratio:19/20) and (max-height:500px){
+ #rank>.panel{grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px}
+ #rank #rkMapArt{min-height:0;max-height:102px}
+ #rank #rkList{grid-row:2/5}
+ #rank #rkUp{flex:1}
+}
+@media(min-aspect-ratio:19/20) and (max-height:355px){
+ #rank>.panel{padding-block:4px}
+ #rank #rkMapArt{padding:2px 5px}
+ #rank #rkMaps button{min-height:32px}
+ #rank #rkKind button{min-height:34px}
+ #rank #rkJump,#rank #rkUp{min-height:34px}
+ #rkMapArt i{width:34px;height:34px}
+}
+#rank #rkUp{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1107,16 +1210,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   </div>
 </div>
 <div class="pop" id="daily" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dyTitle">
-<header class="shelf"><h2 id="dyTitle">每日挑戰</h2><button class="sub" id="dyx">關閉</button></header>
-<section><div class="dyRule"><span id="dyIcon"></span><div><b id="dyName"></b><p id="dyDesc"></p></div></div>
-<div class="dyCol"><div id="dyInfo"></div><p id="dyGift"></p></div>
-<small>同一天，所有人的地圖和規則都一樣。每天半夜 12 點（台灣時間）換題。</small></section>
+<header class="shelf"><h2 id="dyTitle">每日挑戰</h2><span id="dyClock"></span><button class="sub" id="dyx">關閉</button></header>
+<section><div id="dyMap" class="eventArt"></div><div class="dyRule"><span id="dyIcon"></span><div><b id="dyName"></b><p id="dyDesc"></p></div></div>
+<div class="dyCol"><div id="dyInfo"></div><div id="dyGift"></div></div>
+<small>全服同地圖、同規則，台灣時間午夜換題。</small></section>
 <footer><button class="go" id="dyGo"></button></footer></div></div>
 <div class="pop" id="rank" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="rkTitle">
 <header class="shelf"><h2 id="rkTitle">排行榜</h2><div class="seg" id="rkKind"><button data-k="e">無盡</button><button data-k="h">煉獄</button></div><button class="sub" id="rkx">關閉</button></header>
-<div class="seg" id="rkMaps"></div>
+<div class="seg" id="rkMaps"></div><div id="rkMapArt" class="eventArt"></div>
 <div id="rkList" tabindex="0" aria-live="polite"></div>
-<footer><div id="rkMe"></div><button class="go" id="rkUp"></button></footer></div></div>
+<footer><button id="rkJump" hidden></button><div id="rkMe" aria-live="polite"></div><button class="go" id="rkUp"></button></footer></div></div>
 <div class="pop" id="camp" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="cpt">
     <header><div class="restLabel" id="cpMap"></div><h2 id="cpt"></h2><span id="cpBest"></span></header>
@@ -1242,7 +1345,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.34',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.35',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

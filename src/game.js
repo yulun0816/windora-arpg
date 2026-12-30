@@ -1277,21 +1277,58 @@ $('nkc').onclick = () => askNick();
 let rkMap = 0, rkKind = 'e', rkTop = null, rkHell = null, rkAt = 0, rkBusy = '';
 const RKB = { e: { u: '波', w: m => P.deep[m], t: m => P.dsec[m], sent: () => P.sent, how: '打無盡燈塔就會記下來', L: () => rkTop }, h: { u: '層', w: m => P.hl[m], t: m => rec(m).best[4], sent: () => P.hsent, how: '破了煉獄就會記下來', L: () => rkHell } };
 const rkRows = () => Array.isArray(rkTop) && RKB[rkKind].L()?.[rkMap] || null;
+// 章節橫幅沿用首頁圖集。每日題與排行榜可顯示未開放的地圖。
+function eventMap(el, index, subtitle) {
+  el.style.setProperty('--strip', (index / (MAPS.length-1) * 100)+'%');
+  el.innerHTML = `<div><b>${MAPS[index].name}</b><span>${subtitle}</span></div><i aria-hidden="true"></i>`;
+}
+function rankEntry(q, index, unit) {
+  const row = document.createElement('div'), pos = index+1;
+  row.className = 'rk'+(pos<=3?' g'+pos:'')+(q.me?' me':'');
+  const badge = document.createElement('i');
+  badge.setAttribute('aria-label','第 '+pos+' 名');
+  if (pos<=3) badge.innerHTML = `<svg viewBox="0 0 40 44" aria-hidden="true">
+    <path d="M9 19h22l5 23-10-4-6 5-6-5-10 4Z" fill="var(--ribbon)"/>
+    <path d="m20 1 6 3 7 1 3 7 3 6-4 7-3 6-7 2-5 3-6-3-7-2-3-6-3-7 3-6 3-7 7-1Z" fill="var(--metal)" stroke="#fff5cf"/>
+    <circle cx="20" cy="18" r="12" fill="var(--disc)" stroke="var(--edge)" stroke-width="2"/>
+    <path d="M11 12Q17 4 26 9" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    <text x="20" y="24" fill="#41243a" text-anchor="middle" font-size="17" font-weight="900">${pos}</text></svg>`;
+  else badge.textContent = pos;
+  const name = document.createElement('b'), score = document.createElement('span'), time = document.createElement('small');
+  name.textContent = q.n;
+  name.title = q.n;
+  score.textContent = q.w+' '+unit;
+  time.textContent = q.t ? mmss(q.t) : '—';
+  row.append(badge,name,score,time);
+  return row;
+}
+$('rkJump').onclick = () => {
+  const list = $('rkList'), row = list.querySelector('.me');
+  if (!row) return;
+  list.scrollTop += row.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-row.offsetHeight)/2;
+};
 const rankUI = () => {
+  eventMap($('rkMapArt'),rkMap,rkKind==='e'?'無盡燈塔 · 最高波數':'煉獄挑戰 · 最高層數');
   const K = RKB[rkKind]; for (const b of $('rkKind').children) { const on = b.dataset.k === rkKind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   $('rkMaps').innerHTML = MAPS.map((m, i) => `<button data-i="${i}" class="${i === rkMap ? 'on' : ''}" aria-pressed="${i === rkMap}" aria-label="${m.name}">${m.sh}</button>`).join('');
   const L = $('rkList'); L.replaceChildren(); const note = (t, again) => { const d = document.createElement('div'); d.className = 'rkNote'; d.textContent = t; if (again) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = '再試一次'; b.onclick = () => loadTop(true); d.append(document.createElement('br'), b); } L.append(d); };
   const got = rkRows(), rows = got || [], ready = !!got;
   if (Array.isArray(rkTop)) { if (!ready) note('這個排行榜準備中，過一陣子再來看。'); else if (!rows.length) note('還沒有人上榜，來當第一個吧！');
-    rows.forEach((q, i) => { const d = document.createElement('div'); d.className = `rk${i < 3 ? ' g' + (i + 1) : ''}${q.me ? ' me' : ''}`; for (const [tag, t] of [['i', i + 1], ['b', q.n], ['span', `${q.w} ${K.u}`], ['small', q.t ? mmss(q.t) : '—']]) { const e = document.createElement(tag); e.textContent = t; d.append(e); } L.append(d); });
+    rows.forEach((q,i)=>L.append(rankEntry(q,i,K.u)));
   } else note(rkTop === null ? '排行榜載入中…' : rkTop === 'old' ? '排行榜準備中，過一陣子再來看。' : '連不上排行榜，請確認網路。', rkTop === 'net');
   const best = K.w(rkMap), sec = K.t(rkMap), sent = K.sent()[rkMap], at = rows.findIndex(q => q.me), mine = rows[at], up = ready && best > 0 && (!mine ? sent < best || rows.length < 50 : best > mine.w || best === mine.w && sec > 0 && (!mine.t || sec < mine.t));
-  $('rkMe').innerHTML = best ? `我的最佳 <b>${best} ${K.u}</b><br>${mine ? `目前第 ${at + 1} 名` : sent >= best && rows.length > 49 ? '還沒進前 50 名' : '還沒上傳'}` : `這張地圖還沒有紀錄<br>${K.how}`;
-  $('rkUp').hidden = !best; $('rkUp').disabled = !up || !!rkBusy; $('rkUp').textContent = rkBusy || (up ? '上傳成績' : mine ? '已是最新' : '上傳成績');
+  const jump = $('rkJump');
+  jump.hidden = !mine;
+  jump.textContent = mine ? '第 '+(at+1)+' 名' : '';
+  jump.setAttribute('aria-label',jump.textContent+'，定位我的排名');
+  const status = !ready ? '尚無排名資料' : mine ? '點名次找我' : sent>=best && rows.length>=50 ? '未進前 50 名' : '還沒上傳';
+  $('rkMe').innerHTML = best ? `本機最佳 <b>${best} ${K.u}</b><br>${status}` :
+    mine ? '我的榜上成績<br>'+Number(mine.w)+' '+K.u : `這張地圖還沒有紀錄<br>${K.how}`;
+  $('rkUp').hidden = !best; $('rkUp').disabled = !up || !!rkBusy; $('rkUp').textContent = rkBusy || (up ? '上傳成績' : mine && mine.w>best ? '榜上較高' : mine ? '已是最新' : '上傳成績');
 };
 const gotTop = o => { rkTop = o.top; rkHell = o.hell || null; rkAt = Date.now(); };
 const loadTop = async force => { if (!force && Array.isArray(rkTop) && Date.now() - rkAt < 20000) return rankUI(); if (!Array.isArray(rkTop)) rkTop = null; rankUI(); const o = await getTop(); if (o.ok) gotTop(o); else if (!Array.isArray(rkTop)) rkTop = o.why === 'old' ? 'old' : 'net'; rankUI(); };
-const openRank = (m = P.map, k = rkKind) => { rkMap = m; rkKind = k; $('rank').hidden = false; $('rkx').focus({ preventScroll: true }); loadTop(); };
+const openRank = (m = P.map, k = rkKind) => { rkMap = m; rkKind = k; $('rank').hidden = false; $('rkList').scrollTop = 0; $('rkx').focus({ preventScroll: true }); loadTop(); };
 $('rkKind').onclick = e => { const b = e.target.closest('button'); if (b) { rkKind = b.dataset.k; rankUI(); $('rkList').scrollTop = 0; } };
 // 廣場程式還沒更新時，新地圖和煉獄不能傳，不然會記到別的榜
 const upload = async () => {
@@ -1305,16 +1342,35 @@ $('rank').addEventListener('keydown', e => { if (e.key === 'Escape') $('rkx').cl
 let inst = null; const isApp = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches || navigator.standalone; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 $('apb').hidden = !self.__pwa || isApp(); $('apb').onclick = async () => { if (inst) { const i = inst; inst = null; i.prompt(); return; } $('apm').hidden = false; $('apm').textContent = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '用 Safari 打開，按「分享」，再選「加入主畫面」。' : '按瀏覽器右上角的選單，再選「加到主畫面」或「安裝」。'; };
 // 首頁的每日挑戰橫條和說明視窗。打贏過任何一次王就開放
+const giftCoin = '<svg aria-hidden="true" viewBox="0 0 40 40"><path d="M7 11h26l-5 8q12 15-8 18Q0 34 12 19Z" fill="#dc3f42" stroke="#ffb653" stroke-width="2"/><path d="M10 5q10 5 20 0l-4 10H14Z" fill="#ffcb5e"/><rect x="10" y="13" width="20" height="4" rx="2" fill="#fff3a0"/><circle cx="20" cy="26" r="7" fill="#ffd361"/><path d="m20 22 4 4-4 4-4-4Z" fill="#ac4820"/></svg>';
+const giftChest = '<svg aria-hidden="true" viewBox="0 0 40 40"><path d="M4 19Q4 7 11 7h18q7 0 7 12v15H4Z" fill="#884aea" stroke="#ffdc82" stroke-width="3"/><path d="M4 19h32M10 10v23m20-23v23" stroke="#ffbc55" stroke-width="3"/><path d="m20 13 7 7-7 8-7-8Z" stroke="#fff6a1" stroke-width="2" fill="#7af7ff"/></svg>';
+let dailyTimer, shownDay;
+function dayClock() {
+  const now = Date.now();
+  if (shownDay !== dayKey(now)) return dayUI();
+  const left = Math.ceil(((shownDay+1)*864e5-288e5-now)/1000);
+  $('dyClock').textContent = [Math.floor(left/3600), Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,'0')).join(':')+' 後換題';
+}
+function dayPanel(q,d,di) {
+  shownDay = q.k;
+  dayClock();
+  eventMap($('dyMap'),q.map,DIFF[di].name+' · '+MAPS[q.map].boss);
+  $('dyInfo').innerHTML = `<div><span>今日最快</span><b>${d.t ? mmss(d.t) : '—'}</b></div><div><span>累計完成</span><b>${d.n} 天</b></div>`;
+  $('dyGift').classList.toggle('claimed',!!d.w);
+  $('dyGift').innerHTML = `<strong>${d.w ? '✓ 今日首勝已領取' : '今日首勝獎勵'}</strong>` + (d.w ?
+    '<span>再挑戰，刷新最快時間</span>' :
+    `<div>${giftCoin}福氣 <b>＋${DAYLUCK[di]}</b></div><div>${giftChest}稀有以上裝備 <b>× 1</b></div>`);
+}
+function stopDayClock() { clearInterval(dailyTimer); }
 const dayUI = () => {
   const q = daily(), d = dayNow(), R = RULES[q.rule], di = dayDiff(q.map); $('dyb').hidden = !['king', 'ice', 'thunder', 'lion', 'dragon', 'cedar', 'fort'].some(k => own(k)); $('dyb').classList.toggle('done', !!d.w);
   $('dyb').innerHTML = `${choiceIcon(R.ico)}<span><b>每日挑戰</b>${R.name} · ${MAPS[q.map].name}</span><em>${d.w ? '✓ 完成' : `＋${DAYLUCK[di]}`}</em>`;
   $('dyIcon').innerHTML = choiceIcon(R.ico); $('dyName').textContent = R.name; $('dyDesc').textContent = R.desc;
-  $('dyInfo').innerHTML = `<div><span>地圖</span><b>${MAPS[q.map].name}</b></div><div><span>難度</span><b>${DIFF[di].name}</b></div><div><span>今日最快</span><b>${d.t ? mmss(d.t) : '—'}</b></div><div><span>累計完成</span><b>${d.n} 天</b></div>`;
-  $('dyGift').innerHTML = d.w ? '✓ 今天的首勝獎勵已領。<br>可以再打，刷新最快時間。' : `首次過關：福氣 <b>＋${DAYLUCK[di]}</b><br>再加一件稀有以上的裝備`;
+  dayPanel(q,d,di);
   $('dyGo').textContent = d.w ? '再挑戰一次' : '開始挑戰';
 };
-const dayGo = () => { const q = daily(); DAY = { ...q, di: dayDiff(q.map) }; unlock(); setKey(q.map); swapWorld(q.map); start(); };
-$('dyb').onclick = () => { unlock(); dayUI(); $('daily').hidden = false; $('dyGo').focus({ preventScroll: true }); }; $('dyx').onclick = () => { $('daily').hidden = true; dayUI(); }; $('dyGo').onclick = dayGo;
+const dayGo = () => { stopDayClock(); const q = daily(); DAY = { ...q, di: dayDiff(q.map) }; unlock(); setKey(q.map); swapWorld(q.map); start(); };
+$('dyb').onclick = () => { unlock(); stopDayClock(); dayUI(); dailyTimer = setInterval(dayClock,1000); $('daily').hidden = false; $('dyGo').focus({ preventScroll: true }); }; $('dyx').onclick = () => { stopDayClock(); $('daily').hidden = true; dayUI(); }; $('dyGo').onclick = dayGo;
 $('daily').addEventListener('keydown', e => { if (e.key === 'Escape') return $('dyx').click(); if (e.key !== 'Tab') return; e.preventDefault(); (e.target === $('dyGo') ? $('dyx') : $('dyGo')).focus(); });
 const hlBox = () => { const n = P.hs[P.map], m = Math.min(HLMAX, P.hl[P.map] + 1), pc = i => Math.round(HLUP[i] * (n - 1) * 100); return `<span class="hlb"><button data-h="-1" aria-label="低一層"${n < 2 ? ' disabled' : ''}>‹</button><span><b>第 ${n} 層</b><small>${n > 1 ? `怪生命 ＋${pc(0)}%・傷害 ＋${pc(2)}%` : '王會連續出招'}</small></span><button data-h="1" aria-label="高一層"${n >= m ? ' disabled' : ''}>›</button></span>${P.hl[P.map] ? `破到第 <b>${P.hl[P.map]}</b> 層　` : ''}`; };
 const homeUI = () => { dayUI(); const R = rec(); $('pzb').hidden = !canPlaza(); $('nkc').hidden = !canPlaza(); $('maps').hidden = false; stageCard(P.map);
