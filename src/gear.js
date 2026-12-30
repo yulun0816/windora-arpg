@@ -32,11 +32,15 @@ export const slot = k => k.slice(0, -1);
 // 頭飾加的是生命，一定是整數，而且每強化一次至少多 1
 export const mainV = i => slot(i.k) === 'hat' ? Math.round(SLOT.hat[2][i.r] + i.p * Math.max(1, SLOT.hat[2][i.r] * .1)) : Math.round(SLOT[slot(i.k)][2][i.r] * (1 + .1 * i.p) * 10) / 10;
 export const mainT = i => { const s = SLOT[slot(i.k)]; return `${s[1]} ＋${mainV(i)}${s[3]}`; };
-export const specV = i => GEAR[i.k][2][i.r];
-export const specT = i => GEAR[i.k][1].replace('{v}', specV(i));
+// 升階：j 是 0～4（畫面寫 1～5 階），只加特殊能力，滿階比 1 階強兩成；「每 n 次」那種是變少。CAPJ 是不能超過 100% 的
+export const MAXJ = 4, JN = ['1', '2', '3', '4', '5'], CAPJ = { cape2: 100, fan4: 100 };
+export const specV = (i, j = i.j || 0) => { const L = GEAR[i.k][2], v = L[i.r]; if (!j) return v; const to = L[3] < L[0] ? v * .8 : Math.min(v * 1.2, CAPJ[i.k] || 1e9), n = v + (to - v) * j / MAXJ, q = n < 10 ? 100 : 10; return Math.round(n * q) / q; };
+// 第 n 次該不該觸發「每 v 次」；v 可以有小數，會照平均觸發
+export const every = (n, v) => v > 0 && Math.floor(n / v + 1e-9) > Math.floor((n - 1) / v + 1e-9);
+export const specT = (i, j) => GEAR[i.k][1].replace('{v}', specV(i, j));
 export const upCost = i => (i.r + 1) * 8 * (i.p + 1);
-export const worth = i => { let n = [4, 10, 25, 60][i.r]; for (let p = 0; p < i.p; p++) n += (i.r + 1) * 4 * (p + 1); return n; };
-export const score = i => i.r * 10 + i.p + (i.a || []).reduce((n, [, t]) => n + t + 1, 0) / 100;
+export const worth = i => { let n = [4, 10, 25, 60][i.r]; for (let p = 0; p < i.p; p++) n += (i.r + 1) * 4 * (p + 1); return n + [4, 10, 25, 60][i.r] * (i.j || 0); };
+export const score = i => i.r * 10 + i.p + (i.j || 0) + (i.a || []).reduce((n, [, t]) => n + t + 1, 0) / 100;
 /* ---------- 附加能力（洗能力） ---------- */
 // 裝備的 a 是 [[能力, 等級 0～3], …]，條數看稀有度 NAF，同一件不會重複
 // AF：短名、全名、四種等級的數值、單位、正負號、加到 total() 的哪裡（主要能力，或借用某件特殊能力的算法）
@@ -46,7 +50,7 @@ export const AF = {
   df: ['減傷', '受到的傷害', [1, 1.5, 2, 3], '%', '－', 'hat0'], he: ['補血', '補血效果', [3, 5, 8, 12], '%', '＋', 'hat1'], bs: ['對王', '對王的傷害', [1, 2, 3, 4], '%', '＋', 'hat2'], lk: ['福氣', '每局福氣', [2, 3, 5, 8], '%', '＋', 'charm3']
 };
 export const NAF = [0, 1, 2, 3], AFW = [53, 30, 12, 5]; // 每種稀有度幾條、每種等級的機率（%）。使用者決定不要保底
-export const WASH = 4, WIN_ST = 1, stoneOf = i => [0, 0, 1, 2][i.r]; // 洗一次幾顆洗鍊石、打贏王給幾顆、拆掉給幾顆
+export const WASH = 4, WIN_ST = 1, stoneOf = i => [0, 0, 1, 2][i.r] * (1 + (i.j || 0)); // 洗一次幾顆洗鍊石、打贏王給幾顆、拆掉給幾顆
 export const afT = ([k, t], full) => { const f = AF[k]; return `${f[full ? 1 : 0]}${full ? ' ' : ''}${f[4]}${f[2][t]}${f[3]}`; };
 // 抽一條，不和 no 裡的重複；was 是原本那條，不會洗出一模一樣的
 export const rollAf = (no = [], was = null, rnd = Math.random) => {
@@ -59,7 +63,7 @@ export const seedOf = i => { let q = (i.id * 2654435761 ^ [...i.k].reduce((n, c)
 // 抽一件。luck 越高越容易出好的，min 是最低稀有度
 // 芭蕉扇（fan5）比較難掉。has 是圖鑑：還沒拿過的，抽中的機會加倍
 export const roll = (map, luck, min = 0, boss = false, has = {}, df = 0) => {
-  const w = [55, 32, 11, 2].map((n, r) => r < min ? 0 : n * (1 + luck) ** r); let q = Math.random() * w.reduce((a, b) => a + b), r = 0; while ((q -= w[r]) > 0 && r < 3) r++;
+  const w = [55, 32, 11, .6].map((n, r) => r < min ? 0 : n * (1 + luck) ** r); let q = Math.random() * w.reduce((a, b) => a + b), r = 0; while ((q -= w[r]) > 0 && r < 3) r++;
   const L = Object.keys(GEAR).filter(k => { const o = GEAR[k][3]; return !o || (o.df ? df >= o.df : o.map === map && !o.boss); }), own = Object.keys(GEAR).find(k => GEAR[k][3]?.boss && GEAR[k][3].map === map);
   const wt = k => { const d = GEAR[k][3]?.df; return k === 'fan5' ? .5 : d ? d > 1 ? .7 : 1 : has[k] ? 1 : 2; }; let n = Math.random() * L.reduce((a, k) => a + wt(k), 0), pick = L[0]; for (const k of L) { pick = k; if ((n -= wt(k)) <= 0) break; }
   return fillAf({ k: boss && Math.random() < .5 ? own : pick, r, p: 0 });
