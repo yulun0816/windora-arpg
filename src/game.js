@@ -1348,42 +1348,104 @@ const trainUI = (upgraded = '') => {
       <button data-k="${k}" ${ready?'':'disabled'} aria-label="${name} ${max?'滿級':'升級需要 '+price+' 福氣'}">${label}${max?'':`<b>${price}</b>`}</button></div>`;
   }).join('') + `<div class="trainingTotal">${$('trb').querySelector('svg').outerHTML}修行總等級<b>${Object.keys(TRAIN).reduce((sum,k)=>sum+P.tr[k],0)} / ${MAXLV*Object.keys(TRAIN).length}</b></div>`;
 };
-// 夥伴的照片：用真的模型拍一張
-const shots = {}, photo = k => { if (shots[k]) return shots[k]; const s = new T.Scene, c = new T.PerspectiveCamera(30, 1, .1, 50), m = make[{ king: 'kingHappy', ice: 'queenBud', thunder: 'thunderBud', lion: 'lionBud', dragon: 'dragonBud', cedar: 'cedarBud', fort: 'fortBud' }[k] || k](), l = new T.DirectionalLight(0xfff0dc, 2.4), t = S.environment; s.background = new T.Color(0x4a2f8a); s.environment = t; l.position.set(-3, 5, 6); m.rotation.y = -.18; s.add(m, l, new T.HemisphereLight(0xffffff, 0x806090, 1.2)); c.position.set(0, .3, { king: 10.2, ice: 10.6, thunder: 9.4, dragon: 9.6, cedar: 11, fort: 11.4 }[k] || 8.6); c.lookAt(0, { king: -.1, ice: .1 }[k] ?? .25, 0); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(320, 320, false); rn.render(s, c); shots[k] = rn.domElement.toDataURL('image/jpeg', .9); size(); draw(0); return shots[k]; };
-// 嵌入式預覽可能禁止送出表單，直接關閉原生對話框。
+// 背景與角色圖集均為兩欄四列，獨立指定座標，不依賴解鎖順序。
+const palKeys = ['rabbit','king','ice','thunder','lion','dragon','cedar','fort'];
 const inspectDialog = $('inspect');
+let checkingPal;
+function palArt(k, live = false) {
+  const i = palKeys.indexOf(k);
+  return `<span class="palArt${live?' alive':''}" aria-hidden="true" style="--px:${i%2*100}%;--py:${Math.floor(i/2)*100/3}%"><span class="palActor"></span>${live?'<i></i><i></i><i></i>':''}</span>`;
+}
+function palStats(k) {
+  const [,skill,how] = BUDDY[k];
+  if (!own(k)) return `<p>${skill}</p><div class="palHint">${lockIcon} ${how}</div>`;
+  const lv = blv(k), x = P.bx[k], lo = BLV[lv-1], hi = BLV[lv];
+  const progress = hi ? (x-lo)/(hi-lo)*100 : 100;
+  return `<p>${skill}</p>
+    <div class="palMeter"><b>Lv.${lv}</b><span>${hi ? '熟練度 '+x+' / '+hi : '熟練度已滿'}</span></div>
+    <div class="palLine" role="progressbar" aria-label="本級熟練度" aria-valuenow="${Math.round(progress)}"><div style="width:${progress}%"></div></div>`;
+}
+function budUI() {
+  const lead = P.buddy, name = BUDDY[lead][0];
+  $('palCount').textContent = '已加入 '+palKeys.filter(k=>own(k)).length+' / '+palKeys.length;
+  $('palLead').innerHTML = `<button aria-label="放大${name}" aria-haspopup="dialog" data-photo="${lead}">${palArt(lead,true)}
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7M6 10h8M10 6v8"/></svg></button>
+    <div><strong>${name}</strong> <small>出戰中</small>${palStats(lead)}</div>`;
+  $('bdl').innerHTML = palKeys.map(k=>{
+    const has = own(k), active = k===lead, title = BUDDY[k][0];
+    return `<button data-photo="${k}" class="palTile${active?' active':has?'':' waiting'}" aria-haspopup="dialog" aria-label="${title}，${active?'出戰中':has?'已加入':'未解鎖'}，查看詳情">
+      ${palArt(k)}<b>${title}</b><span class="palLabel">${active?'✓ 出戰中':has?'Lv.'+blv(k):lockIcon+'未解鎖'}</span></button>`;
+  }).join('');
+}
+function inspectPal(k) {
+  checkingPal = k;
+  $('iname').textContent = BUDDY[k][0];
+  $('palPage').textContent = (palKeys.indexOf(k)+1)+' / '+palKeys.length;
+  $('palScene').innerHTML = palArt(k,true);
+  $('iskill').innerHTML = palStats(k);
+  $('palJoin').hidden = !own(k);
+  $('palJoin').disabled = P.buddy===k;
+  $('palJoin').textContent = P.buddy===k?'✓ 出戰中':'一起出戰';
+  $('palDetails').scrollTop = 0;
+}
+function nextPal(dir) {
+  inspectPal(palKeys[(palKeys.indexOf(checkingPal)+dir+palKeys.length)%palKeys.length]);
+}
+$('palNext').onclick = () => nextPal(1);
+$('palPrev').onclick = () => nextPal(-1);
 $('closeInspect').onclick = () => inspectDialog.close();
 inspectDialog.onclick = e => {
   if (e.target !== inspectDialog) return;
   const r = inspectDialog.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-    inspectDialog.close();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) inspectDialog.close();
 };
-const budUI = () => {
-  $('bdl').innerHTML = Object.entries(BUDDY).map(([k, [name, skill, how]]) => {
-    const has = own(k), l = blv(k), x = P.bx[k], on = P.buddy === k, lo = BLV[l-1], hi = BLV[l];
-    const status = !has ? '未解鎖' : on ? '出戰中' : '可出戰';
-    const progress = hi ? (x-lo)/(hi-lo)*100 : 100;
-    return `<div class="bd ${on?'on':has?'':'locked'}">
-      <button class="zoom" data-photo="${k}" aria-label="放大${name}"><img alt="" src="${photo(k)}"></button>
-      <button class="selectPal" data-k="${k}" ${has?'':'disabled'} aria-pressed="${on}">
-        <b>${name}${has?`<small>Lv.${l}</small>`:''}<i>${status}</i></b><span>${skill}</span>
-        ${has ? `<span class="pg"><i style="width:${progress}%"></i></span><span class="sm">${hi ? '熟練度 '+x+' / '+hi : '熟練度滿級'}</span>` : `<span class="sm">${how}</span>`}
-      </button></div>`;
-  }).join('');
-};
-$('bdb').onclick = () => { unlock(); P.met = own('fort') ? 7 : own('cedar') ? 6 : own('dragon') ? 5 : own('lion') ? 4 : own('thunder') ? 3 : own('ice') ? 2 : own('king') ? 1 : 0; save(); budUI(); homeUI(); $('bud').hidden = false; }; $('bdx').onclick = () => { $('bud').hidden = true; };
-$('bdl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
-  const k = b.dataset.photo;
-  if (k) {
-    const [name, skill, how] = BUDDY[k];
-    $('iname').textContent = name;
-    $('inspect').querySelector('img').src = photo(k);
-    $('iskill').textContent = skill + '。' + (own(k) ? '' : how + '。');
-    inspectDialog.showModal();
-    return;
+inspectDialog.onkeydown = e => {
+  if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
+    e.preventDefault();
+    nextPal(e.key==='ArrowRight'?1:-1);
   }
-  P.buddy = b.dataset.k; G.bd = P.buddy; G.bl = blv(P.buddy); save(); sfx('orb'); budUI(); };
+};
+$('palLead').onclick = $('bdl').onclick = e => {
+  const button = e.target.closest('[data-photo]');
+  if (!button) return;
+  inspectPal(button.dataset.photo);
+  inspectDialog.showModal();
+};
+$('palJoin').onclick = () => {
+  if (!inspectDialog.open || !own(checkingPal) || P.buddy===checkingPal) return;
+  P.buddy = G.bd = checkingPal;
+  G.bl = blv(checkingPal);
+  save();
+  sfx('orb');
+  inspectDialog.close();
+  budUI();
+  $('bdl').querySelector('.active').focus({preventScroll:true});
+};
+$('bdb').onclick = () => {
+  unlock();
+  P.met = Math.max(...palKeys.map((k,i)=>own(k)?i:0));
+  save();
+  budUI();
+  homeUI();
+  $('bud').hidden = false;
+  $('bdl').scrollTop = 0;
+  $('bdx').focus({preventScroll:true});
+};
+$('bdx').onclick = () => { $('bud').hidden = true; $('bdb').focus({preventScroll:true}); };
+$('bud').onkeydown = e => { if (e.key==='Escape' && !inspectDialog.open) $('bdx').click(); };
+let palSwipe;
+$('palScene').onpointerdown = e => {
+  if (!e.isPrimary || e.button!==0) return;
+  $('palScene').setPointerCapture(e.pointerId);
+  palSwipe = { id:e.pointerId, x:e.clientX, y:e.clientY };
+};
+$('palScene').onpointerup = e => {
+  if (palSwipe?.id!==e.pointerId) return;
+  const dx = e.clientX-palSwipe.x, dy = e.clientY-palSwipe.y;
+  palSwipe = null;
+  if (Math.abs(dx)>40 && Math.abs(dx)>1.5*Math.abs(dy)) nextPal(dx<0?1:-1);
+};
+$('palScene').onlostpointercapture = () => { palSwipe = null; };
 /* ---------- 裝備頁：下半部是背包，上半部是真的小風 ---------- */
 // 物品照片，一次拍完再還原畫面大小
 const SHADE = new T.MeshBasicMaterial({ color: 0x1c1040, side: T.DoubleSide, toneMapped: false }), pics = {}, snap = L => { const need = [...new Set(L)].filter(k => !pics[k]); if (!need.length) return; const s = new T.Scene, c = new T.PerspectiveCamera(30, 1, .1, 50), l = new T.DirectionalLight(0xfff0dc, 2.6); s.background = new T.Color(0x3a2670); s.environment = S.environment; l.position.set(-3, 5, 6); s.add(l, new T.HemisphereLight(0xffffff, 0x806090, 1.3)); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(144, 144, false); for (const q0 of need) { const k = q0.replace('?', ''), dark = q0 !== k; s.background.set(dark ? 0x7a66b8 : 0x3a2670); s.overrideMaterial = dark ? SHADE : null; const m = make[k](), w = new T.Group, q = new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere); m.position.sub(q.center); w.add(m); w.scale.setScalar(1 / q.radius); w.rotation.set(slot(k) === 'hat' ? .42 : .1, slot(k) === 'cape' ? Math.PI - .5 : -.35, 0); s.add(w); c.position.set(0, 0, { cape: 3.6, fan: 3.4, hat: 3.1 }[slot(k)] || 3.7); c.lookAt(0, 0, 0); rn.render(s, c); pics[q0] = rn.domElement.toDataURL('image/jpeg', .88); s.remove(w); } size(); draw(0); };
