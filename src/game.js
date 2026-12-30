@@ -47,7 +47,33 @@ const puff = (x, y, z, n, c, sp = 5, up = 3, s = 1) => { for (let i = 0; i < n; 
 const NB = 48, blob = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float a=max(0.,1.-length(v));gl_FragColor=vec4(.05,.03,.14,a*a*(3.-2.*a)*.72);}' }), NB); blob.frustumCulled = false; S.add(blob);
 const rings = []; const ring = (x, z, r0, r1, t, c, y = .12, o = r1 > 6 ? .2 : .75) => { const m = ringP.get(); m.material.color.set(c); m.position.set(x, y, z); rings.push({ m, r0, r1, t, T: t, o }); };
 // 只改顯示。新數字先選一個空位，之後沿同一條軌跡上浮。
-const nums = [];
+const nums = [], finishStars = [];
+// 只畫短暫的金色星芒，不占用戰鬥物件或改變隨機序列。
+function drawFinishStars(dt) {
+  if (!finishStars.length) return;
+  ov.save();
+  ov.fillStyle='#ffe48b';
+  ov.strokeStyle='#813324';
+  ov.lineWidth=1.3;
+  for(let i=finishStars.length-1;i>=0;i--){
+    const f=finishStars[i], t=(f.t+=dt)/.34;
+    if(t>=1){finishStars.splice(i,1);continue;}
+    const [x,y,z]=toScr(f.x,1.45,f.z);
+    if(z>1 || z< -1) continue;
+    ov.globalAlpha=1-t*t;
+    for(let j=0;j<4;j++){
+      const a=j*TAU/4+.55, r=10+23*t;
+      ov.save();
+      ov.translate(x+Math.cos(a)*r,y+Math.sin(a)*r-12*t);
+      ov.scale(1-t*.6,1-t*.6);
+      ov.beginPath();
+      ov.moveTo(0,-8);ov.lineTo(2,-2);ov.lineTo(6,0);ov.lineTo(2,2);
+      ov.lineTo(0,8);ov.lineTo(-2,2);ov.lineTo(-6,0);ov.lineTo(-2,-2);
+      ov.closePath();ov.stroke();ov.fill();ov.restore();
+    }
+  }
+  ov.restore();
+}
 const num = (x,y,z,s,c,big,critical=false) => {
   const jitter = rnd(-.3,.3);
   const label = critical ? '爆擊 '+s : String(s);
@@ -59,7 +85,7 @@ const num = (x,y,z,s,c,big,critical=false) => {
     nums.splice(Math.max(0,old),1);
   }
   const [sx,sy] = toScr(x,y,z);
-  const width = label.length*12+14;
+  const width = critical ? 62+String(s).length*15 : label.length*12+14;
   const offsets = [[0,0],[-34,-25],[34,-25],[0,-52],[-59,0],[59,0],[-44,-74],[44,-74]];
   let best = offsets[0], score = Infinity;
   for (const off of offsets) {
@@ -91,13 +117,22 @@ function drawNumbers(dt) {
     ov.font=`900 ${size}px system-ui,sans-serif`;
     const half=n.width*.5+3;
     n.sx=clamp(x+n.dx+side,half,VW-half);
-    const roof=G.boss && Math.abs(n.sx-VW/2)<VW*.31 ? (VH<=500?65:136) : 18;
+    const compact=VH<=500 && VW/VH>=.95;
+    const roof=G.boss && !compact ? (G.boss.st==='in'?161:140) : (G.boss?.st==='in'?91:78);
     n.sy=clamp(y-18+n.dy-rise,roof,VH-15);
     ov.globalAlpha=Math.min(1,(1-t)*3.7);
+    if(n.critical){
+      const w=ov.measureText(n.label).width/2+8;
+      ov.save();ov.translate(n.sx,n.sy);
+      ov.beginPath();ov.moveTo(-w-5,size*.66);ov.lineTo(-w+1,-size*.64);
+      ov.lineTo(w+5,-size*.66);ov.lineTo(w-1,size*.64);ov.closePath();
+      ov.fillStyle='#9d2233ed';ov.fill();ov.strokeStyle='#ffbf55';ov.lineWidth=1.5;ov.stroke();
+      ov.restore();
+    }
     ov.lineWidth=n.big?5:3.5;
     ov.strokeStyle=n.critical?'#7d270d':'#231036';
     ov.strokeText(n.label,n.sx,n.sy);
-    ov.fillStyle=n.critical?'#ffdf63':n.c;
+    ov.fillStyle=n.critical?'#fff095':n.c;
     ov.fillText(n.label,n.sx,n.sy);
   }
   ov.restore();
@@ -260,7 +295,7 @@ $('cards').onclick = e => { const b = e.target.closest('.card'); if (b && perfor
 /* ---------- 開局 ---------- */
 const free = e => { EP[e.k].put(e.m); if (e.gl) { eliteP.put(e.gl); e.gl = 0; } };
 const dropOff = d => { beamP.put(d.b); dropP(d.it.k).put(d.m); };
-const clear = () => { fx.clear(); trainOff(); rkOff(); offUps(); FL.forEach(flyOff); FL = []; DR.forEach(dropOff); DR = []; R.forEach(f => fireP.put(f.m)); R = []; bub.visible = false; E.forEach(free); B.forEach(b => shotP.put(b.m)); K.forEach(b => bladeP.put(b.m)); Z.forEach(z => { (z.ann || (z.line ? lineP : zoneP)).put(z.m); if (z.fall) (z.fp || lanP).put(z.fall); }); O.forEach(o => orbP.put(o.m)); X.forEach(t => tornP.put(t.m)); rings.forEach(r => ringP.put(r.m)); E = []; B = []; K = []; Z = []; O = []; X = []; W.forEach(w => waveP.put(w.m)); W = []; H.forEach(f => (f.pl || fireP).put(f.m)); H = []; F.forEach(f => chP.put(f.m)); F = []; SP.forEach(p => spkP.put(p.m)); SP.length = 0; shield.visible = cube.visible = false; uFz.value.z = -9; uStorm.value = 0; $('storm').style.opacity = 0; rings.length = nums.length = 0; };
+const clear = () => { fx.clear(); trainOff(); rkOff(); offUps(); FL.forEach(flyOff); FL = []; DR.forEach(dropOff); DR = []; R.forEach(f => fireP.put(f.m)); R = []; bub.visible = false; E.forEach(free); B.forEach(b => shotP.put(b.m)); K.forEach(b => bladeP.put(b.m)); Z.forEach(z => { (z.ann || (z.line ? lineP : zoneP)).put(z.m); if (z.fall) (z.fp || lanP).put(z.fall); }); O.forEach(o => orbP.put(o.m)); X.forEach(t => tornP.put(t.m)); rings.forEach(r => ringP.put(r.m)); E = []; B = []; K = []; Z = []; O = []; X = []; W.forEach(w => waveP.put(w.m)); W = []; H.forEach(f => (f.pl || fireP).put(f.m)); H = []; F.forEach(f => chP.put(f.m)); F = []; SP.forEach(p => spkP.put(p.m)); SP.length = 0; shield.visible = cube.visible = false; uFz.value.z = -9; uStorm.value = 0; $('storm').style.opacity = 0; rings.length = nums.length = finishStars.length = 0; };
 // 每日挑戰進行中的題目：{ k 哪一天, rule, map, di }，平常是 null
 let DAY = null;
 const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; };
@@ -394,7 +429,9 @@ const hurt = (e, d, kx = 0, kz = 0) => { if (e.k === 'helm' && e.st !== 3 && !(e
   e.impact = .21; const h = e.k === 'cracker' && e.st ? 1.3 : 1; e.kx += kx * h; e.kz += kz * h; if ((e.k === 'snow' || e.k === 'crab') && e.st === 3) { e.hp -= d * .5; d *= 1.5; } num(e.x, 2.2, e.z, Math.round(d), cr ? '#ffd24a' : '#fff', cr, cr); sfx('hit'); { const a = Math.atan2(e.x - G.x, e.z - G.z); fx.sparks(e.x, 1.1, e.z, cr ? 9 : 4, cr ? 0xffc040 : 0x58b8ff, cr ? 13 : 9, 3, a, 1.8); if (cr) fx.flash(e.x, 1.3, e.z, 3.4, .16, 0xffc050); }
   if (e.hp <= 0) die(e);
 };
-const die = e => { const i = E.indexOf(e); if (i < 0) return; E.splice(i, 1); free(e); G.kills++; if (e.frz > 0 && mode === 'play' && st('ice')) { const x = e.x, z = e.z; later(.06, () => { blast(x, z, 2.6, pow() * 1.1, 0x60c8ff); fx.sparks(x, 1, z, 20, 0xd8f6ff, 12, 7); sfx('ice'); }); } if (gs('hat5') && mode === 'play' && every(G.kills, gs('hat5'))) later(.05, () => { nova(G.x, G.z, 4.4, pow() * 1.3); fx.burst(G.x, G.z, 5, .6, 0xff5a30); fx.sparks(G.x, 1, G.z, 24, 0xffd060, 13, 6); G.joy = 1; sfx('drum'); }); if (mode === 'play') { if (e.el) { if (!e.nd) drop(e.x, e.z, 1); stop = Math.max(stop, .08); shake = Math.max(shake, .4); fx.pillar(e.x, e.z, 1.4, 9, .9, 0xffb020); fx.burst(e.x, e.z, 5, .7, 0xffa020); for (let j = 0; j < 5; j++) orb(e.x + rnd(-1, 1), e.z + rnd(-1, 1), j > 3 ? 1 : 0); } else if (Math.random() < .0015) drop(e.x, e.z); } const c = { cloud: 0xb8a0ff, bad: 0xff9a50, cracker: 0xff5a4a, snow: 0xc8e4ff, frost: 0x50b8ff, drum: 0xff7a50, spark: 0xc080ff, marble: 0x60d0ff, steam: 0xffd8a0 }[e.k]; puff(e.x, 1, e.z, 12, c, 6, 4); fx.burst(e.x, e.z, 2.1, .38, c, .8); fx.sparks(e.x, 1, e.z, 7, c, 10, 6); fx.flash(e.x, 1.1, e.z, 3, .2, c, .7); sfx('kill'); stop = Math.max(stop, .02); const n = (ED[e.k].xp + (G.en ? 1 : 0)) * (G.md.xp || 1); for (let j = 0; j < n; j++) orb(e.x + rnd(-.4, .4), e.z + rnd(-.4, .4), 0); if (Math.random() < .05 + gs('fan7') / 100) orb(e.x, e.z, 1); if (G.rare.tea && Math.random() < .14) heal(5); if (e.k === 'cracker' && e.st) boom(e); };
+const die = e => { const i = E.indexOf(e); if (i < 0) return; E.splice(i, 1); free(e); G.kills++;
+  if (!calm && !fx.lite && finishStars.length<6) finishStars.push({x:e.x,z:e.z,t:0});
+  if (e.frz > 0 && mode === 'play' && st('ice')) { const x = e.x, z = e.z; later(.06, () => { blast(x, z, 2.6, pow() * 1.1, 0x60c8ff); fx.sparks(x, 1, z, 20, 0xd8f6ff, 12, 7); sfx('ice'); }); } if (gs('hat5') && mode === 'play' && every(G.kills, gs('hat5'))) later(.05, () => { nova(G.x, G.z, 4.4, pow() * 1.3); fx.burst(G.x, G.z, 5, .6, 0xff5a30); fx.sparks(G.x, 1, G.z, 24, 0xffd060, 13, 6); G.joy = 1; sfx('drum'); }); if (mode === 'play') { if (e.el) { if (!e.nd) drop(e.x, e.z, 1); stop = Math.max(stop, .08); shake = Math.max(shake, .4); fx.pillar(e.x, e.z, 1.4, 9, .9, 0xffb020); fx.burst(e.x, e.z, 5, .7, 0xffa020); for (let j = 0; j < 5; j++) orb(e.x + rnd(-1, 1), e.z + rnd(-1, 1), j > 3 ? 1 : 0); } else if (Math.random() < .0015) drop(e.x, e.z); } const c = { cloud: 0xb8a0ff, bad: 0xff9a50, cracker: 0xff5a4a, snow: 0xc8e4ff, frost: 0x50b8ff, drum: 0xff7a50, spark: 0xc080ff, marble: 0x60d0ff, steam: 0xffd8a0 }[e.k]; puff(e.x, 1, e.z, 12, c, 6, 4); fx.burst(e.x, e.z, 2.1, .38, c, .8); fx.sparks(e.x, 1, e.z, 7, c, 10, 6); fx.flash(e.x, 1.1, e.z, 3, .2, c, .7); sfx('kill'); stop = Math.max(stop, .02); const n = (ED[e.k].xp + (G.en ? 1 : 0)) * (G.md.xp || 1); for (let j = 0; j < n; j++) orb(e.x + rnd(-.4, .4), e.z + rnd(-.4, .4), 0); if (Math.random() < .05 + gs('fan7') / 100) orb(e.x, e.z, 1); if (G.rare.tea && Math.random() < .14) heal(5); if (e.k === 'cracker' && e.st) boom(e); };
 const orb = (x, z, k) => { const m = orbP.get(); m.children[0].material.color.set(k ? 0xff7a90 : 0x8ae0ff); m.children[1].material.color.set(k ? 0xff4060 : 0x50b0ff); m.scale.setScalar(k ? 1.7 : 1); O.push({ x, z, k, m, t: 0, g: 0 }); };
 const boom = e => { puff(e.x, .8, e.z, 22, 0xffb040, 9, 5, 1.4); fx.burst(e.x, e.z, 3, .45, 0xff8a30); fx.flash(e.x, 1, e.z, 6, .25, 0xffa040); fx.sparks(e.x, .8, e.z, 16, 0xffc060, 13, 8); sfx('boom'); shake = Math.max(shake, .35); if (Math.hypot(G.x - e.x, G.z - e.z) < 2.5) harm(18 + G.lit * 2); for (const o of [...E]) if (o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 2.9) hurt(o, 32, (o.x - e.x) * 4, (o.z - e.z) * 4); const b = G.boss; if (b && b.hit && Math.hypot(b.x - e.x, b.z - e.z) < 4.6) hurtBoss(90, 1); };
 const harm = d => {
@@ -534,6 +571,8 @@ const bossName = () => MAPS[G.bk ?? G.map].boss;
 const bossIn = () => { E.slice().forEach(e => { puff(e.x, 1, e.z, 6, 0x8a6ad8); free(e); }); E = []; const bk = G.bk ?? G.map, q = bk === 1, th = bk === 2, li = bk === 3, dr = bk === 4, wd = bk === 5, fo = bk === 6; bA = [kingA, queenA, thunA, lionA, dragA, cedA, forA][bk]; bB = [kingB, queenB, thunB, lionB, dragB, cedB, forB][bk]; for (const m of [kingA, kingB, queenA, queenB, thunA, thunB, lionA, lionB, dragA, dragB, cedA, cedB, forA, forB]) m.visible = m === bA; kGlow.material.color.set([0xff6a20, 0x2a90ff, 0x9a50ff, 0xff5030, 0x20c8c0, 0x60c840, 0xff7a30][bk]); const a = Math.atan2(-G.x, -G.z), x = clamp(G.x + Math.sin(a) * 6, -12, 12), z = clamp(G.z + Math.cos(a) * 6 - 1, -12, 12); const bh = (G.en ? deepBossHp() : G.map ? [0, 9000, 12800, 13500, 14200, 15000, 15600][G.map] * (1 + (G.df.boss - 1) * .5) : 7200 * G.df.boss) * hell(1); G.boss = { bk, q, th, li, dr, wd, fo, sn: 0, x, z, y: 22, hp: bh, mhp: bh, st: 'in', t: 1.5, hit: false, a: 0, last: '', fl: 0, n: 0, dizzy: 0 }; kingG.visible = true; zone(x, z, 3, 1.5, 15); msgT = 0; $('msg').style.opacity = 0;
   const panel = $('boss');
   panel.dataset.map = bk;
+  panel.style.setProperty('--landing','1');
+  panel.style.setProperty('--strip', (bk / (MAPS.length-1) * 100) + '%');
   panel.classList.add('arrival');
   panel.querySelector('i').style.transform = 'scaleX(1)';
   $('bossPct').textContent = '100%';
@@ -563,7 +602,9 @@ const bossStep = dt => {
     if (b.hit && b.st === 'walk' && !(b.dizzy > 0) && b.sn < 2 && b.hp < b.mhp * [.72, .35][b.sn]) { b.sn++; b.shd = 3; b.sc = 7; msg('水泡護體！', '引河豚在他旁邊炸開，或用龍捲風', 2.8); sfx('wave'); fx.burst(b.x, b.z, 5, .7, 0x40d8e0); for (const q of [-.9, .9]) spawn('puff', b.x + Math.sin(b.a + q) * 3.6, b.z + Math.cos(b.a + q) * 3.6); }
     if (b.shd > 0) { b.sc -= dt; if (b.sc <= 0) { b.sc = 7; if (E.filter(e => e.k === 'puff').length < 2) spawn('puff', b.x + Math.sin(b.a) * 3.6, b.z + Math.cos(b.a) * 3.6); } }
   }
-  if (b.st === 'in') { b.y = Math.max(0, 22 * Math.pow(Math.max(0, b.t) / 1.5, 2)); if (b.t <= 0) { b.y = 0; b.hit = true; $('boss').classList.remove('arrival'); land(b, 0); b.st = 'walk'; b.t = 1.4; if (mode === 'play' && !self.__stop) cineGo(b); } return; }
+  if (b.st === 'in') {
+    if (!calm) $('boss').style.setProperty('--landing', clamp(b.t/1.5,0,1));
+    b.y = Math.max(0, 22 * Math.pow(Math.max(0, b.t) / 1.5, 2)); if (b.t <= 0) { b.y = 0; b.hit = true; $('boss').classList.remove('arrival'); land(b, 0); b.st = 'walk'; b.t = 1.4; if (mode === 'play' && !self.__stop) cineGo(b); } return; }
   if (b.st === 'walk') { if (d > 3.4) { b.x += dx / d * dt * (rage ? 2.4 : 1.8); b.z += dz / d * dt * (rage ? 2.4 : 1.8); } if (d < 2.5) harm(10); if (b.t <= 0) { const o = [...(b.q ? ['spike', 'ice8', 'fan', 'crack', ...(b.frz > 0 || G.map !== 1 ? [] : ['freeze'])] : b.th ? ['chase', 'net', 'beat', 'slam', 'crack'] : b.li ? ['charge', 'toss', 'sway', 'slam', 'crack'] : b.dr ? ['dive', 'surf', 'spout', 'bub', 'crack'] : b.wd ? ['cage', 'leaf', 'cones', 'call', 'slam', 'crack'] : b.fo ? ['rows', 'mortar', 'chain', 'wheel', 'crack'] : ['fan', 'slam', 'spin', 'crack']), ...['rain', 'wave'].slice(0, G.di)].filter(k => k !== b.last); b.st = b.last = b.n < 1 ? (b.q ? 'spike' : b.th ? 'beat' : b.li ? 'charge' : b.dr ? 'dive' : b.wd ? 'cage' : b.fo ? 'rows' : 'fan') : b.n < 2 ? (b.q ? G.map === 1 ? 'freeze' : 'ice8' : b.th ? 'net' : b.li ? 'toss' : b.dr ? 'surf' : b.wd ? 'call' : b.fo ? 'mortar' : 'slam') : b.n === 2 && G.di ? 'rain' : b.n === 3 && G.di > 1 ? 'wave' : pickR(o); b.n++; b.cb = 0; move(b, rage, w); } return; }
   if (b.st === 'fan') { if (b.t <= 0) { for (const a of b.fan) shot(b.x + Math.sin(a) * 1.8, b.z + Math.cos(a) * 1.8, a, 9, b.q ? 17 : 19, b.q ? 0xff4a9a : 0xff7a20, .45); sfx('boom'); if (rage && b.ph++ < 1) { b.t = .65; aimFan(b, rage, .5); } else rest(b, 1.3 * w); } return; }
   if (b.st === 'slam') { const q = 1 - b.t / b.T; b.x = b.sx + (b.tx - b.sx) * Math.min(1, q * 1.25); b.z = b.sz + (b.tz - b.sz) * Math.min(1, q * 1.25); b.y = Math.sin(Math.min(1, q) * Math.PI) * 8; b.hit = b.y < 3; if (b.t <= 0) { b.y = 0; b.hit = true; land(b, 28); if (rage && b.ph++ < 1) { b.t = b.T = .85; b.sx = b.x; b.sz = b.z; b.tx = G.x; b.tz = G.z; zone(b.tx, b.tz, 3.1, b.t, 0); } else { b.dizzy = 2; msg('他頭昏了，快打！', '', 1.3); rest(b, 2.1); } } return; }
@@ -698,6 +739,7 @@ const finish = (win, retired = false) => {
   if (win && G.en) { sfx('win'); fx.pillar(G.x, G.z, 2.4, 16, 1.8, 0xffc860, 1.2); fx.burst(G.x, G.z, 9, 1.1, 0xffc040); G.joy = 3; msg('平安回家！', '', 2); }
   else if (win) { sfx('win'); slow = .35; shake = .8; bA.visible = false; bB.visible = true; shield.visible = false; uStorm.value = 0; $('storm').style.opacity = 0; G.boss.y = 0; G.boss.a = 0; const b = G.boss; puff(b.x, 2.5, b.z, 60, 0xffd060, 12, 8, 1.6); fx.burst(b.x, b.z, 14, 1.6, 0xffc040); if (calm) fx.pillar(b.x, b.z, 3.4, 20, 2.4, 0xffc860, 1.2); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; fx.flash(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 6, 1 + i * .2, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3]); fx.sparks(b.x + Math.sin(a) * 5, 5, b.z + Math.cos(a) * 5, 26, [0xff6a9a, 0xffd050, 0x60c0ff][i % 3], 9, 8); } E.slice().forEach(die); light(4); cine.d = VW / VH < .8 ? 15 : 11; cine.a = cineAng(b, cine.d); world.sky.forEach(s => { s.visible = true; s.position.y = -2 - s.dl * 2; }); msg(`${MAPS[G.map].name}亮起來了！`, `${MAPS[G.map].boss}變回好朋友`, 3); } else { sfx('lose'); slow = .5; msg(retired ? '本次冒險結束' : '小風累倒了…', '', 1.6); }
   const tm = `${G.t / 60 | 0}:${String(G.t % 60 | 0).padStart(2, '0')}`;
+  $('end').style.setProperty('--strip', (G.map / (MAPS.length-1) * 100) + '%');
   showReport(true);
   $('viewScene').hidden = !win || G.en;
   $('trip').innerHTML = `<span>${MAPS[G.map].name} ・ ${G.df.name}</span><span id="tripLamps" role="img" aria-label="點亮 ${G.lit} 座燈塔">${$('lamps').innerHTML}</span>`;
@@ -1037,6 +1079,7 @@ function overlay(dt) {
   const zigzag = (x0, z0, x1, z1, y, A, W) => { const [a, b] = toScr(x0, y, z0), [c, d] = toScr(x1, y, z1), n = 12, P = []; for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? rnd(-A, A) : 0; P.push([a + (c - a) * u + j, b + (d - b) * u + (i && i < n ? rnd(-A, A) : 0)]); } for (const [w, q] of W) { ov.strokeStyle = q; ov.lineWidth = w; ov.beginPath(); P.forEach((p, i) => i ? ov.lineTo(...p) : ov.moveTo(...p)); ov.stroke(); } };
   for (const e of E) if (e.k === 'spark' && e.mate && e.bm > 1.3 && e.ph > e.mate.ph && E.includes(e.mate) && Math.hypot(e.x - e.mate.x, e.z - e.mate.z) < 8) { if (e.bm > 2.2) zigzag(e.x, e.z, e.mate.x, e.mate.z, 1, 7, [[14, '#ff3a7040'], [6, '#ff70c0d0'], [2.5, '#fff']]); else zigzag(e.x, e.z, e.mate.x, e.mate.z, .2, 0, [[5, `rgba(255,50,50,${.35 + .3 * Math.sin(gt * 26)})`]]); }
   if (G.beams) for (const b of G.beams) { b.t -= dt; if (b.t > 0) { ov.globalAlpha = Math.min(1, b.t * 7); zigzag(b.x0, b.z0, b.x1, b.z1, .6, 9, [[20, '#8a50ff50'], [9, '#c8a0ffc0'], [3, '#fff']]); ov.globalAlpha = 1; } }
+  drawFinishStars(dt);
   drawNumbers(dt);
   if (joy && joy.mv) { ov.strokeStyle = '#ffffff66'; ov.lineWidth = 3; ov.beginPath(); ov.arc(joy.ox, joy.oy, 46, 0, TAU); ov.stroke(); ov.fillStyle = '#ffffff99'; ov.beginPath(); ov.arc(joy.ox + inp.x * 40, joy.oy + inp.z * 40, 19, 0, TAU); ov.fill(); }
 }
