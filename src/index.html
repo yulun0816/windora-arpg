@@ -977,12 +977,38 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .alive i{position:absolute;top:18%;left:16%;width:5%;height:5%;background:#fffcbd;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)}
 .alive i:nth-child(3){top:33%;left:81%;animation-delay:-.9s}
 .alive i:nth-child(4){top:72%;left:23%;animation-delay:-1.5s}
+#torn .art{width:46px;height:46px;filter:drop-shadow(0 2px 1px #270f40) drop-shadow(0 0 5px var(--core))}
+#torn.off .art{opacity:.56}
+#heInfo li:has(.heroUlt){position:relative;padding-left:59px;background:linear-gradient(115deg,#513271,#180c3799);box-shadow:inset 0 0 0 1px #ffda8050}
+.heroUlt{position:absolute;width:40px;height:40px;left:9px;top:50%;transform:translateY(-50%)}
+#heInfo em{font:inherit;font-size:14px;color:#aaf5ff;line-height:1.4}
+.ultLine svg{display:inline-block;width:28px;height:28px;vertical-align:middle;background:#34204d;border-radius:50%;padding:2px;margin-right:4px}
+#pick .coolHint{font-size:13px;font-weight:800;color:#acf6ff}
+[data-pal=rabbit]{--move:palBound;--pace:2.2s;--glint:#fff5af}
+[data-pal=king]{--move:palDrift;--pace:3s;--glint:#ffbb58}
+[data-pal=ice]{--move:palDrift;--pace:4.3s;--glint:#97faff}
+[data-pal=thunder]{--move:palPulse;--pace:1.9s;--glint:#eac2ff}
+[data-pal=lion]{--move:palBound;--pace:1.7s;--glint:#ffaf6e}
+[data-pal=dragon]{--move:palSwim;--pace:2.9s;--glint:#83ffef}
+[data-pal=cedar]{--move:palDrift;--pace:5s;--glint:#d3ff8f}
+[data-pal=fort]{--move:palPulse;--pace:2.8s;--glint:#ff8f64}
+.alive i{background:var(--glint)}
+.alive:after{content:"";position:absolute;inset:82% 23% 5%;background:radial-gradient(ellipse,#210d36a8,transparent 69%);z-index:-1}
+.alive:before{z-index:-2}
+#palScene{cursor:pointer}
 @media(prefers-reduced-motion:no-preference){
- .alive .palActor{animation:palFloat 3.6s ease-in-out infinite}
+ .alive .palActor{animation:var(--move) var(--pace) ease-in-out infinite}
+ .alive:before{animation:palPan 9s ease-in-out infinite alternate}
+ .alive:after{animation:palShade var(--pace) ease-in-out infinite}
  .alive i{animation:palLight 2.5s ease-in-out infinite}
  #bud:has(+ #inspect[open]) .alive *{animation-play-state:paused}
 }
-@keyframes palFloat{0%,100%{transform:translateY(1%)}50%{transform:translateY(-3%)}}
+@keyframes palPan{to{transform:scale(1.09) translateX(2%)}}
+@keyframes palShade{50%{transform:scale(.7);opacity:.5}}
+@keyframes palDrift{0%,100%{transform:translateY(3%) rotate(-3deg)}50%{transform:translateY(-5%) rotate(4deg)}}
+@keyframes palSwim{0%,100%{transform:translate(-6%,1%) rotate(-6deg)}30%{transform:translateY(-6%)}55%{transform:translate(6%,0) rotate(6deg)}80%{transform:translateY(4%)}}
+@keyframes palBound{0%,70%,100%{transform:translateY(2%)}15%,54%{transform:translateY(5%) scale(1.04,.91)}35%{transform:translateY(-8%) rotate(6deg)}63%{transform:translateY(-2%) rotate(-4deg)}}
+@keyframes palPulse{0%,100%,70%{transform:translateY(2%)}35%{transform:translateY(-3%) rotate(-5deg)}44%{transform:translateY(-5%) rotate(5deg) scale(1.06)}}
 @keyframes palLight{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1.35);opacity:1}}
 #start .sp{position:relative;align-self:stretch}
 #heb{position:absolute;right:2px;bottom:8px;display:flex;align-items:center;gap:7px;min-height:48px;padding:5px 14px 5px 11px;border-radius:24px;border:1.5px solid #ffd98a;background:#2a1650e0;color:#ffe9bd;font-size:15px;font-weight:800;box-shadow:0 3px 12px #0007}
@@ -1643,7 +1669,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.44',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.45',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

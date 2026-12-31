@@ -187,6 +187,26 @@ const dress = () => {
   scarf.visible = heroK === 'feng' && !L.some(k => slot(k) === 'cape'); hero.fan = fan && dressed[wk(fan)]?.visible ? dressed[wk(fan)] : null;
 };
 const bub = new T.Mesh(new T.IcosahedronGeometry(1.25, 1), null), skirt = tornM(.75); skirt.scale.set(.42, .28, .42); hero.add(hb, skirt); S.add(hero);
+const reducePal = matchMedia('(prefers-reduced-motion: reduce)');
+// 呼吸速度、浮動高度、左右擺幅、蓄力秒數。只動模型，不移動命中位置。
+const palMotion = {
+  rabbit:[4.6,.28,.1,0], king:[2.8,.16,.09,.35], ice:[2,.21,.05,.4], thunder:[6,.12,.14,.4],
+  lion:[5,.22,.17,.3], dragon:[3.8,.24,.19,.35], cedar:[1.9,.09,.045,.4], fort:[3,.1,.065,.35]
+};
+function posePal(m,k,p,menu,run) {
+  const [speed,height,tilt,wait] = palMotion[k], b = k==='rabbit'?.45:k==='ice'||k==='thunder'?.42:.4;
+  const motion = reducePal.matches ? 0 : 1, t = gt*speed, wave = Math.sin(t)*motion;
+  const hop = k==='rabbit'||k==='lion', lift = hop ? Math.max(0,wave)**2 : .5+.5*wave;
+  const charge = p.w>0 && wait ? 1-clamp(p.w/wait,0,1) : 0;
+  const kick = p.hop||0, rush = p.r>0, jump = p.j>0;
+  const squash = .19*kick + .14*charge + motion*(hop?.08:.035)*Math.cos(2*t);
+  const lean = jump ? .52*Math.cos(p.j*TAU) : rush ? .45 : -.3*charge + .22*kick;
+  const bank = k==='dragon' ? Math.sin(t+.8)*motion : wave;
+  m.position.set(p.x,(k==='rabbit'?.85:1.12)+p.y+height*lift*(1+run*.42)-.13*charge,p.z);
+  m.rotation.set((menu?0:up2(p.a)*.8)+lean,p.a+(menu?wave*.23:0),bank*tilt*(rush?1.8:1),'YXZ');
+  const size = b*(1+.16*charge);
+  m.scale.set(size*(1+squash*.65),size*(1-squash),size*(1+squash*.65));
+}
 const pals = { rabbit: make.rabbit(), king: make.kingHappy(), ice: make.queenBud(), thunder: make.thunderBud(), lion: make.lionBud(), dragon: make.dragonBud(), cedar: make.cedarBud(), fort: make.fortBud() }; for (const k in pals) S.add(pals[k]); // 出戰的夥伴
 const lans = [...Array(5)].map(() => { const m = make.sky(); m.scale.setScalar(.34); S.add(m); return m; });
 const arrow = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); const rim = new T.Mesh(arrow.geometry, new T.MeshBasicMaterial({color:0x48202c,side:T.BackSide}));
@@ -275,12 +295,33 @@ const HART = {
   yu: '<path fill="#48c4ff" d="M20 1Q36 20 34 28 31 39 20 39 9 39 6 28 4 20 20 1Z"/><path fill="#e4fbff" d="M14 18Q9 26 13 32 16 26 14 18Z"/>',
   dong: '<path fill="#d8322c" d="M4 13v14q0 10 16 10t16-10V13Z"/><ellipse cx="20" cy="13" rx="16" ry="8" fill="#ffe9c0" stroke="#ffc24a" stroke-width="2"/><path stroke="#ffc24a" stroke-width="3" d="M8 24v8m8-5v8m8-8v8m8-11v8"/><path stroke="#a8622c" stroke-width="3" d="m22 12 12-10M17 12 6 3"/>'
 };
-const skillArt = {
-  tan: HART.tan + '<path stroke="#ffe27a" stroke-width="3" fill="none" d="M2 37h36M4 30l-3-3m35 3 3-3"/>',
-  yu: '<path fill="#f2604c" d="M1 21Q3 3 20 3t19 18q-5-4-9 0-5-5-10 0-5-5-10 0-4-4-9 0Z"/><path fill="none" stroke="#fff0d0" stroke-width="2" d="M20 3v18M10 21q1-13 10-18 9 5 10 18"/><path stroke="#9a6236" stroke-width="3" fill="none" d="M20 20v14q0 4 5 3"/><path stroke="#6fd4ff" stroke-width="3" d="M7 27v5m6-3v6m18-8v5m-5-3v3"/>',
-  dong: '<g fill="none" stroke="#ffd062" stroke-width="2.5"><circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="14.5" stroke="#ff9a4a"/></g><g transform="translate(9 9) scale(.55)">' + HART.dong + '</g>'
+// 40px 共用圖示。大輪廓代表主角的招式，右下小章代表武器屬性。
+const sigils = {
+  f:'M0-6Q1-3 4 0Q6 5 0 6Q-7 5-4-3L-2 0Z',
+  i:'M0-6V6M-5-3L5 3M-5 3L5-3',
+  t:'M2-6L-5 1H0L-2 6L5-2H1Z',
+  b:'M-5 0Q-4-5 5-5Q5 6-4 4L1-1Z',
+  n:'M-2-5Q-3 3 5 2A5.5 5.5 0 1 1-2-5',
+  p:'M-5-4L-2 0L-5 4M1-4L4 0L1 4',
+  m:'M0-6L2-2L6 0L2 2L0 6L-2 2L-6 0L-2-2Z',
+  k:'M-5-3L-2-1Q0-5 2-1L5-3V3L2 1Q0 5-2 1L-5 3Z',
+  s:'M-5 0Q-4-2-2-1T2-1T5-2M-5 4Q-4 2-2 3T2 3T5 2',
+  y:'M-4 4L4-4H-2M4-4V2',
+  h:'M0-5V-3M0 3V5M-5 0H-3M3 0H5M-4-4L4 4M-4 4L4-4'
 };
-const heroIcon = k => { const a = HART[G.he]; if (!a || !['multi', 'big', 'split', 'torn'].includes(k)) return ''; const at = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${a}</g>`; return k === 'torn' ? skillArt[G.he] : k === 'big' ? a : k === 'multi' ? at(0, 12, .62) + at(17, 1, .56) : at(11, 0, .5) + at(0, 21, .44) + at(22, 21, .44); };
+const hexColor = c => '#' + c.toString(16).padStart(6,'0');
+function skillArt(k, e) {
+  const [a,b] = (EC[e] || {feng:[0x36dafe,0xb5ffff],tan:[0xff6424,0xffda57],yu:[0xf44462,0xffcf90],dong:[0xf5742e,0xffdf60]}[k]).map(hexColor);
+  const shape = {
+    feng:'<path d="M2 9Q19-2 38 7L33 15Q23 17 10 23Z M10 25L32 17Q29 26 16 30L10 37L14 29Z"/><path fill="B" d="M3 12Q24 6 34 10Q26 17 3 16ZM9 23Q24 22 34 14Q32 24 9 26Z"/><path fill="#fff" d="M2 9Q19-2 38 7Q23 5 2 12ZM6 19Q25 15 38 9Q31 18 6 21ZM15 29L25 26L11 38Z"/>',
+    tan:'<path d="M5 2L17 9L16 2L25 11L31 5L32 20L19 32L8 22Z"/><path fill="B" d="M9 16L21 9L30 18L20 28Z"/><path fill="#fff" d="M10 16L21 9L29 17L20 14L14 20ZM1 22L15 30L3 30L19 36L37 29L25 30L38 21L30 34L19 39L5 34Z"/>',
+    yu:'<path d="M1 22Q2 6 18 5L20 1L22 5Q38 6 39 22Q34 18 30 23Q25 18 20 23Q15 18 10 23Q5 18 1 22Z"/><path fill="B" d="M10 21Q11 10 20 5Q15 12 16 19ZM20 5Q31 11 30 22L25 19Z"/><path fill="none" stroke="#fff3cc" stroke-width="3" d="M20 6V33Q20 39 15 35M7 26L5 31M13 25L12 28M33 25L31 30"/>',
+    dong:'<path fill="none" stroke="B" stroke-width="2.7" d="M5 12Q-2 22 6 32M35 12Q42 22 34 32"/><rect x="7" y="17" width="26" height="18" rx="7"/><ellipse fill="B" cx="20" cy="17" rx="14" ry="7"/><ellipse fill="#fff3d2" cx="20" cy="16" rx="10" ry="4"/><path stroke="#622141" stroke-width="5" d="M9 3L18 16M31 3L23 15"/><path stroke="#ffe697" stroke-width="3" d="M9 3L18 16M31 3L23 15M12 26L16 32L20 27L24 32L28 26"/>'
+  }[k].replaceAll('"B"', '"'+b+'"');
+  const badge = e ? `<g transform="translate(31 31)"><circle r="8.2" fill="#241435" stroke="${b}" stroke-width="1.6"/><path d="${sigils[e]}" fill="${'ipsyh'.includes(e)?'none':b}" stroke="${b}" stroke-width="${'ipsyh'.includes(e)?2:.7}"/></g>` : '';
+  return `<g stroke="none" stroke-linejoin="round" stroke-linecap="round" fill="${a}">${shape}${badge}</g>`;
+}
+const heroIcon = k => { if (k === 'torn') return skillArt(G.he, el()); const a = HART[G.he]; if (!a || !['multi', 'big', 'split'].includes(k)) return ''; const at = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${a}</g>`; return k === 'big' ? a : k === 'multi' ? at(0, 12, .62) + at(17, 1, .56) : at(11, 0, .5) + at(0, 21, .44) + at(22, 21, .44); };
 function choiceIcon(k) {
   const art = heroIcon(k) || choiceArt[k] || (k === 'lan' ? $('lamps').querySelector('svg').innerHTML :
     k === 'pal' ? $('bdb').querySelector('svg').innerHTML : motifs[{dmg:'fan',heal:'hp'}[k] || k]);
@@ -321,7 +362,7 @@ function renderPick(rare, choices) {
     return `<button type="button" class="card" data-i="${i}" aria-keyshortcuts="${i+1}">
       <kbd aria-hidden="true">${i+1}</kbd><span class="seal">${choiceIcon(k)}</span>
       <span class="choiceText"><span class="choiceName"><b>${name}</b><small>${rank}</small></span>
-      ${meter}<span class="effect">${desc}</span></span>${rare?'':fusionHint(k)}</button>`;
+      ${meter}<span class="effect">${desc}</span>${k==='torn'?cooldownHint():''}</span>${rare?'':fusionHint(k)}</button>`;
   }).join('');
   $('rr').hidden = !!rare || G.rr < 1;
   screen.hidden = false;
@@ -693,7 +734,12 @@ const crowd = () => { let b = null, m = -1e9; const L = E.filter(e => e.born <= 
 const deny = i => { const c = $(i).classList; c.remove('no'); void $(i).offsetWidth; c.add('no'); };
 // 冷卻：修行和銅鈴鐺先算，大龍捲每級再少 7%。最短 5.5 秒（0.44 從 8 秒改 9 秒、最短 4.6 改 5.5：絕招帶屬性後太強）
 const TCD = 9, TCMIN = 5.5, tornLife = l => 2.6 + .25 * l, tornCd = l => Math.max(TCMIN, TCD * (1 + tv('torn') / 100 - gs('charm0') / 100 - (st('sea', 2) ? .06 : 0) - (G.g.w === 'fan0' ? .1 : 0)) * (1 - .07 * l));
-const torn = () => { if (cineSkip()) return; if (G.plaza) return emote(0); if (mode !== 'play' || G.jmp || shakeOff()) return; if (G.tCd > 0) { if (G.tCd < .6) G.qT = .65; else deny('torn'); return; } G.qT = 0; G.up2 = 1; const l = u('torn'), t = crowd(), a = t ? Math.atan2(t.x - G.x, t.z - G.z) : G.a, far = t ? clamp(Math.hypot(t.x - G.x, t.z - G.z) - 1.5, 1, 3) : 1.5; G.sq = 1; if (G.he === 'feng') { const c = EC[el()] || fx.tornCol(l); fx.burst(G.x, G.z, 2.6, .45, c[0]); fx.flash(G.x + Math.sin(a) * far, 1.2, G.z + Math.cos(a) * far, 7, .35, c[1]); fx.sparks(G.x + Math.sin(a) * far, .3, G.z + Math.cos(a) * far, 22, c[1], 8, 10); } G.tMax = G.tCd = tornCd(l) * (G.day?.rule === 'torn' ? .42 : 1); G.torned++; G.uk = G.kills; if (G.g.w === 'fan0') { G.wnd = G.t + 4; fx.sparks(G.x, 1, G.z, 16, 0xd8ff90, 7, 8); } if (gs('fan6')) G.mo = G.t + 4; if (gs('cape9')) G.cl = G.t + gs('cape9'); if (st('boom')) volley8(G.x, G.z, 8, pow() * .9); if (st('rail')) { trainGo(G.x, G.z, a, 0, 1); sfx('train'); } if (st('sea')) { nova(G.x, G.z, 5, pow() * 1.5); spout(G.x, G.z, 3); sfx('wave'); if (mode !== 'play') return; } CAST[G.he](l, a, far, t); if (mode !== 'play') return; if (gs('charm7')) { const q = near(G.x, G.z, 9) || { x: G.x + Math.sin(a) * 4, z: G.z + Math.cos(a) * 4 }; for (const o of [0, 1]) PO.push({ x0: G.x, z0: G.z, x: q.x + o * rnd(-1.8, 1.8), z: q.z + o * rnd(-1.8, 1.8), t: -o * .15, n: 0, m: poP.get(), pw: gs('charm7') / 200 }); } if (gs('charm6')) { for (const e of E) if (Math.hypot(e.x - G.x, e.z - G.z) < 14) e.slow = Math.max(e.slow, gs('charm6')); fx.burst(G.x, G.z, 12, .9, 0xffd070); } shake = Math.max(shake, .15); };
+const castCooldown = l => tornCd(l) * (G.day?.rule === 'torn' ? .42 : 1);
+function cooldownHint() {
+  const l = u('torn'), a = castCooldown(l).toFixed(1), b = castCooldown(l+1).toFixed(1);
+  return `<small class="coolHint">冷卻 ${a===b ? b+' 秒（已達下限）' : a+' → '+b+' 秒'}</small>`;
+}
+const torn = () => { if (cineSkip()) return; if (G.plaza) return emote(0); if (mode !== 'play' || G.jmp || shakeOff()) return; if (G.tCd > 0) { if (G.tCd < .6) G.qT = .65; else deny('torn'); return; } G.qT = 0; G.up2 = 1; const l = u('torn'), t = crowd(), a = t ? Math.atan2(t.x - G.x, t.z - G.z) : G.a, far = t ? clamp(Math.hypot(t.x - G.x, t.z - G.z) - 1.5, 1, 3) : 1.5; G.sq = 1; if (G.he === 'feng') { const c = EC[el()] || fx.tornCol(l); fx.burst(G.x, G.z, 2.6, .45, c[0]); fx.flash(G.x + Math.sin(a) * far, 1.2, G.z + Math.cos(a) * far, 7, .35, c[1]); fx.sparks(G.x + Math.sin(a) * far, .3, G.z + Math.cos(a) * far, 22, c[1], 8, 10); } G.tMax = G.tCd = castCooldown(l); G.torned++; G.uk = G.kills; if (G.g.w === 'fan0') { G.wnd = G.t + 4; fx.sparks(G.x, 1, G.z, 16, 0xd8ff90, 7, 8); } if (gs('fan6')) G.mo = G.t + 4; if (gs('cape9')) G.cl = G.t + gs('cape9'); if (st('boom')) volley8(G.x, G.z, 8, pow() * .9); if (st('rail')) { trainGo(G.x, G.z, a, 0, 1); sfx('train'); } if (st('sea')) { nova(G.x, G.z, 5, pow() * 1.5); spout(G.x, G.z, 3); sfx('wave'); if (mode !== 'play') return; } CAST[G.he](l, a, far, t); if (mode !== 'play') return; if (gs('charm7')) { const q = near(G.x, G.z, 9) || { x: G.x + Math.sin(a) * 4, z: G.z + Math.cos(a) * 4 }; for (const o of [0, 1]) PO.push({ x0: G.x, z0: G.z, x: q.x + o * rnd(-1.8, 1.8), z: q.z + o * rnd(-1.8, 1.8), t: -o * .15, n: 0, m: poP.get(), pw: gs('charm7') / 200 }); } if (gs('charm6')) { for (const e of E) if (Math.hypot(e.x - G.x, e.z - G.z) < 14) e.slow = Math.max(e.slow, gs('charm6')); fx.burst(G.x, G.z, 12, .9, 0xffd070); } shake = Math.max(shake, .15); };
 const shot = (x, z, a, s, d, c, r = .3) => { const m = shotP.get(); m.children[0].material.color.set(c); m.children[1].material.color.set(c); m.scale.setScalar(r / .3); B.push({ x, z, vx: Math.sin(a) * s, vz: Math.cos(a) * s, d, r, l: 3.6, m }); };
 const zone = (x, z, r, t, d, fn) => { const m = zoneP.get(); m.position.x = x; m.position.z = z; m.scale.setScalar(1); m.children[0].scale.setScalar(r); m.children[2].scale.setScalar(r); const o = { x, z, r, t, T: t, d, fn, m }; Z.push(o); return o; };
 const line = (x, z, a, len, t) => { const zz = { }; const m = lineP.get(); m.position.x = x; m.position.z = z; m.rotation.y = a; m.children[0].scale.set(.9, 1, len); Object.assign(zz, { x, z, a, len, t, T: t, m, line: 1 }); Z.push(zz); return zz; };
@@ -1161,7 +1207,7 @@ function draw(dt) {
   { const c = clamp(G.chill, 0, .9) / .9, z = G.fz > 0; for (const m of hb.mats) { m.emissive.set(dsh ? 0x9ac8ff : 0x2a80ff); m.emissiveIntensity = dsh ? .7 : z ? .55 : c * .5; } cube.visible = z; if (z) { cube.position.set(G.x + Math.sin(gt * 50) * .04, 1.15, G.z); cube.rotation.y = 1; } }
   { const hurtT = G.inv > .35 && G.t > 1.5 && mode === 'play', low = G.hp < G.mhp * .3, won = mode === 'end' && G.win, gl = Math.sin(gt * .6) * .045; G.joy = Math.max(0, (G.joy || 0) - dt);
     if (won || G.joy > 0) face(hb, dt, .32, 1.25 + .2 * Math.sin(gt * 9), 0, 1); else if (lose) face(hb, dt, .07, .35); else if (hurtT) face(hb, dt, .1, 1.5); else if (dsh) face(hb, dt, .6, .55, 0, 0, 0, 0, 0, 30); else face(hb, dt, blink(.7) * (low ? .7 : 1), G.sq > .2 || G.up2 > .3 ? 1.6 : menu ? 1 + .3 * Math.max(0, Math.sin(gt * 2.2)) : low ? .5 : .9, 0, menu && Math.sin(gt * .9) > .45 ? 1 : 0, gl, menu ? .02 : 0);
-    if (G.bd) { const p = G.pal, m = pals[G.bd], act = p.w > 0 || p.j > 0 || p.r > 0; face(m, dt, won || G.joy > 0 || p.hop > .1 ? .32 : act ? 1.15 : blink(.23), act ? 1.8 : won ? 1.4 : 1 + .25 * Math.sin(gt * 2.7), act ? -.8 : .3 * Math.sin(gt * 1.7), G.bd === 'rabbit' && (won || G.joy > 0 || p.hop > .1) ? 1 : 0, -gl, 0, Math.sin(gt * 5) * .12 * (menu ? .5 : run)); } }
+    if (G.bd) { const p = G.pal, m = pals[G.bd], act = p.w > 0 || p.j > 0 || p.r > 0; face(m, dt, won || G.joy > 0 || p.hop > .1 ? .32 : act ? 1.15 : blink(.23), act ? 1.8 : won ? 1.4 : 1 + .25 * Math.sin(gt * 2.7), act ? -.8 : .3 * Math.sin(gt * 1.7), G.bd === 'rabbit' && (won || G.joy > 0 || p.hop > .1) ? 1 : 0, -gl, 0, reducePal.matches ? 0 : Math.sin(gt * 5) * (act ? .34 : .1 + run*.15)); } }
   for (const e of E) { { const ang = Math.atan2(G.x - e.x, G.z - e.z) - e.a, lx = Math.sin(ang) * .07 + Math.sin(gt * 1.3 + e.ph) * .015, sw = -Math.sin(e.a) * .1; if (e.fl > .25) face(e.m, dt, .15, .5, 1.6, 0, 0, 0, .3, 40); else if (e.st === 1) face(e.m, dt, e.k === 'cracker' ? 1.5 : .62, 1.9 + .3 * Math.sin(gt * 30), -1.1, 0, lx, 0, 0); else if (e.st === 2) face(e.m, dt, 1.35, 2.5, -1.3, 0, 0, 0, .35, 30); else face(e.m, dt, blink(e.ph), .9 + .3 * Math.sin(gt * 3 + e.ph), -.25 + .3 * Math.sin(gt * 1.9 + e.ph), 0, lx, 0, sw); }
     const m = e.m, D = { s: ED[e.k].s, y: ED[e.k].y * (e.sc ? 1.3 : 1) }, b = e.born > 0 ? 1 - e.born / .45 : 1; let s = D.s * b * (e.gr || 1) * (e.sc || 1), sy = s; if (e.gl) { e.gl.position.set(e.x, 1.5, e.z); e.gl.material.opacity = (.42 + .12 * Math.sin(gt * 5)) * b; if (Math.random() < dt * 9) fx.sparks(e.x + rnd(-.9, .9), rnd(.3, 2), e.z + rnd(-.9, .9), 1, 0xffc040, .6, 6); } if (e.k === 'snow' || e.k === 'marble') { m.position.set(e.x, D.y * (e.gr || 1) + (e.st === 0 ? Math.abs(Math.sin(gt * 7 + e.ph)) * .22 : 0), e.z); } else if (e.k === 'drum') { const j = Math.abs(Math.sin(gt * 6 + e.ph)), u = e.st === 1 ? 1 - e.t / .95 : 0; m.position.set(e.x, D.y + (e.st === 0 ? j * .3 : e.st === 1 ? Math.sin(u * Math.PI) * 1.1 : 0), e.z); if (e.st === 1) { sy *= 1 + .15 * u; } if (e.st === 3) { sy *= .84; s *= 1.1; } } else if (e.k === 'cracker') { const j = Math.abs(Math.sin(gt * 9 + e.ph)); m.position.set(e.x, D.y + j * .25, e.z); if (e.st) { s *= 1 + .18 * Math.sin(gt * 40); sy = s; } } else { m.position.set(e.x, D.y + Math.sin(gt * 4 + e.ph) * .14, e.z); if (e.st === 1) { s *= 1.16; sy *= .86; } } { const q = Math.sin(gt * 5.5 + e.ph) * .035 + e.fl * .16; s *= 1 + q; sy *= 1 - q; } m.scale.set(s, sy, s); m.rotation.order = 'YXZ'; m.rotation.z = Math.sin(gt * 3.2 + e.ph) * .09 + e.fl * .2 * Math.sin(e.ph * 9); m.rotation.y = e.a; m.rotation.x = (e.k === 'snow' || e.k === 'marble') && e.st === 2 ? (e.rl = (e.rl || 0) + dt * e.v * 1.3) : (e.st === 2 ? .4 : 0) + up2(e.a); if (e.st !== 2) e.rl = 0; if (e.k === 'helm' && e.st === 3) { m.rotation.x = -.35; m.position.y -= .08; } if (e.k === 'glider' && e.st === 2) { m.position.y += Math.sin((1 - Math.max(0, e.t) / e.T) * Math.PI) * 2.6; m.rotation.x = .5 + up2(e.a); } if (e.k === 'crab' && e.st === 3) { m.rotation.z += Math.PI + Math.sin(gt * 14) * .16; m.position.y += .25; } if (e.k === 'snow' && e.st === 3) m.rotation.z += Math.sin(gt * 12) * .25; // 受擊只偏移模型，不移動判定位置或取消怪物的蓄力。
     if (e.impact > 0 && !calm) {
@@ -1186,7 +1232,11 @@ function draw(dt) {
   for (const q of FL) { q.m.position.set(q.x, q.moon ? 1 : 1.2 + Math.min(1, q.t * 2.2) * 1.3, q.z); q.m.rotation.y = q.moon ? gt * 14 : gt * 2; if (q.moon) q.m.rotation.z = .25; }
   drawHero(dt);
   for (const b of K) { if (b.gh) continue; b.m.position.set(b.x, .95, b.z); b.m.rotation.y = b.a - Math.PI / 2; b.m.scale.setScalar(b.r * 1.75 * b.v); b.m.rotation.y += (.46 - b.l) * (b.v > 1 ? 1.2 : 0); b.m.material.uniforms.t.value = calm ? 0 : .46 - b.l; b.m.material.uniforms.o.value = Math.min(1, b.l * 7); }
-  for (const k in pals) { const m = pals[k]; m.visible = G.bd === k && !gearOn; if (!m.visible) continue; const p = G.pal, kg = k !== 'rabbit', b = k === 'ice' ? .42 : k === 'thunder' ? .42 : kg ? .4 : .45, w = p.w > 0 ? 1.22 : 1, q = p.hop || 0; m.position.set(p.x, (kg ? 1.12 : .85) + p.y + Math.abs(Math.sin(gt * (menu ? 2.4 : 5))) * .13, p.z); m.rotation.order = 'YXZ'; m.rotation.set(up2(p.a) * (menu ? 0 : .8) - (p.w > 0 ? .3 : 0), p.a + (menu ? Math.sin(gt * 1.3) * .15 : 0), Math.sin(gt * 3) * .06); m.scale.set(b * w * (1 + q * .2), b * w * (1 - q * .25), b * w * (1 + q * .2)); }
+  for (const k in pals) {
+    const m = pals[k];
+    m.visible = G.bd === k && !gearOn;
+    if (m.visible) posePal(m, k, G.pal, menu, run);
+  }
   for (const f of R) { const k = Math.min(1, f.t * 1.6, (1.8 - f.t) * 9); f.m.position.set(f.x, .42 * k, f.z); f.m.rotation.y = f.ph; f.m.scale.setScalar(.85 * k * (1 + .12 * Math.sin(gt * 30 + f.ph))); }
   for (const d of DR) { const k = Math.min(1, d.t * 3), w = d.m.k * k; d.m.position.set(d.x, 1.15 + Math.sin(gt * 3) * .13 + Math.sin(k * Math.PI) * 1.4, d.z); d.m.rotation.set(.25, gt * 1.8, 0); d.m.scale.setScalar(w); d.b.scale.set(k, k * (1 + d.it.r * .25), k); }
   bub.visible = mode === 'play' && !!gs('hat3') && G.icT <= 0; if (bub.visible) { bub.position.set(G.x, 1.15, G.z); bub.rotation.y = gt; } if (G.g.leg && dt > 0 && (mode === 'play' || menu) && Math.random() < dt * 7) fx.sparks(G.x + rnd(-.8, .8), rnd(.2, 1.4), G.z + rnd(-.8, .8), 1, 0xffc850, .5, 5);
@@ -1706,12 +1756,18 @@ const heroShots = () => {
   for (const k of heroKeys) { s.background = new T.Color(BG[k]); const g = new T.Group; g.add(make[k]()); for (const q of [-1, 1]) { const w = new T.Group, m = make[k === 'feng' ? 'arm' : k + 'Arm'](), p = ARMP[k] || [0, 0, 0, 0]; w.position.set(q * .8, q > 0 && k !== 'dong' ? 1.15 : .66, .5); m.position.set(q * p[0], p[1], p[2]); m.rotation.z = q * p[3]; w.add(m); g.add(w); } if (k === 'feng') g.add(make.scarf()); if (k === 'yu') g.add(make.yuBack()); if (k === 'dong') g.children.slice(-2).forEach((w, i) => { const q = i ? 1 : -1, p = ARMP.dong, m = make.dongStick(); m.position.set(q * p[0], p[1], p[2]); m.rotation.z = q * p[3]; w.add(m); }); g.rotation.y = .16; g.position.x = k === 'yu' ? -.12 : 0; s.add(g); rn.render(s, c); heroPics[k] = rn.domElement.toDataURL('image/jpeg', .88); s.remove(g); g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
   size(); draw(0);
 };
-const heroHud = () => { const k = G.he, H = HERO[k]; $('torn').querySelector('span').innerHTML = `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${skillArt[k] || motifs.torn}</svg>${ULT[el()]?.[k] || H.sk}`; $('portrait').innerHTML = k === 'feng' ? fengFace : `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${HART[k]}</svg>`; $('hebN').textContent = H.n; };
+const heroHud = () => { const k = G.he, H = HERO[k], e = el();
+  $('torn').style.setProperty('--core', e ? hexColor(EC[e][0]) : '#5061cd');
+  $('torn').querySelector('span').innerHTML = `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${skillArt(k,e)}</svg>${ULT[el()]?.[k] || H.sk}`; $('portrait').innerHTML = k === 'feng' ? fengFace : `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${HART[k]}</svg>`; $('hebN').textContent = H.n; };
 const heroUI = () => {
   const k = heroSel, H = HERO[k], has = hasHero(k), on = P.hero === k;
   $('heN').textContent = `${heroKeys.filter(q => hasHero(q)).length} / ${heroKeys.length}`;
   $('heView').innerHTML = `<img alt="" src="${heroPics[k]}"${has ? '' : ' class="dim"'}><div><strong>${H.n}</strong><small>${H.role}</small>${has ? '' : `<p class="palHint">${lockIcon} ${H.how}就會解鎖</p>`}</div>`;
-  $('heInfo').innerHTML = [['普攻', H.atk], [H.sk, H.skd], ['衝刺', H.ds]].map(([a, b], i) => `<li><b>${i === 1 ? '絕招・' : ''}${a}</b><span>${b}</span></li>`).join('');
+  const weapon = gearSum().w, element = ELEM[weapon];
+  const ult = ULT[element]?.[k] || H.sk;
+  const extra = element ? `<em>武器效果・${ultT(weapon,k)}</em>` : '';
+  $('heInfo').innerHTML = [['普攻', H.atk], [ult, H.skd], ['衝刺', H.ds]].map(([a, b], i) =>
+    `<li>${i===1 ? `<svg class="heroUlt" aria-hidden="true" viewBox="0 0 40 40">${skillArt(k,element)}</svg>` : ''}<b>${i === 1 ? '絕招・' : ''}${a}</b><span>${b}</span>${i===1?extra:''}</li>`).join('');
   $('heList').innerHTML = heroKeys.map(q => `<button data-h="${q}" class="palTile${q === k ? ' active' : hasHero(q) ? '' : ' waiting'}" aria-pressed="${q === k}"><img alt="" src="${heroPics[q]}"${hasHero(q) ? '' : ' class="dim"'}><b>${HERO[q].n}</b><span class="palLabel">${P.hero === q ? '✓ 使用中' : hasHero(q) ? '可使用' : lockIcon + '未解鎖'}</span></button>`).join('');
   const b = $('heGo'); b.disabled = !has || on; b.textContent = on ? '✓ 使用中' : has ? `換成${H.n}` : '還沒解鎖';
 };
@@ -1727,7 +1783,7 @@ const inspectDialog = $('inspect');
 let checkingPal;
 function palArt(k, live = false) {
   const i = palKeys.indexOf(k);
-  return `<span class="palArt${live?' alive':''}" aria-hidden="true" style="--px:${i%2*100}%;--py:${Math.floor(i/2)*100/3}%"><span class="palActor"></span>${live?'<i></i><i></i><i></i>':''}</span>`;
+  return `<span data-pal="${k}" class="palArt${live?' alive':''}" aria-hidden="true" style="--px:${i%2*100}%;--py:${Math.floor(i/2)*100/3}%"><span class="palActor"></span>${live?'<i></i><i></i><i></i>':''}</span>`;
 }
 function palStats(k) {
   const [,skill,how] = BUDDY[k];
@@ -1817,6 +1873,10 @@ $('palScene').onpointerup = e => {
   const dx = e.clientX-palSwipe.x, dy = e.clientY-palSwipe.y;
   palSwipe = null;
   if (Math.abs(dx)>40 && Math.abs(dx)>1.5*Math.abs(dy)) nextPal(dx<0?1:-1);
+  else if (Math.hypot(dx,dy)<10 && !reducePal.matches) {
+    const actor = $('palScene').querySelector('.palActor');
+    actor.animate([{translate:'0 0'},{translate:'0 -9%',rotate:'-9deg',offset:.35},{translate:'0 3%',rotate:'5deg',offset:.72},{translate:'0 0',rotate:'0deg'}],{duration:510,easing:'ease-out'});
+  }
 };
 $('palScene').onlostpointercapture = () => { palSwipe = null; };
 /* ---------- 裝備頁：下半部是背包，上半部是真的小風 ---------- */
@@ -1852,7 +1912,7 @@ const lootUI = () => {
   }).join('');
 };
 // 只處理內建裝備文字，讓數值、正負號和單位一起換行。
-const ultLine = k => ELEM[k] ? `<br><b class="ultLine">絕招・${ULT[ELEM[k]][P.hero]}</b>：${ultT(k, P.hero)}` : '';
+const ultLine = k => ELEM[k] ? `<br><b class="ultLine"><svg aria-hidden="true" viewBox="0 0 40 40">${skillArt(P.hero,ELEM[k])}</svg>絕招・${ULT[ELEM[k]][P.hero]}</b>：${ultT(k, P.hero)}` : '';
 const gearText = s => s.replace(/[＋－]?\d+(?:\.\d+)?(?:%| ?(?:秒|隻怪|刀|次|層))?/g, '<span class="gearUnit">$&</span>');
 const setBox = i => { const id = setOf(i.k), [nm, L, a, b] = SETS[id], on = new Set(worn().map(q => q.k)), n = L.filter(k => on.has(k)).length, has = k => P.bag.some(q => q.k === k); snap(L.map(k => has(k) ? k : k + '?'));
   return `<div class="stb"><div class="sth"><b>${nm}套裝 ${n} / 4</b><div>${L.map(k => `<button data-g="${k}" class="${on.has(k) ? 'on' : ''}" aria-label="${has(k) || P.dex[k] ? gname(k) : '？？'}${on.has(k) ? '，穿著' : has(k) ? '，背包裡有' : '，還沒有'}"${has(k) ? '' : ' disabled'}><img alt="" src="${pics[has(k) ? k : k + '?']}"></button>`).join('')}</div></div><p class="${n > 1 ? 'on' : ''}"><i>2 件</i><span>${gearText(a)}</span></p><p class="${n > 3 ? 'on' : ''}"><i>4 件</i><span>${gearText(b)}</span></p></div>`; };
@@ -2028,7 +2088,7 @@ $('dxl').onclick = e => {
   sfx('orb');
   inspectItem(keys.map(k=>({k,r:(P.dex[k]||0)-1,p:0})),keys.indexOf(b.dataset.k),true);
 };
-const reDress = () => { const h0 = G.g.hat; G.g = gearSum(); G.mhp += G.g.hat - h0; G.hp = G.mhp; dress(); };
+const reDress = () => { const h0 = G.g.hat; G.g = gearSum(); G.mhp += G.g.hat - h0; G.hp = G.mhp; dress(); heroHud(); };
 $('grb').onclick = openGear; $('egr').onclick = () => { home(); $('end').hidden = true; openGear(); }; $('gx').onclick = () => { gearOn = false; $('gear').hidden = true; home(); };
 $('gsl').onclick = e => { const b = e.target.closest('button'); if (!b) return; part = b.dataset.s; sel = sellN = bulkN = 0; gearUI(); seen(); sfx('orb'); };
 $('gbag').onclick = e => { const b = e.target.closest('button'); if (!b) return; sel = +b.dataset.id; sellN = bulkN = 0; gearUI(); sfx('orb'); };
