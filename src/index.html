@@ -984,6 +984,25 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 }
 @keyframes palFloat{0%,100%{transform:translateY(1%)}50%{transform:translateY(-3%)}}
 @keyframes palLight{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1.35);opacity:1}}
+#start .sp{position:relative;align-self:stretch}
+#heb{position:absolute;right:2px;bottom:8px;display:flex;align-items:center;gap:7px;min-height:48px;padding:5px 14px 5px 11px;border-radius:24px;border:1.5px solid #ffd98a;background:#2a1650e0;color:#ffe9bd;font-size:15px;font-weight:800;box-shadow:0 3px 12px #0007}
+#heb[hidden]{display:none}#heb svg{width:20px;height:20px;color:#ffd062}#heb b{display:block;font-size:17px;line-height:1.1;color:#fff}#heb span{font-size:12px;line-height:1.15;text-align:left}
+@media(min-aspect-ratio:19/20) and (max-height:500px){#start .sp{display:contents!important}#start #heb{position:fixed;right:auto;left:max(26px,calc(env(safe-area-inset-left) + 10px));bottom:72px}}
+#heb.hot::after{content:"";position:absolute;right:2px;top:-2px;width:13px;height:13px;border-radius:50%;background:#ff5a3c;border:2px solid #fff}
+#heros{background:#100825b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#heros>.panel{width:min(100%,468px);max-height:100%;display:flex;flex-direction:column;gap:10px;padding:12px;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,#503477,transparent 65%),linear-gradient(155deg,#34205e,#191334);border-color:#f6cd82;color:#ffefd1}
+#heros .shelf{flex:none}#heros footer{flex:none;text-align:center}#heros #heGo{min-height:50px;font-size:19px;padding:8px 34px;margin:0}
+#heros #heGo:disabled{background:#442f69;box-shadow:none;color:#ffda8a;border:1px solid #f1be62;opacity:1}
+#heN{font-size:14px;color:#ffdf9b;font-weight:700}
+#heBody{display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;touch-action:pan-y}
+#heView{display:grid;grid-template-columns:42% minmax(0,1fr);gap:12px;align-items:center;text-align:left}
+#heros img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:15px}#heros img.dim{filter:brightness(.42) saturate(.4)}
+#heView strong{display:block;font-size:27px;color:#ffe0a0;line-height:1.2}#heView small{font-size:15px;font-weight:700;color:#e9dcff}#heView .palHint{margin:9px 0 0;padding:8px 10px;font-size:14px}
+#heInfo{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#heInfo li{background:#180c3799;border-radius:12px;padding:8px 11px;display:grid;gap:1px}#heInfo b{font-size:14px;color:#ffcf7a}#heInfo span{font-size:15px;line-height:1.4}
+#heList{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#heList img{border-radius:10px}
+@media(max-height:640px){#heView{grid-template-columns:30% minmax(0,1fr)}#heView strong{font-size:22px}#heInfo li{padding:5px 9px}#heInfo span{font-size:14px}#heros #heGo{min-height:44px}#heb{min-height:42px;bottom:4px}}
+@media(min-aspect-ratio:19/20){#heros>.panel{width:min(100%,820px);display:grid;grid-template-columns:minmax(0,1fr) 40%;grid-template-rows:auto minmax(0,1fr) auto}#heros .shelf{grid-column:1/-1}#heBody{grid-row:2/4}#heList{grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;overflow-y:auto;align-content:start}#heList img{aspect-ratio:1.5}}
+@media(min-aspect-ratio:19/20) and (max-height:500px){#heList img{aspect-ratio:2.5}#heList .palTile{padding:3px 3px 4px}#heList .palTile b{margin-top:1px}#heView{grid-template-columns:20% minmax(0,1fr)}#heInfo li{grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:baseline}#heros #heGo{min-height:42px}}
 #bud>.panel{width:min(100%,468px);min-height:0}
 #bud .shelf,#inspect .shelf{flex:none}
 #palCount,#palPage{font-size:14px;color:#ffdf9b;font-weight:700}
@@ -1440,8 +1459,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 <div id="msg" aria-live="polite"></div><div id="toast" aria-live="polite"></div><div id="tip" hidden></div>
 <button class="sk" id="dash" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#57d9ff" d="M0 19h19L9 32l28-12L9 6l8 10z"/><path fill="#fffbe2" d="m15 3 24 17-24 17 11-17zM4 10h7l3 3H5zM4 29l2-3h7l-3 3z"/></svg>衝刺</span><u></u></button><button class="sk" id="torn" hidden><i></i><span><svg aria-hidden="true" viewBox="0 0 40 40" class="art"><path fill="#97faff" d="M3 8Q25-1 37 8Q31 14 6 13Q21 16 35 12Q34 22 9 20Q20 24 30 20Q28 26 13 27Q21 30 25 27L15 38Q19 31 11 25L7 18 1 11Z"/><path fill="#fffde2" d="M2 9Q16 15 38 8Q36 16 5 14ZM7 18Q18 23 33 17Q30 24 10 23ZM12 26Q17 29 27 25Q24 32 15 30Z"/></svg>龍捲風</span><u></u></button>
-<div class="pop" id="start"><div><h1><img src="windora-title.webp" width="900" height="300" alt="風燈島" fetchpriority="high" draggable="false"></h1><div class="chip">福氣<b id="lk">0</b><button id="listen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4 21 1v15a4 4 0 1 1-2-3.46V7L10 9v10a4 4 0 1 1-2-3.46Z"/></svg><span>聲音開</span></button></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"></div>
-<div class="how" id="how"><div><b>拖曳移動</b>靠近自動攻擊</div><div><b>快滑衝刺</b>途中無敵</div><div><b>輕點畫面</b>施放龍捲風</div></div>
+<div class="pop" id="start"><div><h1><img src="windora-title.webp" width="900" height="300" alt="風燈島" fetchpriority="high" draggable="false"></h1><div class="chip">福氣<b id="lk">0</b><button id="listen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4 21 1v15a4 4 0 1 1-2-3.46V7L10 9v10a4 4 0 1 1-2-3.46Z"/></svg><span>聲音開</span></button></div><div id="rot"><svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="11" rx="2.2"/><path d="M8 4.5c3-2 7-1.7 9.3.8M17.6 2v3.5h-3.5"/></svg>橫玩視野更寬</div><div class="sp"><button id="heb" type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h15l-4-5M20 15H5l4 5"/></svg><span>主角<b id="hebN">小風</b></span></button></div>
+<div class="how" id="how"><div><b>拖曳移動</b>靠近自動攻擊</div><div><b>快滑衝刺</b>途中無敵</div><div><b>輕點畫面</b>施放絕招</div></div>
 <button id="dyb" hidden></button><div id="maps" role="group" aria-label="冒險地圖" hidden>
   <button class="stepMap" id="prevStage" aria-label="上一張地圖"><span>‹</span></button>
   <button id="allStages" aria-haspopup="dialog" aria-live="polite">
@@ -1518,7 +1537,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   </div>
 </div>
 
-<div class="pop" id="train" hidden><div class="panel"><header class="shelf"><h2 class="festHead">小風修行</h2><div class="chip">福氣<b id="tlk">0</b></div><button class="sub" id="trx">完成</button></header><div id="trl"></div></div></div>
+<div class="pop" id="train" hidden><div class="panel"><header class="shelf"><h2 class="festHead">修行</h2><div class="chip">福氣<b id="tlk">0</b></div><button class="sub" id="trx">完成</button></header><div id="trl"></div></div></div>
+<div class="pop" id="heros" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="heT">
+<header class="shelf"><h2 class="festHead" id="heT">選主角</h2><span id="heN"></span><button class="sub" id="hex">關閉</button></header>
+<div id="heBody"><section id="heView" aria-live="polite"></section><ul id="heInfo"></ul></div>
+<div id="heList" role="group" aria-label="主角一覽"></div>
+<footer><button class="go" id="heGo"></button></footer></div></div>
 <div class="pop" id="bud" hidden>
   <div class="panel">
     <header class="shelf"><h2 class="festHead">同行夥伴</h2><span id="palCount"></span><button class="sub" id="bdx">完成</button></header>
@@ -1562,7 +1586,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <div id="prefs">
 <section><h3>遊戲偏好</h3>
 <button id="snd2">聲音</button><label class="mixRow">音樂<input type="range" id="bgm" min="0" max="100" step="5"><output id="bgmValue" for="bgm"></output></label><label class="mixRow">音效<input type="range" id="effects" min="0" max="100" step="5"><output id="effectsValue" for="effects"></output></label><button id="fine">畫質</button><button id="hand">按鈕</button>
-<p>移動時，用另一指輕點放龍捲風、滑動衝刺。手機發熱時可切換為省電畫質。</p></section>
+<p>移動時，用另一指輕點放絕招、滑動衝刺。手機發熱時可切換為省電畫質。</p></section>
 <section><h3>分享與安裝</h3>
 <button id="shareGame">分享風燈島</button>
 <button id="nkc" hidden>更改廣場暱稱</button>
@@ -1618,7 +1642,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.40',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.41',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
