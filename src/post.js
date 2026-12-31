@@ -19,7 +19,7 @@ export const makePost = rn => {
   const none = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true;
   const rp = out.uniforms.rp.value, go = (m, to) => { q.material = m; rn.setRenderTarget(to); rn.render(S, C); };
   return {
-    full,
+    full, msaa(n) { if (full.samples !== n) { full.samples = n; full.dispose(); } },
     ripple(x, y, s) { rp.set(x, y, 0, s); }, tick(dt) { rp.z += dt * 1.9; },
     size(w, h) { full.setSize(w, h); rt.forEach((r, i) => { const k = i < 2 ? 4 : 10; r.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); }); out.uniforms.asp.value = w / h; },
     // lite：省掉光暈，但調色照舊，畫面才不會突然變樣，也不用重編著色器

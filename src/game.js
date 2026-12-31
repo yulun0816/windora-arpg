@@ -24,10 +24,10 @@ const sun = new T.DirectionalLight(0xffd0a8, 2.3); sun.castShadow = true; sun.sh
 const post = makePost(rn); let usePost = !!P.fine; rn.info.autoReset = false;
 let world = buildWorld(S, P.map); // 換地圖時舊的會整個丟掉
 const ov = $('ov').getContext('2d');
-let VW, VH, CAP = [1.3, 1.6, 2], DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]), camD = 22;
+let VW, VH, CAP = [1.3, 1.5, 2], DPR = Math.min(devicePixelRatio || 1, CAP[P.fine]), camD = 22;
 const size = () => { VW = innerWidth; VH = innerHeight; rn.setPixelRatio(DPR); rn.setSize(VW, VH, false); const d = Math.min(devicePixelRatio || 1, 1.6); $('ov').width = VW * d; $('ov').height = VH * d; ov.setTransform(d, 0, 0, d, 0, 0); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; const sc = sun.shadow.camera, sw = VW / VH < .8 ? 13 : 19; sc.left = -sw; sc.right = sw; sc.updateProjectionMatrix(); C.aspect = VW / VH; camD = VW / VH < .8 ? 27 : 21; C.updateProjectionMatrix(); };
 // 自動畫質：[解析度倍率, 影子隔幾格更新, 省掉光暈]。只調這三樣，戰鬥中切換不用重編著色器，不會再頓一下
-const QS = [[1, 2, 0], [.88, 2, 0], [.78, 3, 0], [.7, 3, 1], [.62, 4, 1]]; let Q = 0, qFull = DPR, qBad = 0, qGood = 0, qFail = 0, qRose = 0, qRef = null, qCap = false, qMode = ''; const qT = [];
+const QS = [[1, 3, 0], [.88, 3, 0], [.78, 3, 0], [.7, 3, 1], [.62, 4, 1]]; let Q = 0, qFull = DPR, qBad = 0, qGood = 0, qFail = 0, qRose = 0, qRef = null, qCap = false, qMode = ''; const qT = [];
 const setQ = q => { Q = q; const d = Math.max(Math.min(qFull, 1), qFull * QS[q][0]); if (d === DPR) return; DPR = d; rn.setDrawingBufferSize(VW, VH, DPR); post.size(VW * DPR | 0, VH * DPR | 0); uZ.value = VH * DPR; };
 const watchQ = raw => {
   if (raw > .12) return; qT.push(raw); if (qT.length < 90) return; // 偶爾頓一下不算，看一秒半的整體
@@ -224,7 +224,7 @@ const RARE = { scarf: ['巾', '紅圍巾', '衝刺可以連用兩次'], bell: ['
 const UPH = {
   tan: { multi: ['火苗＋1', '揮拳時多噴一道火苗，打得比較遠'], dmg: ['旺火', ''], rate: ['快拳', ''], big: ['大火扇', '火焰變寬、變遠'], split: ['火花四濺', '燒到敵人後，往旁邊噴出火花'], torn: ['大重砸', '重砸範圍更大、更痛，火燒更久'], still: ['', '站著不動一下，下一拳變得特別大'] },
   yu: { multi: ['水珠＋1', '每次多丟一顆水珠'], dmg: ['水壓', ''], rate: ['急雨', ''], big: ['大水珠', '水珠變大，多彈 1 次'], split: ['濺水', '水珠打中後，往旁邊濺出小水花'], torn: ['大雨傘', '雨下得更大、更痛、更久'], still: ['', '站著不動一下，下一顆水珠變得特別大'] },
-  dong: { multi: ['回音＋1', '每次敲鼓後，多一圈回音'], dmg: ['重槌', ''], rate: ['快板', ''], big: ['大鼓面', '震波範圍變大'], split: ['震碎', '震到敵人後，往旁邊彈出碎片'], torn: ['大三連鼓', '三連鼓範圍更大、更痛'], still: ['', '站著不動一下，下一拍變得特別重'] }
+  dong: { multi: ['回音＋1', '每次敲鼓後，多一圈回音（傷害約四成）'], dmg: ['重槌', ''], rate: ['快板', ''], big: ['大鼓面', '震波範圍變大'], split: ['震碎', '震到敵人後，往旁邊彈出碎片'], torn: ['大三連鼓', '三連鼓範圍更大、更痛'], still: ['', '站著不動一下，下一拍變得特別重'] }
 };
 const upT = k => { const q = UPH[G.he]?.[k], o = UP[k]; return q ? [o[0], q[0] || o[1], q[1] || o[2], o[3]] : o; };
 const fuT = f => f === 'storm' && G.he !== 'feng' ? [...FUSE[f].slice(0, 2), '雷暴' + HERO[G.he].sk, HERO[G.he].sk + '的範圍裡會一直劈雷'] : FUSE[f];
@@ -339,7 +339,7 @@ const clear = () => { fx.clear(); trainOff(); rkOff(); offUps(); FL.forEach(flyO
 let DAY = null;
 let oldMats = null; const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); oldMats?.(); oldMats = world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; warmFor(i); };
 const start = (homeScreen = false) => {
-  clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat) * HERO[P.hero].hp * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { he: P.hero, day: DAY, md, g: gr, hl: !DAY && di === 4 ? P.hs[P.map] : 1, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : di === 4 ? { ...DIFF[4], name: `煉獄第 ${P.hs[P.map]} 層`, luck: DIFF[4].luck * (1 + .1 * (P.hs[P.map] - 1)) } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: gr.sp.charm9 > 9 ? 4 : 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: 1, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
+  clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat) * HERO[P.hero].hp * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { he: P.hero, hot: 0, hotT: 0, hits: 0, day: DAY, md, g: gr, hl: !DAY && di === 4 ? P.hs[P.map] : 1, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : di === 4 ? { ...DIFF[4], name: `煉獄第 ${P.hs[P.map]} 層`, luck: DIFF[4].luck * (1 + .1 * (P.hs[P.map] - 1)) } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: gr.sp.charm9 > 9 ? 4 : 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: 1, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
   world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); heroHud(); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(homeScreen ? 3 : 1); $('bn').textContent = MAPS[G.map].boss;
   for (const i of ['start', 'end', 'pick', 'camp', 'pause', 'boss', 'heros', 'train', 'set', 'bud', 'gear', 'daily', 'rank', 'nick']) $(i).hidden = true; gearOn = false; $('toast').textContent = ''; for (const i of ['hud', 'dash', 'torn']) $(i).hidden = false; cam.set(G.x, 0, G.z); hud(); if (G.day) msg(`每日挑戰：${md.name}`, md.desc, 3.4); else if (G.en) msg('無盡燈塔', '每 5 波來一隻王，看你能撐多久', 2.6); else msg(G.di ? `${G.df.name}：點亮三座燈塔` : '點亮三座燈塔', '跟著黃色箭頭走');
 };
@@ -469,6 +469,7 @@ const steer = (e, ax, az, d) => {
 const spawn = (k, x, z, tag, el) => { const d = ED[k], n = G.lit, hp = d.hp * (G.en ? deepHp() : 1 + n * .95 + G.t / 300) * (G.df.hp + MAPS[G.map].hp - 1) * (G.md.ehp || 1) * hell(0); const r = Math.hypot(x, z); if (r > RAD - 1) { x *= (RAD - 1) / r; z *= (RAD - 1) / r; } const e = { k, x, z, r: d.r, hp, mhp: hp, m: EP[k].get(), kx: 0, kz: 0, t: rnd(.6, 1.6), st: 0, fl: 0, born: .45, tag, a: 0, ph: Math.random() * 9, slow: 0, sp: d.sp * (1 + n * .08) * (G.md.sp || 1) }; if (el) { e.el = 1; e.sc = 1.45; e.r *= 1.35; e.hp = e.mhp *= 5; e.gl = eliteP.get(); } E.push(e); fx.burst(x, z, 1.9, .55, 0x7a30ff, .9); fx.pillar(x, z, .6, 3.4, .5, 0x7a38ff, .9); puff(x, .5, z, 5, 0x8a6ad8, 3, 2); return e; };
 const nova = (x, z, r, d) => { fx.burst(x, z, r * 1.12, .5, 0x2888ff); fx.sparks(x, .8, z, 16, 0x58c0ff, r * 3.4, 3); fx.flash(x, 1, z, r * 1.3, .22, 0x3898ff, .7); for (const e of [...E]) { const q = Math.hypot(e.x - x, e.z - z); if (q < r + e.r) hurt(e, d, (e.x - x) / (q || 1) * 11, (e.z - z) / (q || 1) * 11); } const b = G.boss; if (b && b.hit && Math.hypot(b.x - x, b.z - z) < r + 2) hurtBoss(d); };
 const pow = () => (G.md.pow || 1) * 10 * (G.gn > G.t ? 1.3 : 1) * (1 + gs('charma') * (G.lv - 1) / 100 + .25 * u('dmg') + tv('atk') / 100 + G.g.fan / 100 + (st('vet') ? Math.min(36, (G.kills / 10 | 0) * 3) / 100 : 0));
+const HSND = { feng: 'hit', tan: 'hitF', yu: 'hitW', dong: 'hitD' };
 let sure = false; // 夜行套：這一下一定爆擊
 const crit = () => sure || Math.random() < .12 + G.g.charm / 100, critX = () => 1.8 + gs('fan1') / 100 + (st('boom', 2) ? .12 : 0);
 // 扇子的特殊能力：打中時炸火花、凍住
@@ -476,7 +477,7 @@ const fanHit = e => { if (gs('fana') && Math.random() * 100 < gs('fana')) rocket
 const hurt = (e, d, kx = 0, kz = 0) => { if (e.k === 'helm' && e.st !== 3 && !(e.frz > 0) && kx * kx + kz * kz > 1 && Math.sin(e.a) * kx + Math.cos(e.a) * kz < -.35 * Math.hypot(kx, kz)) { d *= .35; fx.sparks(e.x + Math.sin(e.a) * .7, .9, e.z + Math.cos(e.a) * .7, 5, 0xc0e0ff, 7, 4); } if (gs('fan9') && !e.el) d *= 1 + gs('fan9') / 100;
   if (e.hp <= 0) return; const cr = crit(); e.lastCr = cr; if (cr) d *= critX(); if (e.el) { kx *= .35; kz *= .35; } e.hp -= d; e.fl = 1;
   e.recoil = Math.atan2(kx || kz ? kx : e.x-G.x, kx || kz ? kz : e.z-G.z);
-  e.impact = .21; const h = e.k === 'cracker' && e.st ? 1.3 : 1; e.kx += kx * h; e.kz += kz * h; if ((e.k === 'snow' || e.k === 'crab') && e.st === 3) { e.hp -= d * .5; d *= 1.5; } num(e.x, 2.2, e.z, Math.round(d), cr ? '#ffd24a' : '#fff', cr, cr); sfx('hit'); { const a = Math.atan2(e.x - G.x, e.z - G.z); fx.sparks(e.x, 1.1, e.z, cr ? 9 : 4, cr ? 0xffc040 : 0x58b8ff, cr ? 13 : 9, 3, a, 1.8); if (cr) fx.flash(e.x, 1.3, e.z, 3.4, .16, 0xffc050); }
+  e.impact = .21; const h = e.k === 'cracker' && e.st ? 1.3 : 1; e.kx += kx * h; e.kz += kz * h; if ((e.k === 'snow' || e.k === 'crab') && e.st === 3) { e.hp -= d * .5; d *= 1.5; } num(e.x, 2.2, e.z, Math.round(d), cr ? '#ffd24a' : '#fff', cr, cr); sfx(cr ? 'cr' : HSND[G.he]); { const a = Math.atan2(e.x - G.x, e.z - G.z); fx.sparks(e.x, 1.1, e.z, cr ? 9 : 4, cr ? 0xffc040 : 0x58b8ff, cr ? 13 : 9, 3, a, 1.8); if (cr) fx.flash(e.x, 1.3, e.z, 3.4, .16, 0xffc050); }
   if (e.hp <= 0) die(e);
 };
 const die = e => { const i = E.indexOf(e); if (i < 0) return; E.splice(i, 1); free(e); G.kills++;
@@ -502,8 +503,8 @@ const chillAt = (x, z, r) => { const m = chP.get(); m.position.x = x; m.position
 // 打一片範圍：in(x, z, r) 判斷打不打得到。火花、凍住這類扇子效果一次最多觸發兩隻，不然範圍攻擊會太強
 const swipe = (inside, d, kb, x0, z0, sr = false, spl = 0) => {
   let fh = 0, sp = 0; const go = e => Math.atan2(e.x - x0, e.z - z0);
-  for (const e of [...E]) { if (e.born > 0 || e.hp <= 0 || !inside(e.x, e.z, e.r)) continue; const a = go(e); if (G.rare.ice) e.slow = 1.6; sure = sr; hurt(e, d, Math.sin(a) * kb, Math.cos(a) * kb); sure = false; if (spl && u('split') && sp++ < 2) splitAt({ x: e.x, z: e.z, a, l: 0 }, e); if (e.hp > 0 && fh++ < 2) fanHit(e); if (mode !== 'play') return; }
-  const b = bossAt(); if (b && inside(b.x, b.z, 2)) { const a = go(b); sure = sr; hurtBoss(d); sure = false; if (mode !== 'play') return; if (spl && u('split')) splitAt({ x: b.x - Math.sin(a) * 1.6, z: b.z - Math.cos(a) * 1.6, a, l: 0 }, b); if (mode === 'play') fanHit(b); }
+  for (const e of [...E]) { if (e.born > 0 || e.hp <= 0 || !inside(e.x, e.z, e.r)) continue; const a = go(e); if (G.rare.ice) e.slow = 1.6; G.hits++; sure = sr; hurt(e, d, Math.sin(a) * kb, Math.cos(a) * kb); sure = false; if (spl && u('split') && sp++ < 2) splitAt({ x: e.x, z: e.z, a, l: 0 }, e); if (e.hp > 0 && fh++ < 2) fanHit(e); if (mode !== 'play') return; }
+  const b = bossAt(); if (b && inside(b.x, b.z, 2)) { const a = go(b); G.hits++; sure = sr; hurtBoss(d); sure = false; if (mode !== 'play') return; if (spl && u('split')) splitAt({ x: b.x - Math.sin(a) * 1.6, z: b.z - Math.cos(a) * 1.6, a, l: 0 }, b); if (mode === 'play') fanHit(b); }
 };
 // 攤車、炮城只認風刃：在打到的地方放一片看不見、沒傷害的
 const tapAt = (x, z, r) => { const m = bladeP.get(); m.visible = false; K.push({ gh: 1, v: 1, x, z, a: 0, s: 0, l: .06, r: r / .8, p: 0, d: 0, m, h: new Set }); };
@@ -524,8 +525,12 @@ const HK = {
     for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * .5, q = i && near(t.x, t.z, 4.5, used) || t; used.add(q); const m = wdP.get(), r = (.34 + .07 * u('big') + (zen ? .25 : 0)) * (sr ? 1.3 : 1); m.children[0].material.color.set(zen ? 0xffd860 : sr ? 0xc080ff : 0x58c8ff); WD.push({ x: G.x + Math.sin(a + o) * .8, z: G.z + Math.cos(a + o) * .8, a: a + o, e: q, n: 2 + u('big') + (zen ? 2 : 0), h: new Set, r, l: 1.5, d: pow() * ((n > 1 ? .72 : .92) + (zen ? (.8 + .5 * zen) / n : 0)) * (sr ? 2 : 1), sr, m, y: 1 }); }
   },
   dong: (t, a, zen, sr) => {
-    const four = G.cut % 4 === 0, R = (3.4 + .27 * u('big') + (four ? .75 : 0) + (zen ? .9 : 0)) * (1 + gs('fan8') / 250) * (sr ? 1.15 : 1), d = pow() * ((four ? 2.1 : 1) + (zen ? .8 + .5 * zen : 0)) * (sr ? 2 : 1); sfx(four ? 'tap4' : 'tap'); beat(G.x, G.z, R, d, four ? 11 : 4, four, sr, 1); if (four) shake = Math.max(shake, .12);
-    for (let i = 1; i <= u('multi'); i++) later(.13 * i, () => beat(G.x, G.z, R * (1 - .06 * i), pow() * .32, 2, 0, false, 0));
+    const four = G.cut % 4 === 0, full = four && G.hot >= 4, R = (3.4 + .27 * u('big') + (four ? .8 : 0) + (zen ? .9 : 0)) * (1 + gs('fan8') / 250) * (sr ? 1.15 : 1) * (1 + .03 * G.hot) * (full ? 1.45 : 1), d = pow() * ((full ? 4.3 : four ? 2.55 : 1.18) + (zen ? .8 + .5 * zen : 0)) * (sr ? 2 : 1), k0 = G.kills, h0 = G.hits;
+    sfx(four ? 'tap4' : 'tap'); beat(G.x, G.z, R, d, full ? 15 : four ? 11 : 4, four, sr, 1); if (mode !== 'play') return;
+    if (four) { shake = Math.max(shake, .14);
+      if (full) { G.hot = 0; arc(G.x, G.z, 0, R * 1.1, 9, .6, 0xff5a20, 0xfff0a0, 1); fx.burst(G.x, G.z, R * 1.15, .6, 0xffb030); fx.pillar(G.x, G.z, 1.3, 8, .5, 0xffa030, .8); fx.mark(G.x, G.z, R, 0xffa030, 1.2); wob(G.x, 1, G.z, 1.2); stop = Math.max(stop, .06); shake = Math.max(shake, .35); sfx('drum'); num(G.x, 3.1, G.z, '大震波！', '#ffd24a', 1, 1); for (const e of E) if (Math.hypot(e.x - G.x, e.z - G.z) < R + e.r) e.frz = Math.max(e.frz || 0, e.el ? .5 : 1); }
+      else if (G.hits > h0 || G.kills > k0) { G.hot++; G.hotT = G.t + 6; num(G.x, 3, G.z, '熱鼓 ' + G.hot, '#ffb060', 0); } }
+    for (let i = 1; i <= u('multi'); i++) later(.15 * i, () => beat(G.x, G.z, R * (1 - .06 * i), pow() * .55, 2, 0, false, 0));
   }
 };
 const beat = (x, z, R, d, kb, big, sr, spl) => { arc(x, z, 0, R + .3, 9, big ? .42 : .3, sr ? 0xb060ff : big ? 0xffa020 : 0xff6a40, big ? 0xffee90 : 0xffc060, 1); if (big) fx.sparks(x, .5, z, 14, 0xffd060, R * 3, 3); tapAt(x, z, R * .85); swipe((X, Z, r) => Math.hypot(X - x, Z - z) < R + r, d, kb, x, z, sr, spl); };
@@ -567,6 +572,7 @@ const CAST = {
   dong: l => { const n = 3 + (gs('fan5') ? 1 : 0); field(G.x, G.z, skillR(l) + 1, 1.5, 0, 2, { zap: 1, me: 1 }); for (let i = 0; i < n; i++) later(.02 + i * .34, () => { const w = i > 2 ? gs('fan5') / 100 : 1, r = skillR(l) + (i > 2 ? .6 : .2 + i * .6), big = i === 2; G.sq = 1; G.up2 = .6; G.cut++; skillHit(G.x, G.z, r, pow() * (1.45 + .42 * l) * (big ? 1.35 : 1) * skillX() * w, 1, big ? 9 : -2, big ? 1.5 + .12 * l : .6); if (mode !== 'play') return; tapAt(G.x, G.z, r * .8); arc(G.x, G.z, 0, r * 1.1, 9, .5, big ? 0xffa020 : 0xff5a40, 0xffee90, 1); fx.burst(G.x, G.z, r * 1.1, .45, big ? 0xffa020 : 0xff6a40, .7); fx.sparks(G.x, .5, G.z, big ? 34 : 18, 0xffd860, r * 3.4, 5); if (big) { wob(G.x, 1, G.z, 1.2); stop = Math.max(stop, .05); fx.mark(G.x, G.z, r, 0xffa030, 1.4); } sfx('drum'); shake = Math.max(shake, big ? .35 : .2); }); }
 };
 const stepHero = dt => {
+  if (G.hot && G.t > G.hotT) G.hot = 0;
   if (G.jmp) { const j = G.jmp; j.t -= dt; const q = clamp(1 - j.t / .42, 0, 1); G.x = j.x0 + (j.x1 - j.x0) * q; G.z = j.z0 + (j.z1 - j.z0) * q; G.vx = G.vz = 0; G.inv = Math.max(G.inv, .12); if (j.t <= 0) { G.jmp = null; G.inv = Math.max(G.inv, .35); block(G, .55); slam(G.x, G.z, j.l, 1); if (mode !== 'play') return; if (gs('fan5')) { const x = G.x, z = G.z; later(.32, () => { const e = near(x, z, 7), k = gs('fan5') / 100; slam(e ? e.x : x + 2, e ? e.z : z, j.l, k); }); } } }
   // 地上的範圍
   for (const f of [...FD]) { f.t -= dt; if (f.me) { f.x = G.x; f.z = G.z; }
@@ -586,6 +592,7 @@ const stepHero = dt => {
 const dashHero = () => { if (G.he === 'yu' && !(G.pud > G.t)) { G.pud = G.t + .065; if (FD.filter(f => f.pud).length < 9) field(G.x, G.z, 1.25, 2.6, pow() * .22, 1, { pud: 1, slow: .7, every: .5 }); } if (G.he === 'tan') fx.sparks(G.x, .5, G.z, 3, 0xff9a30, 5, 5); };
 const dashEnd = () => { if (G.he !== 'dong') return; const x = G.x, z = G.z; arc(x, z, 0, 3, 9, .35, 0xff8a30, 0xffe080, 1); sfx('tap4'); for (const e of [...E]) { const q = Math.hypot(e.x - x, e.z - z); if (e.born <= 0 && q < 2.6 + e.r) { e.frz = Math.max(e.frz || 0, .35); hurt(e, pow() * .9, (e.x - x) / (q || 1) * 10, (e.z - z) / (q || 1) * 10); } } };
 const drawHero = dt => {
+  if (G.hot && mode === 'play' && dt > 0 && Math.random() < dt * 9 * G.hot) { const a = Math.random() * TAU; fx.sparks(G.x + Math.sin(a) * .9, .4, G.z + Math.cos(a) * .9, 1, G.hot > 3 ? 0xffe070 : 0xff8a40, .8, 7); }
   for (let i = SW.length; i--;) { const w = SW[i]; w.t += dt; if (w.t >= w.T) { wipeP.put(w.m); SW.splice(i, 1); continue; } w.m.material.uniforms.t.value = w.t / w.T; }
   for (const w of WD) { w.m.position.set(w.x, .95 + Math.abs(Math.sin(w.l * 9)) * .35, w.z); w.m.scale.setScalar(w.r); if (dt > 0 && Math.random() < dt * 22) fx.sparks(w.x, 1, w.z, 1, 0x90e0ff, 1.2, 2); }
   for (const f of FD) { const k = Math.min(1, (f.T - f.t) * 7, f.t * 3); if (f.m) { f.m.position.set(f.x, f.pud ? .07 : .09, f.z); f.m.scale.setScalar(f.r * (.7 + .3 * k)); f.m.material.uniforms.o.value = k * (f.pud ? .75 : 1); }
@@ -714,7 +721,7 @@ const bossIn = () => { E.slice().forEach(e => { puff(e.x, 1, e.z, 6, 0x8a6ad8); 
   $('bossPct').textContent = '100%';
   $('incoming').textContent = '即將落地，快離開紅圈';
   $('bn').textContent = bossName(); sfx('king'); setMood(2); $('boss').hidden = false; hud(); };
-const hurtBoss = (d, big) => { const b = G.boss; if (!b || !b.hit || b.hp <= 0) return; if (b.shd > 0) { if (!(b.png > G.t)) { b.png = G.t + .5; num(b.x, 4.6, b.z, '盾', '#a8e4ff', 1); sfx('hit'); fx.sparks(b.x, 2, b.z + 1.6, 4, 0xb0e8ff, 7, 4); } return; } if (b.dizzy > 0) d *= 1.5; if (G.rare.drum) d *= 1.3; d *= 1 + gs('hat2') / 100 + (st('king', 2) ? .08 : 0); const cr = crit(); b.lastCr = cr; if (cr) d *= critX(); b.hp -= d; b.fl = 1; num(b.x + rnd(-1, 1), 4.4, b.z, Math.round(d), b.dizzy > 0 ? '#ffb040' : cr ? '#ffd24a' : '#fff', cr || big, cr); sfx('hit'); { const a = Math.atan2(G.x - b.x, G.z - b.z); fx.sparks(b.x + Math.sin(a) * 1.9, 1.6, b.z + Math.cos(a) * 1.9, cr ? 8 : 3, cr ? 0xffd050 : 0xffb070, 9, 5, a, 2.4); if (cr) fx.flash(b.x + Math.sin(a) * 2, 2, b.z + Math.cos(a) * 2, 3.4, .16, 0xffc050); } const percent = Math.ceil(Math.max(0,b.hp)/b.mhp*100)+'%';
+const hurtBoss = (d, big) => { const b = G.boss; if (!b || !b.hit || b.hp <= 0) return; if (b.shd > 0) { if (!(b.png > G.t)) { b.png = G.t + .5; num(b.x, 4.6, b.z, '盾', '#a8e4ff', 1); sfx('hit'); fx.sparks(b.x, 2, b.z + 1.6, 4, 0xb0e8ff, 7, 4); } return; } if (b.dizzy > 0) d *= 1.5; if (G.rare.drum) d *= 1.3; d *= 1 + gs('hat2') / 100 + (st('king', 2) ? .08 : 0); const cr = crit(); b.lastCr = cr; if (cr) d *= critX(); b.hp -= d; b.fl = 1; num(b.x + rnd(-1, 1), 4.4, b.z, Math.round(d), b.dizzy > 0 ? '#ffb040' : cr ? '#ffd24a' : '#fff', cr || big, cr); sfx(cr ? 'cr' : HSND[G.he]); { const a = Math.atan2(G.x - b.x, G.z - b.z); fx.sparks(b.x + Math.sin(a) * 1.9, 1.6, b.z + Math.cos(a) * 1.9, cr ? 8 : 3, cr ? 0xffd050 : 0xffb070, 9, 5, a, 2.4); if (cr) fx.flash(b.x + Math.sin(a) * 2, 2, b.z + Math.cos(a) * 2, 3.4, .16, 0xffc050); } const percent = Math.ceil(Math.max(0,b.hp)/b.mhp*100)+'%';
   if ($('bossPct').textContent !== percent) $('bossPct').textContent = percent;
   if (b.hp <= 0) { b.hp = 0; b.hit = false; if (G.en) bossDown(b); else finish(true); } $('boss').querySelector('i').style.transform = `scaleX(${b.hp / b.mhp})`; };
 const bossStep = dt => {
@@ -957,7 +964,7 @@ const stepPlaza = dt => { G.t += dt; G.inv = 0; if (G.dN < 1 && (G.dCd -= dt) <=
 // 名字：只用畫的，不當成網頁內容
 const nameTag = (s, x, z, c) => { const [a, b] = toScr(x, 3.1, z); if (a < -60 || a > VW + 60 || b < -20 || b > VH) return; ov.font = '800 15px system-ui,"PingFang TC","Noto Sans TC",sans-serif'; const w = Math.min(150, ov.measureText(s).width) + 18; ov.fillStyle = '#1a0f38b8'; ov.beginPath(); ov.roundRect ? ov.roundRect(a - w / 2, b - 24, w, 24, 12) : ov.rect(a - w / 2, b - 24, w, 24); ov.fill(); ov.fillStyle = c; ov.fillText(s, a, b - 7, 150); };
 
-const REACH = { feng: 5.6, tan: 2.9, yu: 6.4, dong: 3.2 }, ATK = { feng: .46, tan: .5, yu: .5, dong: .5 };
+const REACH = { feng: 5.6, tan: 2.9, yu: 6.4, dong: 3.2 }, ATK = { feng: .46, tan: .5, yu: .5, dong: .6 };
 function step(dt) {
   if (G.plaza) return stepPlaza(dt);
   if (mode === 'play') {
@@ -975,7 +982,7 @@ function step(dt) {
     block(G, .55); G.faceT = (G.faceT || 0) - dt; const mv = Math.hypot(inp.x, inp.z), ta = G.faceT > 0 ? G.face : mv > .1 ? Math.atan2(inp.x, inp.z) : G.a; let q = Math.atan2(Math.sin(ta - G.a), Math.cos(ta - G.a)); G.a += q * Math.min(1, dt * 16);
     stepHero(dt); if (mode !== 'play') return;
     // 自動攻擊
-    if (G.atk <= 0 && G.dashT <= 0 && !fzn && !G.jmp) { const t = G.day?.rule === 'torn' ? null : near(G.x, G.z, REACH[G.he] * (1 + (gs('fan8') / (G.he === 'tan' || G.he === 'dong' ? 250 : 100))) + (G.he === 'tan' || G.he === 'dong' ? .26 * u('big') : 0)) || BK.length > 0 && nearProp() || FO.length > 0 && nearFort(); if (t) { slash(t); if (mode !== 'play') return; G.atk = ATK[G.he] / (1 + .18 * u('rate') + gs('fan0') / 100 + (st('vet', 2) ? .06 : 0) + (st('star') && G.hp < G.mhp / 2 ? .25 : 0)); } }
+    if (G.atk <= 0 && G.dashT <= 0 && !fzn && !G.jmp) { const t = G.day?.rule === 'torn' ? null : near(G.x, G.z, REACH[G.he] * (1 + (gs('fan8') / (G.he === 'tan' || G.he === 'dong' ? 250 : 100))) + (G.he === 'tan' || G.he === 'dong' ? .26 * u('big') : 0)) || BK.length > 0 && nearProp() || FO.length > 0 && nearFort(); if (t) { slash(t); if (mode !== 'play') return; G.atk = ATK[G.he] / (1 + .05 * G.hot + .18 * u('rate') + gs('fan0') / 100 + (st('vet', 2) ? .06 : 0) + (st('star') && G.hp < G.mhp / 2 ? .25 : 0)); } }
     // 能力：天燈、月兔、鈴鐺
     const n = u('lan'); for (let i = 0; i < lans.length; i++) { const m = lans[i]; m.visible = i < n; if (i < n) { const a = G.t * 2.6 + i / n * TAU, x = G.x + Math.cos(a) * 2.3, z = G.z + Math.sin(a) * 2.3; m.position.set(x, 1.1 + Math.sin(G.t * 4 + i) * .1, z); for (const e of [...E]) if (!(e.lc > G.t) && Math.hypot(e.x - x, e.z - z) < e.r + .5) { e.lc = G.t + .45; hurt(e, pow() * .75, (e.x - G.x) * 2, (e.z - G.z) * 2); } const b = bossAt(); if (b && !(b.lc > G.t) && Math.hypot(b.x - x, b.z - z) < 2.4) { b.lc = G.t + .4; hurtBoss(pow() * .75); } } }
     if (gs('hat8') && (G.wv = (G.wv ?? 5) - dt) <= 0) { if (near(G.x, G.z, 4.4)) { G.wv = gs('hat8'); nova(G.x, G.z, 4.4, pow() * 1.5); spout(G.x, G.z, 2.4); sfx('wave'); if (mode !== 'play') return; } else G.wv = .3; } if (gs('charm8') && (G.sh8 = (G.sh8 ?? 10) - dt) <= 0) { G.sh8 = 10; heal(gs('charm8')); }
@@ -1119,7 +1126,8 @@ function draw(dt) {
   for (const f of R) { const k = Math.min(1, f.t * 1.6, (1.8 - f.t) * 9); f.m.position.set(f.x, .42 * k, f.z); f.m.rotation.y = f.ph; f.m.scale.setScalar(.85 * k * (1 + .12 * Math.sin(gt * 30 + f.ph))); }
   for (const d of DR) { const k = Math.min(1, d.t * 3), w = d.m.k * k; d.m.position.set(d.x, 1.15 + Math.sin(gt * 3) * .13 + Math.sin(k * Math.PI) * 1.4, d.z); d.m.rotation.set(.25, gt * 1.8, 0); d.m.scale.setScalar(w); d.b.scale.set(k, k * (1 + d.it.r * .25), k); }
   bub.visible = mode === 'play' && !!gs('hat3') && G.icT <= 0; if (bub.visible) { bub.position.set(G.x, 1.15, G.z); bub.rotation.y = gt; } if (G.g.leg && dt > 0 && (mode === 'play' || menu) && Math.random() < dt * 7) fx.sparks(G.x + rnd(-.8, .8), rnd(.2, 1.4), G.z + rnd(-.8, .8), 1, 0xffc850, .5, 5);
-  if (hero.fan) { const f = hero.fan, s = Math.sin(Math.min(1, G.sq) * Math.PI), a = arms[1].position; f.position.set(a.x + .22, a.y + .16, a.z + .2); f.rotation.set(.1 + s * .9, -.25 - s * .7, -.75 + s * 1.5 + Math.sin(gt * 3) * .06); }
+  // 武器：平常拿右手；首頁換到左手，才不會被夥伴擋住
+  if (hero.fan) { const f = hero.fan, s = Math.sin(Math.min(1, G.sq) * Math.PI), h = menu && !gearOn ? -1 : 1, a = arms[h < 0 ? 0 : 1].position, p = ARMP[heroK] || [0, 0, 0]; f.position.set(a.x + h * (.2 + p[0]), a.y + .16 + p[1], a.z + .2 + p[2]); f.rotation.set(.1 + s * .9, h * (-.25 - s * .7), h * (-(menu ? .5 : .75) + s * 1.5) + Math.sin(gt * 3) * .06); }
   drawUps(dt);
   for (const f of H) { f.m.position.set(f.x, .85, f.z); f.m.rotation.y = gt * 9 + f.a; f.m.scale.setScalar((f.pl ? .62 : 1.15) * Math.min(1, f.l * 7) * (1 + .15 * Math.sin(gt * 40 + f.a * 9))); }
   for (const t of X) { const s = t.r / 1.75 * t.g * Math.min(1, t.l * 5); t.m.position.set(t.x, 0, t.z); t.m.scale.set(s, s * 1.05, s); t.m.rotation.y = -gt * 13; }
@@ -2058,7 +2066,8 @@ const openTrain = () => { unlock(); trainUI(); $('train').hidden = false; }; $('
 $('trl').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (buy(b.dataset.k)) { sfx('lv'); trainUI(b.dataset.k); homeUI(); } };
 $('trx').onclick = () => { $('train').hidden = true; }; $('stb').onclick = () => { unlock(); setUI(); $('apm').hidden = true; $('set').hidden = false; $('prefs').scrollTop = 0; }; $('stx').onclick = () => { $('set').hidden = true; };
 $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; document.body.classList.toggle('left', !!P.left);
-function applyQuality() { fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = qFull = Math.min(devicePixelRatio || 1, CAP[P.fine]); Q = qBad = qGood = qFail = 0; qRef = null; qCap = false; size(); }
+const edges = () => post.msaa(P.fine > 1 ? 4 : 2); edges(); // 邊緣平滑：均衡 2 倍就夠，手機比較不燙
+function applyQuality() { edges(); fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = qFull = Math.min(devicePixelRatio || 1, CAP[P.fine]); Q = qBad = qGood = qFail = 0; qRef = null; qCap = false; size(); }
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; applyQuality(); save(); setUI(); };
 $('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); syncId(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
 $('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
