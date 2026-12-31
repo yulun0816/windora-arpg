@@ -1456,7 +1456,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .mixRow:has(:disabled){opacity:.6}
 #veil{display:grid;place-items:center;z-index:1000;visibility:hidden;transition:opacity .16s,visibility 0s .16s;
  background:radial-gradient(ellipse at 50% 36%,#492552,#1b1034 61%,#100923)}
-#veil.on{visibility:visible;pointer-events:auto;transition-delay:0s}
+#veil.on{visibility:visible;pointer-events:auto;transition:none}
 #journeyCard{width:min(86vw,480px,146dvh);color:#ffe2ab;text-align:center;border-radius:23px;border:2px solid #ffcf80;overflow:hidden;
  box-shadow:0 0 0 4px #341d43,0 0 0 5px #db95595e,0 12px 40px #0c052d;background:#271538}
 #journeyView{position:relative;aspect-ratio:4.4;min-height:100px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6%;
@@ -1473,10 +1473,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 }
 @media(prefers-reduced-motion:reduce){#veil{transition:none}}
 @media(max-height:500px) and (min-aspect-ratio:19/20){#start .chip:has(#listen){left:max(8px,env(safe-area-inset-left));font-size:12px}#listen{font-size:12px;padding-inline:6px}}
-#veil:not(.on) #journeyCard{visibility:hidden}
+#journeyTrack{height:4px;background:#160d2e;overflow:hidden}
+#journeyTrack::before{content:"";display:block;height:100%;background:linear-gradient(90deg,#e27836,#fff3bc,#ffb646)}
 @media(prefers-reduced-motion:no-preference){
- #veil.on #journeyCard{animation:journeyIn .14s .1s backwards}
- @keyframes journeyIn{from{opacity:0;transform:translateY(5px)}}
+ #veil.on #journeyTrack::before{width:42%;border-radius:4px;animation:journeyGlow 1.1s ease-in-out infinite alternate}
+ @keyframes journeyGlow{to{transform:translateX(138%)}}
 }
 </style>
 </head>
@@ -1508,6 +1509,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  <div id="journeyCard">
   <div id="journeyView"><small id="journeyNo"></small><strong id="journeyName"></strong></div>
   <div id="journeyFoot"><span id="journeyBoss"></span><span><i id="journeyLight"></i> 地圖載入中…</span></div>
+  <div id="journeyTrack" aria-hidden="true"></div>
  </div>
 </div>
 <div class="pop" id="pick" role="dialog" aria-modal="true" aria-labelledby="pt" aria-describedby="pickStage" tabindex="-1" hidden><div>
@@ -1669,7 +1671,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.45',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.45.1',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

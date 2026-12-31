@@ -1482,10 +1482,10 @@ async function travel(i, change) {
   veil.classList.add('on');
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   try {
-    // 先讓卡片完成繪製，再同步建立場景。等待新地圖第一幀才揭幕。
+    // 第一幀顯示讀取卡，下一幀才同步建圖，避免主執行緒卡住淡入動畫。
     await frame();
-    const revealAt = performance.now() + 260;
-    await new Promise(resolve => setTimeout(resolve, 90));
+    const revealAt = performance.now() + 750;
+    await frame();
     change();
     fit();
     draw(0);
