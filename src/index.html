@@ -988,6 +988,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #heb{position:absolute;right:2px;bottom:8px;display:flex;align-items:center;gap:7px;min-height:48px;padding:5px 14px 5px 11px;border-radius:24px;border:1.5px solid #ffd98a;background:#2a1650e0;color:#ffe9bd;font-size:15px;font-weight:800;box-shadow:0 3px 12px #0007}
 #heb[hidden]{display:none}#heb svg{width:20px;height:20px;color:#ffd062}#heb b{display:block;font-size:17px;line-height:1.1;color:#fff}#heb span{font-size:12px;line-height:1.15;text-align:left}
 @media(min-aspect-ratio:19/20) and (max-height:500px){#start .sp{display:contents!important}#start #heb{position:fixed;right:auto;left:max(26px,calc(env(safe-area-inset-left) + 10px));bottom:72px}}
+.ultLine{font-weight:900}#gdt .ultLine{color:#6a2fb0}
 #heb.hot::after{content:"";position:absolute;right:2px;top:-2px;width:13px;height:13px;border-radius:50%;background:#ff5a3c;border:2px solid #fff}
 #heros{background:#100825b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #heros>.panel{width:min(100%,468px);max-height:100%;display:flex;flex-direction:column;gap:10px;padding:12px;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,#503477,transparent 65%),linear-gradient(155deg,#34205e,#191334);border-color:#f6cd82;color:#ffefd1}
@@ -1642,7 +1643,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.42',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.43',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
