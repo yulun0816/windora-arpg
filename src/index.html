@@ -979,8 +979,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .alive i:nth-child(4){top:72%;left:23%;animation-delay:-1.5s}
 #torn .art{width:46px;height:46px;filter:drop-shadow(0 2px 1px #270f40) drop-shadow(0 0 5px var(--core))}
 #torn.off .art{opacity:.56}
-#heInfo li:has(.heroUlt){position:relative;padding-left:59px;background:linear-gradient(115deg,#513271,#180c3799);box-shadow:inset 0 0 0 1px #ffda8050}
-.heroUlt{position:absolute;width:40px;height:40px;left:9px;top:50%;transform:translateY(-50%)}
 #heInfo em{font:inherit;font-size:14px;color:#aaf5ff;line-height:1.4}
 .ultLine svg{display:inline-block;width:28px;height:28px;vertical-align:middle;background:#34204d;border-radius:50%;padding:2px;margin-right:4px}
 #pick .coolHint{font-size:13px;font-weight:800;color:#acf6ff}
@@ -1016,20 +1014,54 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 @media(min-aspect-ratio:19/20) and (max-height:500px){#start .sp{display:contents!important}#start #heb{position:fixed;right:auto;left:max(26px,calc(env(safe-area-inset-left) + 10px));bottom:72px}}
 .ultLine{font-weight:900}#gdt .ultLine{color:#6a2fb0}
 #heb.hot::after{content:"";position:absolute;right:2px;top:-2px;width:13px;height:13px;border-radius:50%;background:#ff5a3c;border:2px solid #fff}
-#heros{background:#100825b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-#heros>.panel{width:min(100%,468px);max-height:100%;display:flex;flex-direction:column;gap:10px;padding:12px;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,#503477,transparent 65%),linear-gradient(155deg,#34205e,#191334);border-color:#f6cd82;color:#ffefd1}
-#heros .shelf{flex:none}#heros footer{flex:none;text-align:center}#heros #heGo{min-height:50px;font-size:19px;padding:8px 34px;margin:0}
-#heros #heGo:disabled{background:#442f69;box-shadow:none;color:#ffda8a;border:1px solid #f1be62;opacity:1}
-#heN{font-size:14px;color:#ffdf9b;font-weight:700}
-#heBody{display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;touch-action:pan-y}
-#heView{display:grid;grid-template-columns:42% minmax(0,1fr);gap:12px;align-items:center;text-align:left}
-#heros img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:15px}#heros img.dim{filter:brightness(.42) saturate(.4)}
-#heView strong{display:block;font-size:27px;color:#ffe0a0;line-height:1.2}#heView small{font-size:15px;font-weight:700;color:#e9dcff}#heView .palHint{margin:9px 0 0;padding:8px 10px;font-size:14px}
-#heInfo{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#heInfo li{background:#180c3799;border-radius:12px;padding:8px 11px;display:grid;gap:1px}#heInfo b{font-size:14px;color:#ffcf7a}#heInfo span{font-size:15px;line-height:1.4}
-#heList{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#heList img{border-radius:10px}#heList .palTile{position:relative;padding:3px 3px 5px}#heList .palTile b{margin-top:2px;font-size:14px}#heList .palLabel{position:absolute;right:2px;top:2px;min-width:0;padding:1px 4px;border-radius:9px;background:#1b0d3bdd;color:#ffe3a0;font-size:12px;line-height:1.3}#heList .palLabel:empty{display:none}
-@media(max-height:640px){#heView{grid-template-columns:30% minmax(0,1fr)}#heView strong{font-size:22px}#heInfo li{padding:5px 9px}#heInfo span{font-size:14px}#heros #heGo{min-height:44px}#heb{min-height:42px;bottom:4px}}
-@media(min-aspect-ratio:19/20){#heros>.panel{width:min(100%,820px);display:grid;grid-template-columns:minmax(0,1fr) 40%;grid-template-rows:auto minmax(0,1fr) auto}#heros .shelf{grid-column:1/-1}#heBody{grid-row:2/4}#heList{grid-template-columns:repeat(4,minmax(0,1fr));min-height:0;overflow-y:auto;align-content:start}#heList img{aspect-ratio:1.15}}
-@media(min-aspect-ratio:19/20) and (max-height:500px){#heList img{aspect-ratio:1.45}#heList .palTile{padding:3px 3px 4px}#heList .palTile b{margin-top:1px}#heView{grid-template-columns:20% minmax(0,1fr)}#heInfo li{grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:baseline}#heInfo li:has(.heroUlt){grid-template-columns:minmax(0,1fr);gap:1px}#heros #heGo{min-height:42px}}
+#heros{background:#0d0624d6;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#heros>.panel{width:min(100%,464px);height:min(100%,786px);display:grid;grid-template-rows:auto minmax(0,1fr) auto min(37dvh,240px) auto;gap:10px;padding:10px 12px 12px;overflow:hidden;background:radial-gradient(ellipse at 0 0,#593572,transparent 65%),linear-gradient(160deg,#2d1e54,#170e33);border-color:#f6cd82;color:#ffefd1}
+#heros .shelf{gap:10px}#heT:before{display:none}#heT{padding-left:6px;font-size:23px;margin:0}#heN{font-size:13px;color:#ffe0a5;font-weight:700;margin-right:auto}
+#heros #hex{margin:0;min-height:40px;font-size:15px;padding:5px 14px}
+#heView{position:relative;isolation:isolate;overflow:hidden;border-radius:17px;border:1px solid #ffdd998c;background:#231338}
+.heArt{position:absolute;inset:-2px;z-index:-2;background:url(pal-worlds.webp) 0 0/200% 400% no-repeat}
+#heView:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#140c32e6,#20103a94 32%,transparent 70%),linear-gradient(0deg,#21103188,transparent 50%)}
+#heView:after{content:"";position:absolute;z-index:-1;bottom:4%;width:47%;height:11%;right:7%;border-radius:50%;background:radial-gradient(ellipse,#ffdc8d52 25%,#fff1b87a 56%,transparent 63%);border:1px solid #ffe38a;box-shadow:0 0 15px #ffdd69,inset 0 0 10px #ffd979}
+.heName{position:absolute;left:5%;width:35%;top:50%;transform:translateY(-50%);text-align:left;text-shadow:0 2px 4px #120928}
+.heName strong{display:block;font:bold clamp(30px,5.5dvh,46px)/1.4 "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.09em;color:var(--tint);text-shadow:0 2px #361535,0 3px 8px #1e1234}
+.heName small{color:#ffe59a;font-size:13px;font-weight:900}
+.heName span{display:block;font-size:15px;color:white;font-weight:700;line-height:1.55}
+#heModel{position:absolute;left:69%;bottom:3%;transform:translateX(-50%);height:98%;aspect-ratio:1;max-width:69%;display:grid;place-items:end center;pointer-events:none}
+#heModel canvas{position:static;width:100%;height:auto;max-height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 5px 4px #260c416e)}
+#heModel svg{width:70%;margin:auto}#heModel.photo svg{display:none}
+#heList{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#heList button{position:relative;min-width:0;padding:0 0 3px;border-radius:12px;border:1px solid #d7c0ff55;background:#302047;color:#ffeed8}
+#heList .active{background:linear-gradient(#fff6c4,#ffbf54);border-color:#fff5b4;color:#421734;box-shadow:0 0 0 1px #ffc947,0 0 11px #ffbc4566}
+.heIcon{display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:11px 11px 6px 6px;background:radial-gradient(ellipse at bottom,var(--tone),#241744 110%)}
+.heIcon canvas,.heIcon svg{position:static;width:100%;height:auto}
+#heList b{display:block;font-size:clamp(12px,3.5vw,15px);line-height:1.45}
+#heList i:not(:empty){position:absolute;top:-3px;right:-2px;background:#261942;color:#ffdb92;border:1px solid #e1bd83;display:grid;place-items:center;border-radius:50%;height:16px;width:16px;font:bold 11px sans-serif}
+#heList i svg{width:9px}
+#heBody{height:100%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;border-radius:14px;background:#150d30a6;border:1px solid #ddc0ff35}
+#heInfo{display:grid;min-height:100%;list-style:none;margin:0;padding:0;text-align:left}
+#heInfo li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:7px 11px;align-items:center}
+#heInfo li:nth-child(2){background:linear-gradient(100deg,#67408788,#35205252);border-block:1px solid #f8c88742}
+#heInfo svg{width:100%;height:auto;filter:drop-shadow(0 2px 3px #100723)}
+#heInfo b,#heInfo strong{font-size:14px;color:#ffcd78;line-height:1.4}
+#heInfo strong{margin-left:8px;color:#fff0c7}
+#heInfo span,#heInfo em{display:block;font-size:14px;line-height:1.45}
+#heInfo span{font-size:15px;color:#f7efff}
+#heros #heGo{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;width:100%;min-height:48px;font-size:18px;padding:7px 10px}
+#heros #heGo:disabled{background:linear-gradient(110deg,#39305d,#362353);box-shadow:none;color:#ffda8a;border:1px solid #bf9567;opacity:1}
+#heros #heGo.locked{font-size:15px}#heGo svg{width:14px;flex:none}
+@media(max-height:700px),(max-width:360px){
+ #heros>.panel{gap:6px;padding:6px 8px 8px}
+ #heInfo li{padding:5px 8px;grid-template-columns:30px minmax(0,1fr);gap:8px}#heInfo span{font-size:14px}
+ #heList{gap:3px}#heros #heGo{min-height:43px}
+ .heName span{font-size:13px}#heb{min-height:42px;bottom:4px}
+}
+@media(min-aspect-ratio:19/20) and (min-width:500px){
+ #heros>.panel{width:min(100%,860px);height:min(100%,520px);grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+ #heros .shelf{grid-column:1/-1}#heView{grid-area:2/1}#heList{grid-area:3/1}
+ #heBody{grid-area:2/2;min-height:0}
+ #heros footer{grid-area:3/2;align-self:center}
+ #heList b{font-size:12px}
+}
 #bud>.panel{width:min(100%,468px);min-height:0}
 #bud .shelf,#inspect .shelf{flex:none}
 #palCount,#palPage{font-size:14px;color:#ffdf9b;font-weight:700}
@@ -1614,9 +1646,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 <div class="pop" id="train" hidden><div class="panel"><header class="shelf"><h2 class="festHead">修行</h2><div class="chip">福氣<b id="tlk">0</b></div><button class="sub" id="trx">完成</button></header><div id="trl"></div></div></div>
 <div class="pop" id="heros" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="heT">
-<header class="shelf"><h2 class="festHead" id="heT">選主角</h2><span id="heN"></span><button class="sub" id="hex">關閉</button></header>
-<div id="heBody"><section id="heView" aria-live="polite"></section><ul id="heInfo"></ul></div>
+<header class="shelf"><h2 class="festHead" id="heT">選擇主角</h2><span id="heN"></span><button class="sub" id="hex">關閉</button></header>
+<section id="heView" aria-live="polite"></section>
 <div id="heList" role="group" aria-label="主角一覽"></div>
+<div id="heBody"><ul id="heInfo"></ul></div>
 <footer><button class="go" id="heGo"></button></footer></div></div>
 <div class="pop" id="bud" hidden>
   <div class="panel">
@@ -1717,7 +1750,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.49',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.50',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');
