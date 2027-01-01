@@ -1478,6 +1478,18 @@ function stageCard(i) {
   $('returnStage').hidden = !locked;
   $('returnStage').textContent = '回到'+MAPS[P.map].name;
 }
+// 讀取畫面的圖先解好，第一次換地圖就看得到，不會先空一下
+const journeyArt = new Image; journeyArt.src = 'journey.webp';
+// 等顯示卡真的把新地圖畫完（最多 1.5 秒），揭幕時才不會露出黑畫面
+async function painted() {
+  const gl = rn.getContext(), f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), end = performance.now() + 1500;
+  if (!f) return;
+  gl.flush();
+  while (performance.now() < end && !gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(requestAnimationFrame);
+  gl.deleteSync(f);
+}
+// 讀取畫面最少停多久：太短會變成閃一下。地圖好了就開，不多等
+const VEIL_MIN = 320;
 async function travel(i, change) {
   if (changingStage) return;
   changingStage = true;
@@ -1493,12 +1505,14 @@ async function travel(i, change) {
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   try {
     // 第一幀顯示讀取卡，下一幀才同步建圖，避免主執行緒卡住淡入動畫。
+    await Promise.race([journeyArt.decode().catch(() => {}), new Promise(r => setTimeout(r, 150))]);
     await frame();
-    const revealAt = performance.now() + 750;
+    const revealAt = performance.now() + VEIL_MIN;
     await frame();
     change();
     fit();
     draw(0);
+    await painted();
     const remaining = revealAt - performance.now();
     if (remaining > 0) await new Promise(resolve => setTimeout(resolve,remaining));
     await frame();
@@ -2359,7 +2373,7 @@ $('hand').onclick = () => { P.left = P.left ? 0 : 1; save(); setUI(); }; documen
 const edges = () => post.msaa(P.fine > 1 ? 4 : 2); edges(); // 邊緣平滑：均衡 2 倍就夠，手機比較不燙
 function applyQuality() { edges(); fx.lite = !P.fine; usePost = !!P.fine; sun.castShadow = true; DPR = qFull = Math.min(devicePixelRatio || 1, CAP[P.fine]); Q = qBad = qGood = qFail = 0; qRef = null; qCap = false; size(); }
 $('fine').onclick = () => { P.fine = [1, 2, 0][P.fine]; applyQuality(); save(); setUI(); };
-$('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); syncId(); setMap(0); setUI(); $('wipe').textContent = '已清除'; };
+$('wipe').onclick = () => { if (!wipeN++) { $('wipe').textContent = '再按一次，全部清掉'; return; } wipe(); syncId(); if (world.id) travel(0, () => { setMap(0); setUI(); }); else { setMap(0); setUI(); } $('wipe').textContent = '已清除'; };
 $('quit').onclick = () => { if (!quitN++) { $('quit').textContent = G.en ? `再按結束・留${KEEP}成` : '再按一次結束'; return; } $('pause').hidden = true; mode = 'play'; finish(false, true); };
 // 搬移進度：匯出與匯入分欄。檢查時不寫檔，確認只接受剛剛比對的那串碼。
 let moveState = '', checkedCode = '', copyRun = 0;
@@ -2491,7 +2505,7 @@ $('mvConfirm').onclick = () => {
   if (!fromCode(checkedCode)) return moveMessage('無法儲存，原進度已保留。請檢查瀏覽器的儲存空間。', true);
   closeMove();
   $('set').hidden = true;
-  syncId(); setOn(P.snd); applyQuality(); setUI(); setMap(P.map);
+  syncId(); setOn(P.snd); applyQuality(); setUI(); if (world.id !== P.map) travel(P.map, () => setMap(P.map)); else setMap(P.map);
   toast('進度已匯入');
 };
 $('move').addEventListener('keydown', e => {
@@ -2548,4 +2562,4 @@ setKey(P.map); home(); warmFor(world.id);
 if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
 fit(); draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
 if (P.snd) unlock(); setTimeout(preload, 600);
-if (location.hash === '#test') self.__t = { get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get FD() { return FD; }, wk, gname, el, burn, pics, heroHud, showPick, cineSkip, get WD() { return WD; }, HERO, heroUI, setHero, get mode() { return mode; }, get Q() { return Q; }, get DPR() { return DPR; }, setQ, watchQ, riseQ, warmAll() { while (world.warm(99)); while (warmQ.length && mode !== 'play') warmFx(); }, block, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
+if (location.hash === '#test') self.__t = { travel, get world() { return world; }, get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get FD() { return FD; }, wk, gname, el, burn, pics, heroHud, showPick, cineSkip, get WD() { return WD; }, HERO, heroUI, setHero, get mode() { return mode; }, get Q() { return Q; }, get DPR() { return DPR; }, setQ, watchQ, riseQ, warmAll() { while (world.warm(99)); while (warmQ.length && mode !== 'play') warmFx(); }, block, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
