@@ -715,6 +715,115 @@ const stickOf = i => () => {
 { const O = { rough: .5, side: T.DoubleSide }; make.yuBack = lazy(yuBack, O); make.dongStick = lazy(() => drumStick(), O); for (let i = 0; i < 11; i++) { const k = 'fan' + (i > 9 ? 'a' : i); make['tan_' + k] = lazy(() => { const G = new T.Group; hammer(G, i); return G; }, O); make['yu_' + k] = lazy(() => { const G = new T.Group; parasol(G, i); return G; }, O); make['dongS_' + k] = lazy(stickOf(i), O); make['dong_' + k] = lazy(() => { const G = new T.Group; for (const s of [-1, 1]) { const m = stickOf(i)(); m.position.set(-s * .34, -.4, s * .08); m.rotation.z = -s * .6; G.add(m); } return G; }, O); make['umb' + (i > 9 ? 'a' : i)] = lazy(() => { const G = new T.Group; umbrella(G, WC[i], 1); deco(G, i); return G; }, O); } }
 make.umb = lazy(() => { const G = new T.Group; umbrella(G); return G; }, { rough: .5, side: T.DoubleSide });
 { const O = { rough: .7, env: .5, side: T.DoubleSide }; for (const [k, f, a, r] of [['tan', tan, tanArm, .86], ['yu', yu, yuArm, .38], ['dong', dong, dongArm, .5]]) { make[k] = lazy(() => f(), { ...O, rough: r }); make[k + 'Hat'] = lazy(() => f(true), { ...O, rough: r }); make[k + 'Arm'] = lazy(() => a(), { ...O, rough: r }); } }
+/* ---------- 第二批主角：燕燕、墨墨、偶偶 ---------- */
+const armB = (c, d, k = 1) => { const G = new T.Group; ball(G, mat(c), 0, 0, 0, .25 * k, .24 * k, .26 * k, 18); const q = add(new T.CylinderGeometry(.21, .32, .26, 18), mat(d), G, 0, -.03, -.22); q.rotation.x = Math.PI / 2; return G; };
+// 燕燕：屋簷下的家燕，深藍羽毛、磚紅額頭、分岔的尾巴
+const yan = bare => {
+  const G = new T.Group, HI = 0x3f58c0, LO = 0x12163f, cream = mat(0xfff1da), rust = mat(0xd8592c), navy = mat(0x24307e), red = mat(0xe0382e), g = GOLD();
+  const sheen = (u, a) => lerpc(0x5f86f2, 0x1a2268, .2 + .7 * u + .12 * Math.sin(a * 2));
+  const h = fluff(G, puffs(20, .4, .74, 1.1, 1.06, .93, .95), 0, 1.55, 0, 1, 13, HI, LO, 96);
+  // 奶油色的臉，中間尖下來，像燕子的面罩
+  const E = (x, y, z, a, b, c) => d => { for (let t = 2; t > 0; t -= .01) { const X = d.x * t - x, Y = d.y * t - y, Z = d.z * t - z; if (X * X / (a * a) + Y * Y / (b * b) + Z * Z / (c * c) < 1) return t; } return 0; }, L = E(-.36, -.14, .5, .6, .66, .72), M = E(.36, -.14, .5, .6, .66, .72), N = E(0, -.36, .46, .66, .52, .735), ff = d => Math.max(L(d), M(d), N(d), h.f(d)); ball(h, cream, 0, -.36, .46, .66, .52, .735, 32);
+  for (const q of [-1, 1]) ball(h, cream, q * .36, -.14, .5, .6, .66, .72, 30);
+  for (const q of [-1, 1]) {
+    eye(h, ff, q * .34, .0, 1.16, 0x2a5ad8); blush(h, ff, q * .6, -.25, 1.1, 0xff9a80);
+    tap(on(mv(grp(h), 4), ff, q * .36, .235, .012), [[-.13, q * .015, 0], [0, .035, .02], [.13, -q * .015, 0]], u => .05 * Math.sin(Math.PI * (u * .8 + .1)) + .01, mat(0x2a1a3c));
+    // 往後飄的鬢羽
+    for (const [y, l, r] of [[1.95, .62, .2], [1.62, .74, .2], [1.3, .56, .17]]) tap(G, [[q * .98, y, .12], [q * (1.14 + l * .2), y + .05, -.25], [q * (1.14 + l * .55), y + .2, -.62]], u => r * Math.pow(1 - u, .6) + .01, mat(0xffffff), .45, sheen, 14, 10);
+  }
+  // 磚紅色的額頭和喉嚨
+  { const P = h.geometry.attributes.position, C = h.geometry.attributes.color, d = v3(); for (let i = 0; i < P.count; i++) { d.fromBufferAttribute(P, i).normalize(); const a = Math.atan2(d.x, d.z), b = Math.asin(d.y), e = Math.hypot(a / .62, (b - .5) / .3), k = d.z > 0 ? T.MathUtils.smoothstep(1.06 - e, -.12, .12) : 0, c = new T.Color(C.getX(i), C.getY(i), C.getZ(i)).lerp(new T.Color(0xe2602c), k); C.setXYZ(i, c.r, c.g, c.b); } }
+  const bk = on(mv(grp(h), 3), ff, 0, -.17, -.02); const up = add(new T.ConeGeometry(.21, .42, 18), mat(0xffb52e), bk, 0, .01, .12); up.rotation.x = Math.PI / 2; up.scale.set(1.15, 1, .62); const lo = add(new T.ConeGeometry(.16, .28, 16), mat(0xe8862a), bk, 0, -.06, .06); lo.rotation.x = Math.PI / 2; lo.scale.set(1, 1, .5);
+  if (!bare) for (const [x, e, z, r] of [[0, .1, 1.0, .25], [-.18, -.42, .74, .19], [.2, .5, .78, .2]]) tap(G, [[x, 2.46, .3], [x * 1.4 + e * .2, 2.46 + z * .5, .12], [x + e * .7, 2.42 + z * .82, -.28], [x + e * 1.2, 2.34 + z * .86, -.66]], u => r * Math.pow(1 - u, .6) + .012, mat(0xffffff), .55, sheen, 20, 12);
+  // 小外套：深藍、奶油肚子、金扣
+  fluff(G, puffs(10, .3, .36, .58, 1.06, 1, .95), 0, .34, 0, 1, 20, HI, LO, 36); ball(G, cream, 0, .3, .26, .44, .48, .46, 22);
+  // 紅領巾，後面兩條長長的尾巴
+  sash(G, .78, .6, red, .15); ball(G, g, 0, .7, .76, .12); for (const q of [-1, 1]) tap(G, [[q * .1, .78, -.6], [q * .5, .84, -1.05], [q * .95, 1.02, -1.5], [q * 1.5, 1.0, -1.85]], u => .22 * Math.pow(Math.sin(Math.PI * (u * .8 + .2)), .7) + .004, red, .35, null, 24, 10);
+  // 分岔的燕尾
+  for (const q of [-1, 1]) { tap(G, [[q * .12, .24, -.42], [q * .4, .12, -.98], [q * .88, .3, -1.5], [q * 1.5, .86, -1.86]], u => .27 * Math.pow(1 - u, .5) + .015, mat(0xffffff), .32, sheen, 22, 10);  }
+  feet(G, mat(0xf2a04a), mat(0xd8742c)); return G;
+};
+// 手就是翅膀：三片羽毛
+const yanArm = () => { const G = new T.Group, sh = (u, a) => lerpc(0x6a90f4, 0x1a2268, .15 + .8 * u); ball(G, mat(0x3c58c4), 0, 0, 0, .25, .24, .25, 18); for (const [y, l] of [[.1, .5], [-.02, .62], [-.14, .46]]) tap(G, [[0, y, -.05], [0, y + .02, -.3], [0, y - .08, -.3 - l * .6]], u => .17 * Math.pow(1 - u, .5) + .01, mat(0xffffff), .5, sh, 12, 8); ball(G, mat(0xfff1da), 0, .02, .16, .14, .13, .12, 12); return G; };
+// 燕燕的雙刀：像羽毛的短刃
+const featherK = (c = 0x4f7cf0) => { const G = new T.Group; add(new T.CylinderGeometry(.06, .07, .42, 10), mat(0x7a2c28), G, 0, 0, 0); add(new T.TorusGeometry(.12, .045, 8, 18), GOLD(), G, 0, .22, 0).rotation.x = Math.PI / 2; plate(G, [[-.13, .24], [-.24, .62], [-.16, 1.06], [.1, 1.5], [.17, 1.02], [.13, .6], [.1, .24]], mat(c), .07); plate(G, [[-.24, .62], [-.3, .74], [-.2, .84], [-.16, 1.06], [.1, 1.5], [-.05, 1.05], [-.1, .6]], mat(0xeaf4ff), .09); ball(G, FLAT(0xffd860), 0, .32, .07, .05, .05, .03, 8); return G; };
+
+// 墨墨：宣紙白的小貓，耳朵、腳和尾巴像沾了墨
+const mo = bare => {
+  const G = new T.Group, ink = mat(0x262038), ink2 = mat(0x443a66), red = mat(0xd62f2a), cream = mat(0xfff6e4), g = GOLD();
+  const h = fluff(G, puffs(22, .36, .78, 1.12, 1.1, .9, .94), 0, 1.53, 0, 1, 13, 0xfffaf0, 0xc9bede, 56);
+  const dip = (u, a) => lerpc(0xf6efe6, 0x231c36, (u - .34 + .07 * Math.sin(a * 3)) * 7);
+  // 耳朵：尖端沾墨
+  for (const q of [-1, 1]) { const e = mv(grp(G), 9); e.position.set(q * .7, 2.34, .04); e.rotation.z = -q * .34; const w = grp(e); w.scale.z = .62; const k = add(new T.ConeGeometry(.5, .98, 26, 8), mat(0xffffff, { vertexColors: true }), w, 0, .24, 0), P = k.geometry.attributes.position, C = []; for (let i = 0; i < P.count; i++) { const c = lerpc(0xfaf3ea, 0x231c36, (P.getY(i) - .02 + .05 * Math.sin(P.getX(i) * 14)) * 7); C.push(c.r, c.g, c.b); } k.geometry.setAttribute('color', new T.Float32BufferAttribute(C, 3)); ball(w, ink, 0, .7, 0, .05, .05, .05, 8); const n = add(new T.ConeGeometry(.28, .56, 20), mat(0xff9fa4), e, 0, .12, .17); n.scale.z = .5; n.rotation.x = -.14; }
+  for (const q of [-1, 1]) {
+    eye(h, h.f, q * .36, -.02, 1.2, 0x8a4ae0); blush(h, h.f, q * .66, -.26, 1.1, 0xff9aa6);
+    tap(on(mv(grp(h), 4), h.f, q * .35, .27, .02), [[-.13, q * .02, 0], [0, .035, .03], [.13, -q * .02, 0]], u => .055 * Math.sin(Math.PI * (u * .8 + .1)) + .01, ink);
+    // 鬍鬚像三筆毛筆字
+    for (const [b, t] of [[-.13, .1], [-.24, 0], [-.35, -.1]]) { const A = v3(Math.sin(q * .86) * Math.cos(b), Math.sin(b), Math.cos(.86) * Math.cos(b)).multiplyScalar(h.f(v3(Math.sin(q * .86) * Math.cos(b), Math.sin(b), Math.cos(.86) * Math.cos(b)).normalize()) + .01); tap(h, [A.toArray(), [A.x + q * .22, A.y + t * .5, A.z + .02], [A.x + q * .46, A.y + t * 1.6, A.z - .12]], u => .032 * (1 - u * .8), ink, 1, null, 10, 6); }
+  }
+  ball(on(grp(h), h.f, 0, -.12, .0), mat(0xf0788a), 0, 0, 0, .085, .06, .06, 12); mouth(h, h.f, 0, -.2, .74);
+  // 額頭的墨跡和背後的大墨點
+  for (const [a, b, r] of [[0, .58, .17], [-.24, .66, .11], [.24, .66, .11]]) ball(on(grp(h), h.f, a, b, -.03), ink, 0, 0, 0, r * .62, r * 1.35, .07, 14);
+  for (const [a, b, r] of [[2.5, .25, .44], [-2.2, -.15, .32], [1.75, .5, .2]]) ball(on(grp(h), h.f, a, b, -.06), ink, 0, 0, 0, r, r * .84, .12, 20);
+  // 頭頂沾墨的一撮毛，像筆尖
+  if (!bare) { tap(G, [[0, 2.42, .2], [-.05, 2.74, .26], [.06, 3.04, .2], [.26, 3.24, .06]], u => .27 * Math.pow(Math.sin(Math.PI * (u * .78 + .2)), .8) + .01, mat(0xffffff), .9, dip, 22, 14); add(new T.TorusGeometry(.2, .06, 8, 22), red, G, 0, 2.5, .2).rotation.x = Math.PI / 2 - .1; }
+  // 書生小袍：墨色，交領，腰間掛印章
+  const gm = new T.LatheGeometry([[0, .95], [.36, .9], [.56, .62], [.7, .2], [.84, -.2], [.77, -.29], [0, -.24]].map(a => new T.Vector2(...a)), 40); add(gm, mat(0x3c3468), G); sash(G, -.19, .81, g, .045); sash(G, .2, .7, red, .1);
+  for (const q of [-1, 1]) tap(G, [[q * .46, .9, .24], [q * .2, .66, .6], [-q * .1, .3, .72]], () => .085, cream, .5, null, 14, 6); sash(G, .84, .5, cream, .1);
+  const st = mv(grp(G), 6); st.position.set(.46, .1, .62); add(new T.BoxGeometry(.24, .3, .24), red, st, 0, -.16, 0); ball(st, g, 0, .05, 0, .1); 
+  // 尾巴就是一支大毛筆
+  tap(G, [[0, .1, -.6], [.3, .06, -1.1], [.82, .34, -1.34], [1.12, .9, -1.26]], () => .13, cream, 1, null, 22, 10); tap(G, [[1.1, .86, -1.27], [1.2, 1.2, -1.2], [1.2, 1.55, -1.12], [1.06, 1.94, -1.02]], u => .27 * Math.pow(Math.sin(Math.PI * (u * .76 + .2)), .8) + .01, mat(0xffffff), 1, dip, 22, 14); add(new T.TorusGeometry(.17, .055, 8, 20), g, G, 1.11, .9, -1.26).rotation.x = Math.PI / 2;
+  feet(G, ink2, ink); return G;
+};
+const moArm = () => { const G = armB(0xfff6ea, 0x3c3468); sash(G, 0, .27, mat(0xd62f2a), .045).position.set(0, -.02, -.12); return G; };
+// 墨墨的大毛筆
+const brushW = (c = 0x9a2c2c) => { const G = new T.Group, S = (u, a) => lerpc(0xfff4e0, 0x1c1630, (u - .3 + .06 * Math.sin(a * 4)) * 6); add(new T.CylinderGeometry(.085, .1, 1.75, 14), mat(c), G, 0, .1, 0); for (const y of [-.74, .5, .94]) add(new T.TorusGeometry(.105, .035, 8, 18), GOLD(), G, 0, y, 0).rotation.x = Math.PI / 2; add(new T.CylinderGeometry(.2, .12, .22, 16), mat(0x2a2244), G, 0, 1.04, 0); tap(G, [[0, 1.1, 0], [0, 1.4, 0], [.02, 1.72, 0], [.12, 2.08, 0]], u => .34 * Math.pow(Math.sin(Math.PI * (u * .76 + .24)), .9) + .005, mat(0xffffff), 1, S, 24, 16); tassel(mv(grp(G), 6, [0, -.8, 0]), 0, -.82, 0, .36, mat(0xe0382e)); return G; };
+
+// 偶偶：布袋戲的小師傅，瓷娃娃臉、繡花戲服
+const ou = bare => {
+  const G = new T.Group, skin = mat(0xffe9d6), hair = mat(0x2c1c3c), g = GOLD(), teal = mat(0x128a8a), teal2 = mat(0x0c5c68), red = mat(0xd8302c), pink = mat(0xff7c9c), cream = mat(0xfff2dc);
+  const h = grp(G); h.position.set(0, 1.55, 0); ball(h, skin, 0, 0, 0, 1.2, 1.1, 1.08, 44); const f = ((a, b, c) => d => 1 / Math.sqrt((d.x / a) ** 2 + (d.y / b) ** 2 + (d.z / c) ** 2))(1.2, 1.1, 1.08);
+  for (const q of [-1, 1]) {
+    eye(h, f, q * .36, -.06, 1.2, 0x149a92); ball(on(grp(h), f, q * .64, -.26, -.035), mat(0xff7a7a), 0, 0, 0, .19, .17, .05, 16);
+    // 戲妝：上揚的紅眼線、細眉
+    tap(on(grp(h), f, q * .5, .05, .012), [[-q * .02, .12, 0], [q * .12, .17, 0], [q * .24, .27, -.03]], u => .045 * (1 - u) + .008, red, .5, null, 10, 6);
+    tap(on(mv(grp(h), 4), f, q * .36, .25, .015), [[-q * .15, .03, 0], [0, .05, .02], [q * .17, .0, 0]], u => .045 * Math.sin(Math.PI * (u * .8 + .12)) + .008, hair);
+    // 鬢角
+    tap(h, [[q * 1.0, .42, .5], [q * 1.14, .16, .4], [q * 1.16, -.3, .3], [q * 1.0, -.7, .28]], u => .2 * Math.pow(Math.sin(Math.PI * (u * .7 + .24)), .8), hair, .6, null, 20, 10);
+  }
+  mouth(h, f, 0, -.25, .7); ball(on(grp(h), f, 0, .36, -.01), red, 0, 0, 0, .05, .12, .03, 10);
+  // 後面的頭髮和瀏海
+  ball(h, hair, 0, .04, -.24, 1.27, 1.19, 1.1, 40);
+  const P = (a, b, o) => { const d = v3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); return d.multiplyScalar(f(d) + o).toArray(); };
+  for (const [a, w, e] of [[-.95, .24, .3], [-.58, .26, .42], [-.2, .24, .5], [.2, .24, .5], [.58, .26, .42], [.95, .24, .3]]) tap(h, [P(a * .9, .86, -.04), P(a, .66, .02), P(a * 1.12, e, .0)], u => w * Math.pow(1 - u, .55) + .01, hair, .42, null, 14, 10);
+  // 戲帽：額前一排絨球，兩邊垂流蘇
+  if (!bare) {
+    const c = add(new T.LatheGeometry([[1.0, .0], [1.04, .18], [.94, .46], [.66, .74], [.3, .9], [0, .93]].map(a => new T.Vector2(...a)), 40), teal, G, 0, 2.22, -.1); c.rotation.x = -.1; const r = add(new T.TorusGeometry(1.03, .085, 10, 44), g, G, 0, 2.26, -.08); r.rotation.x = Math.PI / 2 - .1;
+    for (let i = 0; i < 9; i++) { const a = (i - 4) * .3; ball(G, i % 2 ? pink : red, Math.sin(a) * 1.1, 2.42 + Math.cos(a) * .1, Math.cos(a) * 1.1 - .08, .14, .14, .14, 12); }
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * .42; ball(G, i % 2 ? red : pink, Math.sin(a) * .9, 2.78 + Math.cos(a) * .08, Math.cos(a) * .88 - .1, .13, .13, .13, 12); }
+    plate(grp(G), [[-.2, 2.56], [-.13, 2.86], [0, 3.1], [.13, 2.86], [.2, 2.56]], g, .08, .98); ball(G, FLAT(0x60ffe8), 0, 2.78, 1.08, .075, .1, .05, 10); ball(G, red, 0, 3.24, -.12, .22, .22, .22, 18); ball(G, g, 0, 3.02, -.12, .14, .07, .14, 12);
+    for (const q of [-1, 1]) tassel(G, q * 1.2, 2.2, .12, .62, red);
+  }
+  // 戲服：寬寬的袍子、雲肩、繡花
+  const gm = new T.LatheGeometry([[0, .95], [.36, .92], [.58, .64], [.78, .2], [.98, -.2], [.9, -.3], [0, -.24]].map(a => new T.Vector2(...a)), 44); add(gm, teal, G); sash(G, -.2, .95, g, .055); sash(G, -.05, .9, teal2, .03); sash(G, .24, .76, red, .09);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + .39, w = grp(G); w.rotation.y = a; const o = ball(w, i % 2 ? cream : red, 0, .74, .56, .25, .2, .07, 14); o.rotation.x = -.75; ball(w, g, 0, .63, .69, .045, .045, .045, 8); }
+  for (const a of [-.62, 0, .62]) { const w = grp(G); w.rotation.y = a; for (let i = 0; i < 5; i++) { const t = i / 5 * 6.2832; ball(w, a ? pink : cream, Math.sin(t) * .085, .03 + Math.cos(t) * .085, .87 - Math.cos(t) * .03, .06, .06, .035, 8); } ball(w, g, 0, .03, .9, .045, .045, .03, 8); }
+  sash(G, .84, .46, cream, .09); feet(G, red, cream); return G;
+};
+const ouArm = () => { const G = armB(0xffe9d6, 0x128a8a, .95), c = add(new T.TorusGeometry(.3, .05, 8, 22), mat(0xfff2dc), G, 0, -.03, -.1); return G; };
+// 掌中小戲偶：武將（紅）和小旦（粉）
+const puppet = (k = 0) => {
+  const G = new T.Group, skin = mat(0xffeada), C = k ? mat(0xff86b0) : mat(0xd62c30), D = k ? mat(0xb9407c) : mat(0x28367e), g = GOLD(), ink = mat(0x22182e);
+  add(new T.LatheGeometry([[0, .6], [.16, .58], [.26, .36], [.4, -.12], [.34, -.2], [0, -.16]].map(a => new T.Vector2(...a)), 26), C, G); sash(G, -.12, .385, g, .03).position.z = 0; sash(G, .26, .3, D, .05).position.z = 0;
+  const h = grp(G); h.position.y = .86; ball(h, skin, 0, 0, 0, .36, .35, .33, 24); const f = () => .345;
+  for (const q of [-1, 1]) { const e = on(mv(grp(h), 1), f, q * .4, 0, -.01); ball(e, mat(0x24100a), 0, 0, 0, .05, .07, .025, 10); ball(e, FLAT(0xffffff), .014, .024, .022, .016, .018, .01, 6); ball(on(grp(h), f, q * .7, -.3, -.01), mat(0xff8a86), 0, 0, 0, .06, .045, .02, 8); const a = ball(G, skin, q * .46, .42, .1, .1, .1, .1, 10), s = add(new T.CylinderGeometry(.09, .16, .26, 12), C, G, q * .33, .42, .05); s.rotation.z = q * 1.5; tap(on(grp(h), f, q * .4, .32, .005), [[-.07, -q * (k ? -.01 : .04), 0], [.07, q * (k ? -.01 : .04), 0]], () => .016, ink, 1, null, 4, 5); }
+  ball(on(grp(h), f, 0, -.36, .0), mat(0xc8303a), 0, 0, 0, .045, .03, .02, 8);
+  if (k) { ball(h, ink, 0, .1, -.06, .385, .36, .34, 20); for (const q of [-1, 1]) { ball(h, ink, q * .3, .32, -.02, .15, .15, .13, 12); ball(h, mat(0xffe070), q * .3, .22, .12, .05, .05, .05, 8); } for (let i = 0; i < 5; i++) { const t = i / 5 * 6.2832; ball(h, mat(0xfff0f4), Math.sin(t) * .07, .4 + Math.cos(t) * .07, .22, .05, .05, .03, 8); } ball(h, g, 0, .4, .25, .035, .035, .03, 6); }
+  else { const c = add(new T.LatheGeometry([[.36, 0], [.38, .08], [.26, .26], [0, .32]].map(a => new T.Vector2(...a)), 24), D, h, 0, .14, -.02); add(new T.TorusGeometry(.37, .035, 8, 24), g, h, 0, .16, -.02).rotation.x = Math.PI / 2; ball(h, C, 0, .53, -.02, .09, .1, .09, 10); for (const q of [-1, 1]) { tap(h, [[q * .1, .42, -.08], [q * .34, .78, -.16], [q * .6, .86, -.3], [q * .82, .7, -.4]], u => .045 * (1 - u * .7), mat(0xff9a3c), 1, null, 12, 6); const p = plate(G, [[q * .1, .5], [q * .44, .95], [q * .58, .6]], D, .03, -.26); } }
+  return G;
+};
+make.featherK = lazy(() => featherK(), { rough: .4, side: T.DoubleSide }); make.brushW = lazy(() => brushW(), { rough: .55 }); make.pup0 = lazy(() => puppet(0), { rough: .5, side: T.DoubleSide }); make.pup1 = lazy(() => puppet(1), { rough: .5, side: T.DoubleSide });
+{ const O = { env: .5, side: T.DoubleSide }; for (const [k, f, a, r] of [['yan', yan, yanArm, .55], ['mo', mo, moArm, .8], ['ou', ou, ouArm, .45]]) { make[k] = lazy(() => f(), { ...O, rough: r }); make[k + 'Hat'] = lazy(() => f(true), { ...O, rough: r }); make[k + 'Arm'] = lazy(() => a(), { ...O, rough: r }); } }
 // 展示用柔光材質只套在獨立實例，與戰鬥共用網格、分開處理燈光和表情。
 export function stylePortrait(m) {
   m.f.wink={value:0};
