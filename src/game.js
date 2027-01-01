@@ -1857,32 +1857,116 @@ const trainUI = (upgraded = '') => {
   }).join('') + `<div class="trainingTotal">${$('trb').querySelector('svg').outerHTML}修行總等級<b>${Object.keys(TRAIN).reduce((sum,k)=>sum+P.tr[k],0)} / ${MAXLV*Object.keys(TRAIN).length}</b></div>`;
 };
 /* ---------- 選主角 ---------- */
-const heroKeys = Object.keys(HERO), heroPics = {}; let heroSel = 'feng';
-// 用真的模型拍照，一次拍完再還原畫面大小
-const heroShots = () => {
-  if (heroPics.ou) return; const s = new T.Scene, c = new T.PerspectiveCamera(24, 1, .1, 60), l = new T.DirectionalLight(0xfff0dc, 2.8); s.environment = S.environment; l.position.set(-3, 5, 7); s.add(l, new T.HemisphereLight(0xffffff, 0x806090, 1.5)); rn.setRenderTarget(null); rn.setPixelRatio(1); rn.setSize(320, 320, false); c.position.set(0, 1.9, 11.4); c.lookAt(0, 1.33, 0);
-  const BG = { feng: 0x4a66b8, tan: 0xa04a2c, yu: 0x2c7aa8, dong: 0xa8742c, yan: 0x3d4fa8, mo: 0x74508f, ou: 0x1f7f82 };
-  for (const k of heroKeys) { s.background = new T.Color(BG[k]); const g = new T.Group; g.add(make[k]()); for (const q of [-1, 1]) { const w = new T.Group, m = make[k === 'feng' ? 'arm' : k + 'Arm'](), p = ARMP[k] || [0, 0, 0, 0]; w.position.set(q * .8, q > 0 && !DUAL[k] ? 1.15 : .66, .5); m.position.set(q * p[0], p[1], p[2]); m.rotation.z = q * p[3]; w.add(m); g.add(w); } if (k === 'feng') g.add(make.scarf()); if (k === 'yu') g.add(make.yuBack()); if (DUAL[k]) g.children.slice(-2).forEach((w, i) => w.add(dualM(k, dualOf(k, '', i), i ? 1 : -1))); if (k === 'mo') { const m = make.brushW(); m.position.set(1.28, 1.1, .8); m.rotation.set(.1, 0, -.42); m.scale.setScalar(.9); g.add(m); } g.rotation.y = .16; g.position.x = k === 'yu' ? -.12 : 0; s.add(g); rn.render(s, c); heroPics[k] = rn.domElement.toDataURL('image/jpeg', .88); s.remove(g); g.traverse(o => { if (o.isMesh) o.material.dispose(); }); }
-  size(); draw(0);
+const heroKeys = Object.keys(HERO);
+const heroStage = {
+  feng: ['#93eaff',0], tan: ['#ff976b',1], yu: ['#75daff',5], dong: ['#ffd262',4],
+  yan: ['#a9bcff',3], mo: ['#dfbaff',2], ou: ['#77f4d9',7]
 };
+const heroModels = new Map();
+let heroSel = 'feng', heroSince = 0;
+const stageIcon = k => k === 'feng' ? fengFace : `<svg aria-hidden="true" viewBox="0 0 40 40">${HART[k]}</svg>`;
+// 展示模型和戰鬥角色分開，沿用夥伴的燈光與畫布。
+function stageModel(k) {
+  if (heroModels.has(k)) return heroModels.get(k);
+  const g = new T.Group(), body = make[k](), arms = [];
+  g.add(body);
+  for (const q of [-1,1]) {
+    const w = new T.Group(), m = make[k === 'feng' ? 'arm' : k+'Arm']();
+    const p = ARMP[k] || [0,0,0,0];
+    w.position.set(q*.8, q>0 && !DUAL[k] ? 1.15 : .66, .5);
+    m.position.set(q*p[0],p[1],p[2]);
+    m.rotation.z = q*p[3];
+    w.add(m);
+    if (DUAL[k]) w.add(dualM(k,dualOf(k,'',q>0?1:0),q));
+    arms.push(w);
+    g.add(w);
+  }
+  if (k==='feng') g.add(make.scarf());
+  if (k==='yu') g.add(make.yuBack());
+  if (k==='mo') {
+    const m=make.brushW();
+    m.position.set(1.28,1.1,.8);
+    m.rotation.set(.1,0,-.42);
+    m.scale.setScalar(.9);
+    g.add(m);
+  }
+  const box = new T.Box3().setFromObject(g,true), size = box.getSize(new T.Vector3());
+  const scale = 4.05/Math.max(size.x,size.y);
+  g.scale.setScalar(scale);
+  g.position.set(-(box.max.x+box.min.x)*scale/2,-1.94-box.min.y*scale,0);
+  const model={g,body,arms};
+  heroModels.set(k,model);
+  return model;
+}
+function drawStageHero(s,k,now,photo) {
+  const {g,body,arms}=stageModel(k), {root,scene,camera,renderer}=s;
+  if (root.children[0]!==g) {root.clear();root.add(g);}
+  const t=photo || reducePal.matches ? 0 : (now-heroSince)*.001;
+  const beat=Math.sin(t*2.5), wave=Math.max(0,1-t*1.5)*Math.sin(t*10);
+  const blink=Math.max(0,1-Math.abs(t%3.4-2.3)/.13);
+  body.f.a.value.set(1-.95*blink,1+.1*beat+.4*wave,0,0);
+  body.f.b.value.x=.024*Math.sin(t*1.6);
+  arms.forEach((arm,i)=>arm.rotation.z=(i?1:-1)*(.08*beat+.42*wave));
+  root.rotation.set(.045,-.22+.23*Math.sin(t*1.2),.03*beat-.08*wave);
+  root.position.y=photo ? -.24 : .085*beat+.14*wave;
+  root.scale.setScalar(photo ? 1.14 : 1);
+  renderer.render(scene,camera);
+}
+function paintHeroes(now) {
+  const s=studio, dest=$('heModel');
+  if (!s || !dest || s.renderer.getContext().isContextLost()) return;
+  const tile=$('heList').querySelector('[data-h] .heIcon:not(.ready)');
+  if (tile) {
+    const k=tile.parentElement.dataset.h;
+    drawStageHero(s,k,now,true);
+    const img=document.createElement('canvas');
+    img.width=img.height=144;
+    img.getContext('2d').drawImage(s.canvas,0,0,144,144);
+    tile.replaceChildren(img);
+    tile.classList.add('ready');
+  } else if (reducePal.matches && s.canvas.parentNode===dest) return;
+  if (s.canvas.parentNode!==dest) {dest.append(s.canvas);dest.classList.add('photo');}
+  drawStageHero(s,heroSel,now,false);
+}
 const heroHud = () => { const k = G.he, H = HERO[k], e = el();
   $('torn').style.setProperty('--core', e ? hexColor(EC[e][0]) : '#5061cd');
   $('torn').querySelector('span').innerHTML = `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${skillArt(k,e)}</svg>${ULT[el()]?.[k] || H.sk}`; $('portrait').innerHTML = k === 'feng' ? fengFace : `<svg aria-hidden="true" viewBox="0 0 40 40" class="art">${HART[k]}</svg>`; $('hebN').textContent = H.n; };
 const heroUI = () => {
-  const k = heroSel, H = HERO[k], has = hasHero(k), on = P.hero === k;
-  $('heN').textContent = `${heroKeys.filter(q => hasHero(q)).length} / ${heroKeys.length}`;
-  $('heView').innerHTML = `<img alt="" src="${heroPics[k]}"${has ? '' : ' class="dim"'}><div><strong>${H.n}</strong><small>${H.role}</small>${has ? '' : `<p class="palHint">${lockIcon} ${H.how}就會解鎖</p>`}</div>`;
-  const weapon = gearSum().w, element = ELEM[weapon];
-  const ult = ULT[element]?.[k] || H.sk;
-  const extra = element ? `<em>武器效果・${ultT(weapon,k)}</em>` : '';
-  $('heInfo').innerHTML = [['普攻', H.atk], [ult, H.skd], ['衝刺', H.ds]].map(([a, b], i) =>
-    `<li>${i===1 ? `<svg class="heroUlt" aria-hidden="true" viewBox="0 0 40 40">${skillArt(k,element)}</svg>` : ''}<b>${i === 1 ? '絕招・' : ''}${a}</b><span>${b}</span>${i===1?extra:''}</li>`).join('');
-  $('heList').innerHTML = heroKeys.map(q => { const o = hasHero(q), me = P.hero === q; return `<button data-h="${q}" aria-label="${HERO[q].n}，${me ? '使用中' : o ? '可使用' : '未解鎖'}" class="palTile${q === k ? ' active' : o ? '' : ' waiting'}" aria-pressed="${q === k}"><img alt="" src="${heroPics[q]}"${o ? '' : ' class="dim"'}><b>${HERO[q].n}</b><span class="palLabel">${me ? '✓' : o ? '' : lockIcon}</span></button>`; }).join('');
-  const b = $('heGo'); b.disabled = !has || on; b.textContent = on ? '✓ 使用中' : has ? `換成${H.n}` : '還沒解鎖';
+  const k=heroSel, H=HERO[k], has=hasHero(k), on=P.hero===k;
+  const [color,map]=heroStage[k];
+  $('heros').style.setProperty('--tint',color);
+  $('heN').textContent = `已解鎖 ${heroKeys.filter(q=>hasHero(q)).length} / ${heroKeys.length}`;
+  $('heView').innerHTML = `<div class="heArt" style="background-position:${map%2*100}% ${Math.floor(map/2)*100/3}%"></div>
+    <div class="heName"><small>◆　${String(heroKeys.indexOf(k)+1).padStart(2,'0')}　◆</small>
+    <strong>${H.n}</strong><span>${H.role}</span></div>
+    <div id="heModel" aria-hidden="true">${stageIcon(k)}</div>`;
+  heroSince=performance.now();
+  const weapon=gearSum().w, element=ELEM[weapon], ult=ULT[element]?.[k] || H.sk;
+  const dash='<svg aria-hidden="true" viewBox="0 0 40 40"><path fill="#bc94ff" d="M2 9h10l9 11-9 11H2l9-11Z"/><path fill="#fceaff" d="M15 5h10l13 15-13 15H15l12-15Z"/></svg>';
+  const icons=[stageIcon(k),`<svg aria-hidden="true" viewBox="0 0 40 40">${skillArt(k,element)}</svg>`,dash];
+  $('heInfo').innerHTML=[['普攻',H.atk],['絕招',H.skd],['衝刺',H.ds]].map(([a,b],i)=>
+    `<li>${icons[i]}<div><b>${a}</b>${i===1?`<strong>${ult}</strong>`:''}<span>${b}</span>
+     ${i===1 && element?`<em>武器效果・${ultT(weapon,k)}</em>`:''}</div></li>`).join('');
+  $('heBody').scrollTop=0;
+  if (!$('heList').children.length) {
+    $('heList').innerHTML=heroKeys.map(q=>`<button data-h="${q}" style="--tone:${heroStage[q][0]}">
+      <span class="heIcon">${stageIcon(q)}</span><b>${HERO[q].n}</b><i></i></button>`).join('');
+  }
+  for (const button of $('heList').children) {
+    const q=button.dataset.h, me=P.hero===q, open=hasHero(q);
+    button.setAttribute('aria-label',HERO[q].n+'，'+(me?'使用中':open?'可使用':'未解鎖'));
+    button.setAttribute('aria-pressed',String(q===k));
+    button.classList.toggle('active',q===k);
+    button.querySelector('i').innerHTML=me?'✓':open?'':lockIcon;
+  }
+  const b=$('heGo');
+  b.disabled=!has || on;
+  b.innerHTML=on?'✓　使用中':has?`換成${H.n}`:`${lockIcon} ${H.how}後解鎖`;
+  b.classList.toggle('locked',!has);
 };
 const setHero = k => { if (!hasHero(k)) return false; P.hero = k; save(); home(); warmFor(world.id); return true; };
 const heroClose = () => { $('heros').hidden = true; homeUI(); $('heb').focus({ preventScroll: true }); };
-$('heb').onclick = () => { unlock(); heroShots(); heroSel = P.hero; P.hsn = heroKeys.filter(q => hasHero(q)).length; save(); heroUI(); $('heros').hidden = false; $('hex').focus({ preventScroll: true }); };
+$('heb').onclick = () => { unlock(); initStudio(); heroSel = P.hero; P.hsn = heroKeys.filter(q => hasHero(q)).length; save(); heroUI(); $('heros').hidden = false; $('hex').focus({ preventScroll: true }); };
 $('hex').onclick = heroClose; $('heList').onclick = e => { const b = e.target.closest('[data-h]'); if (b) { heroSel = b.dataset.h; heroUI(); $('heList').querySelector('.active').focus({ preventScroll: true }); } };
 $('heGo').onclick = () => { if (P.hero !== heroSel && setHero(heroSel)) { sfx('lv'); $('heros').hidden = true; G.joy = 1.6; } };
 $('heros').addEventListener('keydown', e => { if (e.key === 'Escape') heroClose(); });
@@ -2639,6 +2723,7 @@ function loop(now) {
   // 手機跑不順就自動降畫質
 if (mode !== qMode) { if (/menu|pick|pause|camp/.test(mode)) riseQ(); if (mode === 'menu') { qCap = false; qRef = null; } qMode = mode; qT.length = qBad = 0; } if (mode === 'play') watchQ(raw);
   if (!warmStep(mode === 'menu' ? 8 : mode === 'play' ? 3 : 14)) warmFx();
+  if (studio && !$('heros').hidden) {paintHeroes(now);return;}
   if (studio && (!$('bud').hidden || inspectDialog.open)) {paintPals(now);return;}
   adopt(); let g = dt; if (stop > 0) { stop -= dt; g = 0; } if (mode === 'end') { if (slow < 1) slow = Math.min(1, slow + dt * .5); g *= slow; }
   if (cine.t > 0 && mode === 'play') cine.t -= dt; else if (mode === 'play' || mode === 'end') step(g); draw(mode === 'pick' || mode === 'pause' || mode === 'camp' ? 0 : g);
