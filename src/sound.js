@@ -46,12 +46,13 @@ export function setMood(m) {
 let key = 1; export const setKey = m => key = PITCH[m] || 1; // 每張地圖的戰鬥曲稍微快慢不同
 const tone = (f, t, v, type = 'sine', f2 = f, d = 0, bus = fx) => { if (!A || !on) return; const o = A.createOscillator(), g = A.createGain(), s = A.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), s + t); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(g); g.connect(bus); o.start(s); o.stop(s + t + .02); };
 const noise = (t, v, f, f2, q = 1, d = 0, bus = fx) => { if (!A || !on) return; const o = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), s = A.currentTime + d; o.buffer = N; o.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, s); b.frequency.exponentialRampToValueAtTime(f2, s + t); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0008, s + t); o.connect(b); b.connect(g); g.connect(bus); o.start(s); o.stop(s + t); };
-const last = {}, spacing = { orb:.105, hit:.06, hitF:.06, hitW:.05, hitD:.06, cr:.09, slash:.075, kill:.07 };
+const last = {}, spacing = { orb:.105, hit:.06, hitF:.06, hitW:.05, hitD:.06, hitY:.05, hitM:.06, cr:.09, slash:.075, kill:.07 };
 const S = {
   slash: () => noise(.13, .6, 1400, 3600, 1.2), hit: () => { tone(620, .09, .42, 'triangle', 210); noise(.06, 1.1, 2300, 900, .8); },
   // 每個主角打到敵人的聲音：炭炭悶一點、雨雨啵一聲、咚咚像敲木頭；cr 是爆擊
   kill: () => { tone(620, .17, .42, 'triangle', 1240); noise(.13, .9, 1300, 450); },
   hitF: () => { tone(430, .12, .5, 'triangle', 130); noise(.1, 1.3, 1300, 500, .8); }, hitW: () => { tone(560, .09, .4, 'sine', 1350); noise(.05, .8, 3000, 1600, 1); }, hitD: () => { tone(700, .07, .5, 'triangle', 290); noise(.045, 1, 1700, 800, .9); }, cr: () => { tone(1250, .13, .2, 'square', 700); tone(520, .16, .5, 'triangle', 150); noise(.1, 1.5, 3000, 1000, .8); },
+  hitY: () => { tone(1180, .07, .3, 'triangle', 620); noise(.05, 1.2, 4200, 1900, 1); }, hitM: () => { tone(500, .1, .45, 'triangle', 230); noise(.09, .9, 1500, 620, .7); }, brush: () => { noise(.2, .5, 900, 2100, .9); tone(480, .12, .12, 'sine', 300); },
   dash: () => noise(.25, .4, 600, 3200, .8), torn: () => { noise(1.4, .5, 260, 1100, 1.4); tone(140, .9, .12, 'sine', 340); }, boom: () => { noise(.45, .7, 420, 70, .7); tone(120, .4, .5, 'sine', 35); },
   ice: () => { for (const f of [1800, 2700, 3600]) tone(f * (1 + Math.random() * .1), .28, .05, 'sine', f * .8, Math.random() * .05); noise(.2, .22, 5200, 2200, 2); },
   thun: () => { noise(.12, .6, 3200, 900, .5); noise(.8, .5, 300, 60, .6, .04); tone(90, .6, .3, 'sine', 34, .03); }, drum: () => { tone(150, .5, .6, 'sine', 48); noise(.12, .35, 500, 120, .8); tone(75, .7, .4, 'triangle', 38, .02); },

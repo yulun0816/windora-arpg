@@ -6,7 +6,7 @@ if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,390,844);g.evaluate(PRE)
     r=g.evaluate("""()=>{const t=__t,o=[];t.P.win=[0,0,0,0,0];o.push(t.setHero('tan'));t.P.win=[1,0,0,0,0];o.push(t.setHero('tan'),t.P.hero,t.setHero('yu'));t.P.win4=[1,0,0,0,0];o.push(t.setHero('yu'));t.P.win3=[0,1,0,0,0];o.push(t.setHero('dong'));return o}""");ck('解鎖條件',r==[False,True,'tan',False,True,True],r)
-    for k in ['feng','tan','yu','dong']:
+    for k in ['feng','tan','yu','dong','yan','mo']:
       r=g.evaluate("""k=>{fresh(k);const t=__t,a=put(0,2),b=put(1.6,1.9),c=put(-1.3,-1.8);run(150);return[a,b,c].map(e=>Math.round(1e6-e.hp))}""",k);ck(k+' 普攻有打到 '+str(r),sum(r)>40,r)
       r=g.evaluate("""k=>{fresh(k);const t=__t,L=[put(0,3.5),put(1,4),put(-1,4.2)];t.G.atk=1e9;t.torn();run(300,()=>{t.G.atk=1e9});return[L.map(e=>Math.round(1e6-e.hp)),t.FD.length,t.G.tCd>0,t.G.jmp||0]}""",k);ck(k+' 絕招有打到、會收掉 '+str(r[0]),min(r[0])>12 and r[1]==0,r)
       r=g.evaluate("""k=>{fresh(k);const t=__t;t.bossIn();run(260,()=>{t.cineSkip&&t.cineSkip()});const b=t.G.boss;if(!b)return'沒有王';b.hit=true;b.st='walk';b.t=99;b.shd=3;b.x=0;b.z=4;t.G.x=0;t.G.z=1;t.G.tCd=0;t.G.atk=1e9;t.torn();let q=0;run(200,()=>{b.x=0;b.z=4;t.G.atk=1e9;t.G.boss&&(b.t=99);if(b.shd<=0)q=1});return[q,b.shd]}""",k);ck(k+' 絕招能破盾',r[0]==1,r)

@@ -7,7 +7,7 @@ const foe=(x,z,hp=9999,k='cloud')=>{const e=t.spawn(k,x,z);e.born=0;e.hp=hp;e.sp
 const part=(id,n)=>S[id].slice(0,n);"""
 if __name__=='__main__':
   with sync_playwright() as p:
-    b,g=page(p,390,760,d=1.5);g.set_default_timeout(200000);X=lambda c:g.evaluate("()=>{"+W+c+"}");g.evaluate("()=>{self.__stop=1;__t.P.plays=5;__t.P.tips=1;for(const k of['win','win1','win2','win3'])__t.P[k]=[1,1,1,0,0];__t.home();__t.post(false)}")
+    b,g=page(p,390,760,d=1.5);g.set_default_timeout(20000);X=lambda c:g.evaluate("()=>{"+W+c+"}");g.evaluate("()=>{self.__stop=1;__t.P.plays=5;__t.P.tips=1;for(const k of['win','win1','win2','win3'])__t.P[k]=[1,1,1,0,0];__t.home();__t.post(false)}")
     r=g.evaluate("async()=>{const G=await import('./gear.js');const a=Object.values(G.SETS).flatMap(s=>s[1]);return[a.length,new Set(a).size,Object.keys(G.GEAR).every(k=>G.setOf(k)),Object.values(G.SETS).every(s=>new Set(s[1].map(k=>G.slot(k))).size===4)]}");chk('44 件剛好分成 11 套，每套四個部位',r==[44,44,True,True],r)
     r=X("const o=[];for(const n of[1,2]){o.push(kit(part('trav',n),0).mhp)}const q=kit(['hat1','fan1'],0).g.charm;const a=kit(['hat1'],0).g.charm;return[...o,q-a]");chk('2 件：旅人生命、夜行爆擊',r==[106,121,6],r)
     r=X("const f=(L)=>{const G=kit(L,0);G.lit=3;t.bossIn();const b=G.boss;run(110);b.st='walk';b.t=99;b.dizzy=0;const R=Math.random;Math.random=()=>.99;const h=b.hp;t.hurtBoss(100);Math.random=R;return Math.round((h-b.hp)*10)/10};return[f(['fan2']),f(['fan2','cape3'])]");chk('2 件：燈籠王對王傷害',r==[100,108],r)
@@ -25,11 +25,11 @@ if __name__=='__main__':
     b.close();SH=[]
     FIT="[...document.querySelectorAll('#gear button')].filter(b=>b.offsetParent&&!b.closest('#gbag')).every(b=>{const r=b.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1&&b.scrollWidth<=b.clientWidth+2})"
     for w,h in [(390,760),(360,640),(320,568),(844,390),(667,331)]:
-      b,g=page(p,w,h,d=1.5);g.set_default_timeout(200000)
+      b,g=page(p,w,h,d=1.5);g.set_default_timeout(20000)
       g.evaluate("()=>{"+W+"self.__stop=1;t.P.plays=5;t.P.tips=1;t.P.bag.length=0;t.P.eq={};const L=[...S.market.slice(0,3),'charm3','hat0','fan0','fan5','cape1','hat3','charm7'];L.forEach((k,i)=>t.addItem({k,r:[3,2,3,1,0,0,2,1,2,2][i],p:i<2?3:0}));t.P.bag.forEach(i=>i.n=0);t.P.eq={};for(const k of['hat7','fan7','cape7','charm3'])t.P.eq[k.slice(0,-1)]=t.P.bag.find(i=>i.k===k).id;t.home()}")
       g.click('#grb');g.evaluate("()=>{for(let i=0;i<6;i++)__t.draw(.05)}");g.wait_for_timeout(300);chk(f'{w}x{h} 裝備頁',g.evaluate(FIT));g.screenshot(path=OUT+f'st{w}.png');SH.append(OUT+f'st{w}.png')
       if w==390:
-        g.click('.sth [data-g=charm7]');chk('點套裝裡的圖示會跳到那件','鞭炮串' in g.inner_text('#gdt'));g.click('#gon');chk('湊滿 4 件','4 / 4' in g.inner_text('#gdt') and g.locator('.stb p.on').count()==2 and '夜市 4 件' in g.inner_text('#gsum'));g.evaluate("()=>__t.draw(.05)");g.screenshot(path=OUT+'st4.png');SH.append(OUT+'st4.png')
+        g.evaluate("()=>[...document.querySelectorAll('#gdt button')].find(b=>b.innerText.startsWith('套裝')).click()");g.click('.sth [data-g=charm7]');chk('點套裝裡的圖示會跳到那件','鞭炮串' in g.inner_text('#gdt'));g.click('#gon');g.evaluate("()=>[...document.querySelectorAll('#gdt button')].find(b=>b.innerText.startsWith('套裝')).click()");chk('湊滿 4 件','4 / 4' in g.inner_text('#gdt') and g.locator('.stb p.on').count()==2 and '夜市 4 件' in g.inner_text('#gsum'));g.evaluate("()=>__t.draw(.05)");g.screenshot(path=OUT+'st4.png');SH.append(OUT+'st4.png')
       b.close()
     I=Image.new('RGB',(2060,900));x=0
     for f in SH[:4]: q=Image.open(f).convert('RGB');q.thumbnail((300,600));I.paste(q,(x,0));x+=310
