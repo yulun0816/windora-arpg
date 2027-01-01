@@ -19,8 +19,8 @@ export const perkT = (k, l) => `${PERK[k][0]} ${PERK[k][1]}${perkV(k, l)}${PERK[
 export const pk = k => P.buddy === k ? perkV(k) : 0;
 // 招式傷害比 1 級多幾成（每隻的底不一樣，顯示真正多出來的百分比）
 const PBASE = { rabbit: .8, king: .62 / .7, ice: 1.05, thunder: 1.15, lion: .95, dragon: 1.05, cedar: .95, fort: .84 };
-// 3 級的新招、5 級的新造型（先做月兔、小將軍，其他還沒做）
-export const PALX = { rabbit: ['月步連跳', '踩完再跳一次，去踩下一群', '月光裝'], fort: ['煙火彈', '射完再補一發大煙火，炸開一圈', '凱旋戰袍'] };
+// 3 級的新招、5 級的新造型
+export const PALX = { rabbit: ['月步連跳', '踩完再跳一次，去踩下一群', '月光裝'], king: ['烈焰雙噴', '噴完再補一排更寬的火', '燈王龍袍'], ice: ['冰花綻放', '寒氣散開後，外圈再開一朵冰花', '冰晶之翼'], thunder: ['追加落雷', '打完再劈最近的兩隻敵人', '雷神鼓環'], lion: ['回馬獅', '衝過去，再轉身衝一次', '彩球錦衣'], dragon: ['三叉水柱', '左右再多噴兩道水柱', '龍宮珠冠'], cedar: ['落花二重', '樹根再拉一次，落花炸開', '花開神木'], fort: ['煙火彈', '射完再補一發大煙火，炸開一圈', '凱旋戰袍'] };
 export const palSkill = k => !!PALX[k] && blv(k) > 2, palLook = k => PALX[k] && blv(k) > 4 ? 1 : 0;
 export const palUp = (k, l = blv(k)) => Math.round((Math.min(l, PALDMG) - 1) * 10 / PBASE[k]);
 export const blv = (k, x = P.bx[k]) => BLV.filter(n => x >= n).length;
