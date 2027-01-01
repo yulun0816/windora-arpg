@@ -1473,7 +1473,7 @@ for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (!e.t
   addEventListener('click', e => { if (e.isTrusted && last && performance.now() - at < 500 && last.contains(e.target)) { e.stopPropagation(); e.preventDefault(); last = null; } }, true); }
 $('plz').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) emote(+b.dataset.e); }); $('pzx').onclick = () => home();
 for (const i of ['dash', 'torn']) $(i).addEventListener('pointerdown', e => { e.preventDefault(); press(i); });
-document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop, #inspect')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest?.('.pop, dialog')) e.preventDefault(); }, { passive: false });
 const keys = () => { if (joy) return; const x = (kb.d || kb.arrowright ? 1 : 0) - (kb.a || kb.arrowleft ? 1 : 0), z = (kb.s || kb.arrowdown ? 1 : 0) - (kb.w || kb.arrowup ? 1 : 0), l = Math.hypot(x, z) || 1; inp.x = x / l; inp.z = z / l; };
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (mode === 'pick' && '123'.includes(k)) return choose(+k - 1); if (mode !== 'play') return; if (k === ' ') { e.preventDefault(); dash(inp.x, inp.z); } else if (k === 'j' || k === 'e') torn(); else if (k === 'escape') pause(); else { kb[k] = 1; keys(); } }); addEventListener('keyup', e => { kb[e.key.toLowerCase()] = 0; if (mode === 'play') keys(); });
 // 暫停時才讀取戰鬥狀態，切頁不觸發升級或抽選。
