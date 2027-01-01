@@ -131,7 +131,7 @@ const king = angry => {
   mouth(G, ff, 0, -.1, 1.25); const r = add(new T.TorusGeometry(.72, .13, 8, 30), g, G, 0, -1.14, .12); r.rotation.x = Math.PI / 2; ball(G, g, 0, -1.42, .55, .2); tassel(G, 0, -1.6, .5, .85, red); return G;
 };
 const rabbit = () => {
-  const G = new T.Group, cr = PAPER(0xf2bc74), f = ell(1.22, 1.08), red = mat(0xd9252a), ln = mat(0xd9a662); ball(G, cr, 0, 0, 0, 1.22, 1.08, 1.22, 34);
+  const G = new T.Group, cr = PAPER(0xffe5b8), f = ell(1.22, 1.08), red = mat(0xd9252a), ln = mat(0xffce90); ball(G, cr, 0, 0, 0, 1.22, 1.08, 1.22, 34);
   for (let i = 0; i < 6; i++) { const o = add(new T.TorusGeometry(1.212, .018, 4, 40), ln, G); o.scale.y = 1.08 / 1.22; o.rotation.y = i / 6 * Math.PI + .26; }
   for (const s of [-1, 1]) { const e = mv(grp(G), 9); e.position.set(s * .52, 1.45, 0); e.rotation.z = -s * .3; ball(e, cr, 0, 0, 0, .34, .78, .2); ball(e, mat(0xf58a84), 0, -.02, .13, .19, .55, .1); eye(G, f, s * .38, .1, 1.2); blush(G, f, s * .72, -.14, 1.1, 0xff9088); ball(G, cr, s * .78, -.82, .72, .25); const b = grp(G); b.position.set(s * .27, -.62, 1.12); b.rotation.set(.25, s * .25, s * .12); ball(b, red, 0, 0, 0, .27, .2, .13); }
   ball(G, red, 0, -.62, 1.2, .12); mouth(G, f, 0, -.1, 1); const fl = grp(G); fl.position.set(.62, .98, .66); fl.rotation.set(-.45, .5, 0); for (let i = 0; i < 5; i++) { const a = i * 1.2566 + .3; ball(fl, mat(0xff9cb8), Math.cos(a) * .19, Math.sin(a) * .19, 0, .165, .165, .07, 10); } ball(fl, GOLD(), 0, 0, .07, .085, .085, .085, 8);
@@ -336,7 +336,7 @@ const cedar = md => {
   const G = new T.Group, f = ell(1.24, 1.3), bk = mat(0x9a5a3a), dk = mat(0x6a3a2a), lt = mat(0xc88a5a), gn = mat(0x3f9a5a), g2 = mat(0x72c060), g3 = mat(0x237a5a), gold = GOLD();
   lanBody(G, 0xa8623c, 1.24, 1.3); for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 + .24, w = Math.sin(i * 5) * .1; if (Math.cos(a) > .62) continue; tap(G, [[Math.sin(a) * .7, 1.1, Math.cos(a) * .7], [Math.sin(a + w) * 1.24, .4, Math.cos(a + w) * 1.24], [Math.sin(a) * 1.25, -.4, Math.cos(a) * 1.25], [Math.sin(a - w) * 1.05, -1.1, Math.cos(a - w) * 1.05]], () => .1, i % 2 ? dk : lt, .8, null, 14, 6); }
   // 樹根腳
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .3, S = Math.sin(a), C = Math.cos(a); tap(G, [[S * .7, -.95, C * .7], [S * 1.15, -1.25, C * 1.1], [S * 1.6, -1.42, C * 1.5]], u => .27 * (1 - u * .75), i % 2 ? bk : dk, 1, null, 10, 7); }
+  if (md!==2) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .3, S = Math.sin(a), C = Math.cos(a); tap(G, [[S * .7, -.95, C * .7], [S * 1.15, -1.25, C * 1.1], [S * 1.6, -1.42, C * 1.5]], u => .27 * (1 - u * .75), i % 2 ? bk : dk, 1, null, 10, 7); }
   // 頭頂的檜葉
   for (const [x, y, z, q, m] of [[0, 1.62, -.1, .85, gn], [-.85, 1.35, 0, .6, g3], [.85, 1.35, 0, .6, g3], [-.45, 1.95, .1, .55, g2], [.5, 1.92, .05, .55, g2], [0, 2.4, -.05, .5, g2], [0, 1.35, .65, .42, gn], [-.6, 1.3, .55, .36, g2], [.6, 1.3, .55, .36, g2]]) { ball(G, m, x, y, z, q, q * .78, q, 14); for (let i = 0; i < 6; i++) { const a = i * 1.047 + x; const c = add(new T.ConeGeometry(q * .24, q * .7, 6), m, G, x + Math.sin(a) * q * .85, y - q * .15, z + Math.cos(a) * q * .85); c.rotation.set(Math.cos(a) * 2.1, 0, -Math.sin(a) * 2.1); } }
   for (const s of [-1, 1]) {
@@ -497,13 +497,68 @@ const gearG = (L, i) => () => { const G = new T.Group; L[i](G); return G; };
 
 // 用到才捏，開遊戲比較快
 const lazy = (f, o) => { let b; return () => (b ||= bake(f(), o))(); };
+// 同行版使用獨立的眼睛與短手腳。首領沿用原造型。
+function companion(G,k) {
+  const [base,accent,iris,y] = {
+    rabbit:[0xffefcd,0xe84149,0xbf5522,-1.20], king:[0xffdcb0,0xce232e,0xae3819,-1.48],
+    ice:[0xd6f3ff,0x5892ec,0x2897ea,-1.64], thunder:[0xeadbff,0xa04df6,0xb761ff,-1.31],
+    lion:[0xffecd0,0xe63725,0xc94813,-1.36], dragon:[0x80eade,0x1caaa7,0x188fc9,-1.28],
+    cedar:[0xd98653,0x589442,0x4c9c4e,-1.33], fort:[0xffcc86,0xbe2330,0xbd381d,-1.31]
+  }[k];
+  const cream=mat(base),coat=mat(accent),gold=GOLD();
+  const small=['lion','dragon','cedar','fort'].includes(k);
+  for (const o of [...G.children]) {
+    if (o.userData.f?.k===6 && o.geometry?.type==='LatheGeometry' && !o.position.x) G.remove(o);
+    if (o.userData.f?.k===1) {
+      o.clear();
+      if (small) o.translateZ(.035);
+      const s=small?1.06:k==='king'?1.01:1.25;
+      const pupil=mv(grp(o),2);
+      ball(o,mat(0x281127),0,0,0,.19*s,.223*s,.062*s,26);
+      ball(pupil,mat(iris),0,-.076*s,.036*s,.147*s,.119*s,.031*s,20);
+      ball(pupil,mat(0x311427),0,.028*s,.059*s,.139*s,.154*s,.022*s,20);
+      ball(pupil,FLAT(0xffffff),-.064*s,.091*s,.085*s,.058*s,.063*s,.021*s,14);
+      ball(pupil,FLAT(0xffe4af),.079*s,-.087*s,.083*s,.027*s,.028*s,.011*s,10);
+    }
+    if (o.userData.f?.k===3) {o.scale.setScalar(.85);o.position.z+=.022;}
+    if (k==='rabbit' && o.isMesh && o.position.y===-.82) G.remove(o);
+    if (k==='fort' && o.userData.f?.k===5) o.scale.y=.77;
+  }
+  // 圓肚、前襟和腳掌，讓轉身時仍有完整輪廓。
+  ball(G,coat,0,y+.07,0,.67,.61,.59,24);
+  ball(G,cream,0,y-.02,.25,.51,.5,.42,22);
+  for (const a of [-1,1]) {
+    const foot=grp(G);
+    foot.position.set(a*.38,y-.35,.39);
+    foot.rotation.set(-.23,a*.36,-a*.19);
+    ball(foot,cream,0,0,0,.28,.29,.32);
+    ball(foot,mat(0xff9894),0,-.035,.29,.12,.095,.036,14);
+    for(const j of [-1,0,1]) ball(foot,mat(0xffa7a2),j*.102,.104-.028*Math.abs(j),.269,.039,.046,.035,10);
+    if (k!=='thunder') {
+      const arm=mv(grp(G),5);
+      arm.position.set(a*.69,y+.25,.51);
+      arm.rotation.z=a*.42;
+      ball(arm,coat,0,0,0,.26,.35,.26);
+      ball(arm,cream,0,-.13,.15,.26,.25,.24);
+    }
+  }
+  const band=add(new T.TorusGeometry(.62,.098,10,38),coat,G,0,y+.265,0);
+  band.rotation.x=Math.PI/2;
+  const bell=mv(grp(G),6);
+  bell.position.set(0,y+.2,.72);
+  ball(bell,gold,0,0,0,.172,.177,.172,20);
+  ball(bell,mat(0x743223),0,-.043,.166,.035,.035,.015,10);
+  if(k==='rabbit') ball(G,cream,0,y,-.63,.27);
+  return G;
+}
 export const make = {
-  feng: lazy(() => feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: lazy(() => arm(), { rough: .95, env: .42 }), scarf: lazy(() => scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: lazy(() => king(true), { rough: .4 }), kingHappy: lazy(() => king(false), { rough: .4 }), rabbit: lazy(() => rabbit(), { rough: .55 }),
-  cloud: lazy(() => cloud(), { rough: .9 }), bad: lazy(() => bad(), { rough: .4 }), cracker: lazy(() => cracker(), { rough: .45 }), sky: lazy(() => skylan()), fire: lazy(() => fire()), queen: lazy(() => queen(0), { rough: .5 }), queenHappy: lazy(() => queen(1), { rough: .5 }), queenBud: lazy(() => queen(2), { rough: .5 }), snow: lazy(snow, { rough: .85 }), frost: lazy(frost, { rough: .35 }), spike: lazy(spike, { rough: .2 }), thunder: lazy(() => thunder(0), { rough: .45 }), thunderHappy: lazy(() => thunder(1), { rough: .45 }), thunderBud: lazy(() => thunder(2), { rough: .45 }), drum: lazy(drumMon, { rough: .6 }), spark: lazy(spark, { rough: .35 }),
-  lion: lazy(() => lion(0), { rough: .55 }), lionHappy: lazy(() => lion(1), { rough: .55 }), lionBud: lazy(() => lion(2), { rough: .55 }), marble: lazy(marble, { rough: .2, env: .5 }), steam: lazy(steamer, { rough: .7 }), pom: lazy(pomBall, { rough: .5 }),
-  fort: lazy(() => fortK(0), { rough: .5 }), fortHappy: lazy(() => fortK(1), { rough: .5 }), fortBud: lazy(() => fortK(2), { rough: .5 }), helm: lazy(helmet, { rough: .4 }), bee: lazy(bee, { rough: .5 }), fortb: lazy(fortb, { rough: .6 }), rocketM: lazy(rocketM, { rough: .5 }),
-  cedar: lazy(() => cedar(0), { rough: .7 }), cedarHappy: lazy(() => cedar(1), { rough: .7 }), cedarBud: lazy(() => cedar(2), { rough: .7 }), glider: lazy(glider, { rough: .75, side: T.DoubleSide }), shroom: lazy(shroom, { rough: .6 }), cone: lazy(pinecone, { rough: .8 }), train: lazy(train, { rough: .45 }),
-  dragon: lazy(() => dragon(0), { rough: .4 }), dragonHappy: lazy(() => dragon(1), { rough: .4 }), dragonBud: lazy(() => dragon(2), { rough: .4 }), crab: lazy(crab, { rough: .45 }), puff: lazy(puffer, { rough: .5 }),
+  kingBud: lazy(() => companion(king(false),"king"), {rough:.43}),
+  feng: lazy(() => feng(), { rough: .95, env: .42, side: T.DoubleSide }), arm: lazy(() => arm(), { rough: .95, env: .42 }), scarf: lazy(() => scarf(), { rough: .7, side: T.DoubleSide, wave: 1 }), king: lazy(() => king(true), { rough: .4 }), kingHappy: lazy(() => king(false), { rough: .4 }), rabbit: lazy(() => companion(rabbit(),"rabbit"), { rough: .55 }),
+  cloud: lazy(() => cloud(), { rough: .9 }), bad: lazy(() => bad(), { rough: .4 }), cracker: lazy(() => cracker(), { rough: .45 }), sky: lazy(() => skylan()), fire: lazy(() => fire()), queen: lazy(() => queen(0), { rough: .5 }), queenHappy: lazy(() => queen(1), { rough: .5 }), queenBud: lazy(() => companion(queen(2),"ice"), { rough: .5 }), snow: lazy(snow, { rough: .85 }), frost: lazy(frost, { rough: .35 }), spike: lazy(spike, { rough: .2 }), thunder: lazy(() => thunder(0), { rough: .45 }), thunderHappy: lazy(() => thunder(1), { rough: .45 }), thunderBud: lazy(() => companion(thunder(2),"thunder"), { rough: .45 }), drum: lazy(drumMon, { rough: .6 }), spark: lazy(spark, { rough: .35 }),
+  lion: lazy(() => lion(0), { rough: .55 }), lionHappy: lazy(() => lion(1), { rough: .55 }), lionBud: lazy(() => companion(lion(2),"lion"), { rough: .55 }), marble: lazy(marble, { rough: .2, env: .5 }), steam: lazy(steamer, { rough: .7 }), pom: lazy(pomBall, { rough: .5 }),
+  fort: lazy(() => fortK(0), { rough: .5 }), fortHappy: lazy(() => fortK(1), { rough: .5 }), fortBud: lazy(() => companion(fortK(2),"fort"), { rough: .5 }), helm: lazy(helmet, { rough: .4 }), bee: lazy(bee, { rough: .5 }), fortb: lazy(fortb, { rough: .6 }), rocketM: lazy(rocketM, { rough: .5 }),
+  cedar: lazy(() => cedar(0), { rough: .7 }), cedarHappy: lazy(() => cedar(1), { rough: .7 }), cedarBud: lazy(() => companion(cedar(2),"cedar"), { rough: .7 }), glider: lazy(glider, { rough: .75, side: T.DoubleSide }), shroom: lazy(shroom, { rough: .6 }), cone: lazy(pinecone, { rough: .8 }), train: lazy(train, { rough: .45 }),
+  dragon: lazy(() => dragon(0), { rough: .4 }), dragonHappy: lazy(() => dragon(1), { rough: .4 }), dragonBud: lazy(() => companion(dragon(2),"dragon"), { rough: .4 }), crab: lazy(crab, { rough: .45 }), puff: lazy(puffer, { rough: .5 }),
   cart0: lazy(cart(0), { rough: .75 }), cart1: lazy(cart(1), { rough: .75 }), cart2: lazy(cart(2), { rough: .75 }), cart3: lazy(cart(3), { rough: .75 }), crate: lazy(crateB, { rough: .8 }), lampB: lazy(lampB, { rough: .7 }), boomB: lazy(boomB, { rough: .5 })
 };
 make.fengHat = lazy(() => feng(true), { rough: .95, env: .42, side: T.DoubleSide });
@@ -660,3 +715,40 @@ const stickOf = i => () => {
 { const O = { rough: .5, side: T.DoubleSide }; make.yuBack = lazy(yuBack, O); make.dongStick = lazy(() => drumStick(), O); for (let i = 0; i < 11; i++) { const k = 'fan' + (i > 9 ? 'a' : i); make['tan_' + k] = lazy(() => { const G = new T.Group; hammer(G, i); return G; }, O); make['yu_' + k] = lazy(() => { const G = new T.Group; parasol(G, i); return G; }, O); make['dongS_' + k] = lazy(stickOf(i), O); make['dong_' + k] = lazy(() => { const G = new T.Group; for (const s of [-1, 1]) { const m = stickOf(i)(); m.position.set(-s * .34, -.4, s * .08); m.rotation.z = -s * .6; G.add(m); } return G; }, O); make['umb' + (i > 9 ? 'a' : i)] = lazy(() => { const G = new T.Group; umbrella(G, WC[i], 1); deco(G, i); return G; }, O); } }
 make.umb = lazy(() => { const G = new T.Group; umbrella(G); return G; }, { rough: .5, side: T.DoubleSide });
 { const O = { rough: .7, env: .5, side: T.DoubleSide }; for (const [k, f, a, r] of [['tan', tan, tanArm, .86], ['yu', yu, yuArm, .38], ['dong', dong, dongArm, .5]]) { make[k] = lazy(() => f(), { ...O, rough: r }); make[k + 'Hat'] = lazy(() => f(true), { ...O, rough: r }); make[k + 'Arm'] = lazy(() => a(), { ...O, rough: r }); } }
+// 展示用柔光材質只套在獨立實例，與戰鬥共用網格、分開處理燈光和表情。
+export function stylePortrait(m) {
+  m.f.wink={value:0};
+  m.f.clock={value:0};
+  const eyes=`if(K<2.5){
+    float smile=fA.w*(fk.x>0.?1.-wink:1.);
+    if(K>1.5){q*=1.-smile;q.xy+=fB.xy;}
+    q.x*=1.02;
+    q.y*=mix(fA.x*1.08,.19,smile);
+    q.y+=smile*(.08-q.x*q.x*3.25);
+    q.z+=.008;
+  }`;
+  const pose=FACE.replace(/if\(K<2.5\).*?\n/,eyes+'\n');
+  for (const mesh of m.children) {
+    const M=mesh.material;
+    const metal=M.metalness>.5;
+    if (!M.isMeshBasicMaterial) {
+      mesh.receiveShadow=true;
+      M.metalness=metal ? .30 : 0;
+      M.roughness=metal ? .26 : .47;
+    }
+    M.customProgramCacheKey=()=> 'palStudio'+(metal?'Gold':'Silk');
+    M.onBeforeCompile = shader=>{
+      animate(shader,m.f);
+      shader.uniforms.uW=m.f.clock;
+      shader.uniforms.wink=m.f.wink;
+      shader.vertexShader='uniform float wink;\n'+shader.vertexShader.replace(FACE,pose);
+      if (!M.isMeshBasicMaterial) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);
+        float gloss=pow(max(0.,dot(normal,normalize(vec3(-.34,.55,.76)))),35.);
+        outgoingLight+=rim*vec3(.38,.27,.45)*smoothstep(-.6,.45,normal.y);
+        outgoingLight+=gloss*vec3(.34,.28,.21);
+        outgoingLight*=mix(vec3(.96,.89,1.),vec3(1.06,1.04,1.),smoothstep(-.65,.65,normal.y));
+        #include <opaque_fragment>`);
+    };
+  }
+}
