@@ -1,12 +1,12 @@
 # 三個新主角：解鎖、換人、每種普攻、絕招破盾、衝刺、升級卡文字、存檔搬移
 from t import *
 def ck(n,v,x=''): print('✓' if v else '✗',n,'' if v else x)
-PRE="""()=>{self.__stop=1;const t=__t;self.fresh=(k,m=0)=>{t.P.win=[1,1,1,0,1];t.P.win1=[1,0,0,0,0];t.P.win2=[1,0,0,0,0];t.P.win3=[1,0,0,0,0];t.P.win4=[1,0,0,0,0];t.P.plays=5;t.P.hero=k;if(t.world.id!=m)t.setMap(m);t.start();t.G.mhp=t.G.hp=1e5;t.G.sp=1e9;t.G.fight=-1;t.G.lit=3;t.G.late.length=0;t.G.bd=null;t.G.x=t.G.z=0;t.E.length=0};self.put=(x,z,hp=1e6)=>{const e=t.spawn('cloud',x,z);e.born=0;e.hp=e.mhp=hp;e.sp=0;e.t=99;return e};self.run=(n,f)=>{for(let i=0;i<n;i++){t.step(1/60);f&&f(i);while(t.mode=='pick')t.choose(0)}}}"""
+PRE="""()=>{self.__stop=1;const t=__t;self.fresh=(k,m=0)=>{t.P.win=[1,1,1,0,1];t.P.win1=[1,0,0,0,0];t.P.win2=[1,0,0,0,0];t.P.win3=[1,0,0,0,0];t.P.win4=[1,0,0,0,0];t.P.win6=[1,0,0,0,0];t.P.plays=5;t.P.hero=k;if(t.world.id!=m)t.setMap(m);t.start();t.G.mhp=t.G.hp=1e5;t.G.sp=1e9;t.G.fight=-1;t.G.lit=3;t.G.late.length=0;t.G.bd=null;t.G.x=t.G.z=0;t.E.length=0};self.put=(x,z,hp=1e6)=>{const e=t.spawn('cloud',x,z);e.born=0;e.hp=e.mhp=hp;e.sp=0;e.t=99;return e};self.run=(n,f)=>{for(let i=0;i<n;i++){t.step(1/60);f&&f(i);while(t.mode=='pick')t.choose(0)}}}"""
 if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,390,844);g.evaluate(PRE)
     r=g.evaluate("""()=>{const t=__t,o=[];t.P.win=[0,0,0,0,0];o.push(t.setHero('tan'));t.P.win=[1,0,0,0,0];o.push(t.setHero('tan'),t.P.hero,t.setHero('yu'));t.P.win4=[1,0,0,0,0];o.push(t.setHero('yu'));t.P.win3=[0,1,0,0,0];o.push(t.setHero('dong'));return o}""");ck('解鎖條件',r==[False,True,'tan',False,True,True],r)
-    for k in ['feng','tan','yu','dong','yan','mo']:
+    for k in ['feng','tan','yu','dong','yan','mo','ou']:
       r=g.evaluate("""k=>{fresh(k);const t=__t,a=put(0,2),b=put(1.6,1.9),c=put(-1.3,-1.8);run(150);return[a,b,c].map(e=>Math.round(1e6-e.hp))}""",k);ck(k+' 普攻有打到 '+str(r),sum(r)>40,r)
       r=g.evaluate("""k=>{fresh(k);const t=__t,L=[put(0,3.5),put(1,4),put(-1,4.2)];t.G.atk=1e9;t.torn();run(300,()=>{t.G.atk=1e9});return[L.map(e=>Math.round(1e6-e.hp)),t.FD.length,t.G.tCd>0,t.G.jmp||0]}""",k);ck(k+' 絕招有打到、會收掉 '+str(r[0]),min(r[0])>12 and r[1]==0,r)
       r=g.evaluate("""k=>{fresh(k);const t=__t;t.bossIn();run(260,()=>{t.cineSkip&&t.cineSkip()});const b=t.G.boss;if(!b)return'沒有王';b.hit=true;b.st='walk';b.t=99;b.shd=3;b.x=0;b.z=4;t.G.x=0;t.G.z=1;t.G.tCd=0;t.G.atk=1e9;t.torn();let q=0;run(200,()=>{b.x=0;b.z=4;t.G.atk=1e9;t.G.boss&&(b.t=99);if(b.shd<=0)q=1});return[q,b.shd]}""",k);ck(k+' 絕招能破盾',r[0]==1,r)

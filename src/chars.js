@@ -812,16 +812,43 @@ const ou = bare => {
 };
 const ouArm = () => { const G = armB(0xffe9d6, 0x128a8a, .95), c = add(new T.TorusGeometry(.3, .05, 8, 22), mat(0xfff2dc), G, 0, -.03, -.1); return G; };
 // 掌中小戲偶：武將（紅）和小旦（粉）
-const puppet = (k = 0) => {
-  const G = new T.Group, skin = mat(0xffeada), C = k ? mat(0xff86b0) : mat(0xd62c30), D = k ? mat(0xb9407c) : mat(0x28367e), g = GOLD(), ink = mat(0x22182e);
+const puppet = (k = 0, i = -1) => {
+  const G = new T.Group, skin = mat(0xffeada), W = WC[i], light = [0xbfe08a, 0xb0a4ff, 0xffc070, 0xbfe6ff, 0xc89aff, 0xb4e88c, 0xffeeb0, 0xff9aa8, 0xa4f0ec, 0xe0b080, 0xffa4cc][i], C = mat(W ? k ? light : W[0] : k ? 0xff86b0 : 0xd62c30), D = mat(W ? k ? W[0] : W[2] : k ? 0xb9407c : 0x28367e), g = GOLD(), ink = mat(0x22182e);
   add(new T.LatheGeometry([[0, .6], [.16, .58], [.26, .36], [.4, -.12], [.34, -.2], [0, -.16]].map(a => new T.Vector2(...a)), 26), C, G); sash(G, -.12, .385, g, .03).position.z = 0; sash(G, .26, .3, D, .05).position.z = 0;
   const h = grp(G); h.position.y = .86; ball(h, skin, 0, 0, 0, .36, .35, .33, 24); const f = () => .345;
   for (const q of [-1, 1]) { const e = on(mv(grp(h), 1), f, q * .4, 0, -.01); ball(e, mat(0x24100a), 0, 0, 0, .05, .07, .025, 10); ball(e, FLAT(0xffffff), .014, .024, .022, .016, .018, .01, 6); ball(on(grp(h), f, q * .7, -.3, -.01), mat(0xff8a86), 0, 0, 0, .06, .045, .02, 8); const a = ball(G, skin, q * .46, .42, .1, .1, .1, .1, 10), s = add(new T.CylinderGeometry(.09, .16, .26, 12), C, G, q * .33, .42, .05); s.rotation.z = q * 1.5; tap(on(grp(h), f, q * .4, .32, .005), [[-.07, -q * (k ? -.01 : .04), 0], [.07, q * (k ? -.01 : .04), 0]], () => .016, ink, 1, null, 4, 5); }
   ball(on(grp(h), f, 0, -.36, .0), mat(0xc8303a), 0, 0, 0, .045, .03, .02, 8);
   if (k) { ball(h, ink, 0, .1, -.06, .385, .36, .34, 20); for (const q of [-1, 1]) { ball(h, ink, q * .3, .32, -.02, .15, .15, .13, 12); ball(h, mat(0xffe070), q * .3, .22, .12, .05, .05, .05, 8); } for (let i = 0; i < 5; i++) { const t = i / 5 * 6.2832; ball(h, mat(0xfff0f4), Math.sin(t) * .07, .4 + Math.cos(t) * .07, .22, .05, .05, .03, 8); } ball(h, g, 0, .4, .25, .035, .035, .03, 6); }
   else { const c = add(new T.LatheGeometry([[.36, 0], [.38, .08], [.26, .26], [0, .32]].map(a => new T.Vector2(...a)), 24), D, h, 0, .14, -.02); add(new T.TorusGeometry(.37, .035, 8, 24), g, h, 0, .16, -.02).rotation.x = Math.PI / 2; ball(h, C, 0, .53, -.02, .09, .1, .09, 10); for (const q of [-1, 1]) { tap(h, [[q * .1, .42, -.08], [q * .34, .78, -.16], [q * .6, .86, -.3], [q * .82, .7, -.4]], u => .045 * (1 - u * .7), mat(0xff9a3c), 1, null, 12, 6); const p = plate(G, [[q * .1, .5], [q * .44, .95], [q * .58, .6]], D, .03, -.26); } }
+  if (W) { ornament(k ? h : G, i, k ? [0, .5, .1, .8] : [0, .12, .4, .62]); if (!k) { const w = bladeOf(i)(); w.scale.setScalar(.5); w.position.set(-.52, .48, .14); w.rotation.set(.35, 0, .55); G.add(w); } }
   return G;
 };
+// 戲偶身上的武器標記：小旦戴在頭上，武將別在胸前
+const ornament = (p, i, [x, y, z, s]) => {
+  const t = grp(p); t.position.set(x, y, z); t.scale.setScalar(s); const [a, b, c, d, e] = WC[i], berry = mat(0xe0432c);
+  if (i === 0) for (const q of [-.8, 0, .8]) leafB(t, -q * .16, .04, 0, .2, mat(q ? 0x3f8a3a : 0x7cc858), q);
+  else if (i === 1) { cres(t, 0, .02, 0, .2, FLAT(b), .3); star(t, .08, .06, .04, .09, FLAT(0xffe890)); }
+  else if (i === 2) { ball(t, PAPER(a), 0, .05, 0, .17, .15, .17, 14); for (const y of [-.1, .2]) add(new T.CylinderGeometry(.08, .08, .05, 10), GOLD(), t, 0, y, 0); }
+  else if (i === 3) { flake(t, 0, .05, .02, .2, FLAT(0xf4fdff)); for (const q of [-1, 1]) gem(t, q * .17, 0, 0, .07, .17, PAPER(0x7ac8ff), -q * .5); }
+  else if (i === 4) { zap(t, 0, .06, 0, .4, FLAT(b)); for (const q of [-1, 1]) zap(t, q * .2, 0, 0, .24, FLAT(e), -q * .6); }
+  else if (i === 5) { for (const q of [-1, -.35, .35, 1]) leafB(t, -q * .17, .04, 0, .27, mat(Math.abs(q) < .5 ? 0x5cc060 : a), q); ball(t, mat(0xffd84a), 0, 0, .06, .08, .08, .06, 10); }
+  else if (i === 6) { cres(t, 0, .06, 0, .26, FLAT(b), 1.57); ball(t, PAPER(d), 0, .08, .04, .06, .06, .06, 8); }
+  else if (i === 7) for (const [X, Y] of [[-.15, 0], [.15, 0], [0, .15]]) { ball(t, PAPER(a), X, Y, 0, .12, .12, .12, 12); ball(t, FLAT(e), X + .03, Y + .04, .1, .03, .025, .02, 6); }
+  else if (i === 8) { star(t, 0, .06, .04, .17, mat(0xff7a5a)); for (const q of [-1, 1]) ball(t, PAPER(0xe8fff8), q * .19, 0, 0, .075, .075, .075, 10); }
+  else if (i === 9) { for (const q of [-.9, .9]) leafB(t, -q * .15, .03, 0, .2, mat(q > 0 ? b : 0x3f9a5a), q); for (const q of [-1, 1]) ball(t, berry, q * .06, .02, .06, .065, .06, .06, 8); }
+  else spray(t, 0, .1, 0, .24, 12);
+};
+// 小戲台：絕招用，從地上升起來
+const stageM = () => {
+  const G = new T.Group, red = mat(0xc62a2a), dk = mat(0x7a1824), g = GOLD(), teal = mat(0x148a8a), cur = mat(0xe0483a), W = 2.5;
+  add(new T.BoxGeometry(5.5, .34, 1.1), dk, G, 0, .17, 0); add(new T.BoxGeometry(5.6, .09, 1.2), g, G, 0, .36, 0);
+  for (const s of [-1, 1]) { add(new T.CylinderGeometry(.15, .17, 3, 14), red, G, s * W, 1.85, 0); for (const y of [.45, 1.9, 3.2]) add(new T.TorusGeometry(.18, .05, 8, 18), g, G, s * W, y, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 4; i++) { const c = add(new T.CylinderGeometry(.13, .17, 2.5 - i * .22, 10), i % 2 ? cur : red, G, s * (2.2 - i * .24), 1.9 + i * .11, -.12); c.rotation.z = s * i * .03; } const L = ball(G, PAPER(0xff5a30), s * (W + .05), 2.72, .42, .26, .3, .26, 16); for (const y of [2.42, 3.02]) add(new T.CylinderGeometry(.13, .13, .07, 12), g, G, s * (W + .05), y, .42); tassel(G, s * (W + .05), 2.36, .42, .3, mat(0xffc040)); }
+  add(new T.BoxGeometry(5.6, .5, .5), teal, G, 0, 3.42, 0); add(new T.BoxGeometry(5.75, .09, .6), g, G, 0, 3.14, 0);
+  for (let i = 0; i < 7; i++) { const x = (i - 3) * .74; ball(G, i % 2 ? mat(0xffe0a0) : red, x, 3.42, .27, .16, .16, .06, 12); const c = add(new T.CylinderGeometry(.37, .37, .1, 18, 1, false, 0, Math.PI), i % 2 ? red : cur, G, x, 3.1, .22); c.rotation.set(Math.PI / 2, Math.PI / 2, 0); }
+  plate(G, [[-3.3, 3.7], [-2.6, 4.05], [-1.2, 4.35], [0, 4.45], [1.2, 4.35], [2.6, 4.05], [3.3, 3.7], [3.45, 4.1], [2.7, 4.42], [1.2, 4.72], [0, 4.85], [-1.2, 4.72], [-2.7, 4.42], [-3.45, 4.1]], mat(0xd8862a), .7); ball(G, FLAT(0xffe890), 0, 4.98, 0, .2, .22, .2, 14);
+  return G;
+};
+make.stage = lazy(stageM, { rough: .55, side: T.DoubleSide });
 make.featherK = lazy(() => featherK(), { rough: .4, side: T.DoubleSide }); make.brushW = lazy(() => brushW(), { rough: .55 }); make.pup0 = lazy(() => puppet(0), { rough: .5, side: T.DoubleSide }); make.pup1 = lazy(() => puppet(1), { rough: .5, side: T.DoubleSide });
 { const O = { env: .5, side: T.DoubleSide }; for (const [k, f, a, r] of [['yan', yan, yanArm, .55], ['mo', mo, moArm, .8], ['ou', ou, ouArm, .45]]) { make[k] = lazy(() => f(), { ...O, rough: r }); make[k + 'Hat'] = lazy(() => f(true), { ...O, rough: r }); make[k + 'Arm'] = lazy(() => a(), { ...O, rough: r }); } }
 // 燕燕的雙刀、墨墨的毛筆：11 種武器各一套
@@ -860,6 +887,8 @@ const brushOf = i => () => {
   tassel(mv(grp(G), 6, [0, -.9, 0]), 0, i === 3 || i === 5 || i === 8 ? -1 : -.82, 0, .32, mat(i === 7 || i === 2 ? 0xffc040 : 0xe0382e)); return G;
 };
 for (let i = 0; i < 11; i++) { const k = 'fan' + (i > 9 ? 'a' : i), O = { rough: .45, side: T.DoubleSide }; make['yanS_' + k] = lazy(bladeOf(i), O); make['yan_' + k] = lazy(() => { const G = new T.Group; for (const s of [-1, 1]) { const m = bladeOf(i)(); m.position.set(-s * .32, -.5, s * .1); m.rotation.z = -s * .62; G.add(m); } return G; }, O); make['mo_' + k] = lazy(brushOf(i), O); }
+// 偶偶的戲偶：每種武器一套服裝。ouS0 武將、ouS1 小旦，ou_ 是兩個一起的圖示
+for (let i = 0; i < 11; i++) { const k = 'fan' + (i > 9 ? 'a' : i), O = { rough: .5, side: T.DoubleSide }; for (const q of [0, 1]) make['ouS' + q + '_' + k] = lazy(() => puppet(q, i), O); make['ou_' + k] = lazy(() => { const G = new T.Group; for (const q of [0, 1]) { const m = puppet(q, i); m.position.set(q ? .5 : -.5, 0, q ? -.1 : .1); m.rotation.y = q ? -.2 : .25; G.add(m); } return G; }, O); }
 // 展示用柔光材質只套在獨立實例，與戰鬥共用網格、分開處理燈光和表情。
 export function stylePortrait(m) {
   m.f.wink={value:0};

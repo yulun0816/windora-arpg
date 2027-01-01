@@ -7,7 +7,7 @@ if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,390,844);g.evaluate(PRE);g.evaluate("()=>{self.arm=(k,f)=>{const t=__t;t.P.bag.length=0;t.P.eq={};if(f)t.addItem({k:f,r:2,p:0});fresh(k)}}")
     U="""([k,f])=>{arm(k,f);const t=__t,L=[put(0,3),put(1,3.5),put(-1,3.8),put(.3,2.4)];let fz=0,bu=0;t.G.atk=1e9;t.torn();run(330,()=>{t.G.atk=1e9;for(const e of L){if(e.frz>.1)fz++;if(e.bu>t.G.t)bu++}});return{d:Math.round(L.reduce((n,e)=>n+1e6-e.hp,0)),fz,bu,left:t.FD.length+t.X_?.length,nm:document.getElementById('torn').innerText.trim().split('\\n')[0]}}"""
-    for k in ['feng','tan','yu','dong','yan','mo']:
+    for k in ['feng','tan','yu','dong','yan','mo','ou']:
       base=g.evaluate(U,[k,None])
       for f,n in W.items():
         r=g.evaluate(U,[k,f]);ok={'fan2':r['bu']>60,'fan3':r['fz']>base['fz']+60,'fan4':r['d']>base['d']*.95}[f];ck(f"{k} {n} 絕招「{r['nm']}」傷害 {base['d']} → {r['d']}，凍 {r['fz']}，燒 {r['bu']}",ok,base)

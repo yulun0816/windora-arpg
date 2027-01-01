@@ -13,7 +13,7 @@ if __name__=='__main__':
   with sync_playwright() as p:
     b,g=page(p,200,300);g.evaluate(PRE)
     print('主角 武器 | 絕招打5隻 絕招打王 | 普攻8秒打5隻 打王 | 冷卻')
-    for k in ['feng','tan','yu','dong','yan','mo']:
+    for k in ['feng','tan','yu','dong','yan','mo','ou']:
       for f in W:
         r=[g.evaluate(JS,[k,None if f=='none' else f,l]) for _ in range(n)];print(k,f or '空手',*[round(sum(x[i] for x in r)/n,1) for i in range(5)],flush=True)
     print(ERR[:3]);b.close()
