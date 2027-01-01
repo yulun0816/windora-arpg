@@ -497,6 +497,38 @@ const gearG = (L, i) => () => { const G = new T.Group; L[i](G); return G; };
 
 // 用到才捏，開遊戲比較快
 const lazy = (f, o) => { let b; return () => (b ||= bake(f(), o))(); };
+// 夥伴 5 級的專屬造型：加在原本的身上，不改臉
+const palMoon = (r, d = .12, cut = .35, R1 = .93) => { // 月牙
+  const s = new T.Shape, a = Math.acos((1 + cut * cut - R1 * R1) / (2 * cut)); s.absarc(0, 0, r, a, 6.2832 - a, false); const q = Math.atan2(r * Math.sin(a), r * Math.cos(a) - cut * r), R0 = Math.hypot(r * Math.sin(a), r * Math.cos(a) - cut * r); s.absarc(cut * r, 0, R0, -q, q, true);
+  const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: d * .5, bevelSize: d * .5, bevelSegments: 3, curveSegments: 30 }); g.translate(0, 0, -d / 2); return g;
+};
+const palStar = (r, d = .05, n = 5) => { const s = new T.Shape; for (let i = 0; i <= n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, q = i % 2 ? r * .46 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: d * .5, bevelSize: d * .5, bevelSegments: 1 }); g.translate(0, 0, -d / 2); return g; };
+// 披在背後的短披風：裡外兩面、金邊
+const mantle = (G, y, c, lin, r0 = .66, r1 = 1.28, h = 1.12) => {
+  const g = mv(grp(G), 6, [0, y, 0]), P = (k = 0) => Array.from({ length: 9 }, (_, i) => { const u = i / 8; return new T.Vector2(r0 + (r1 - r0) * Math.pow(u, 1.35) + k, y - h * u); }), a0 = Math.PI - 1.72, L = 3.44;
+  const out = new T.LatheGeometry(P(), 40, a0, L), q = out.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), u = (y - q.getY(i)) / h, k = 1 + .07 * u * Math.cos(Math.atan2(x, z) * 9); q.setX(i, x * k); q.setZ(i, z * k); } out.computeVertexNormals(); const inn = out.clone(); inn.index.array.reverse(); inn.computeVertexNormals(); const a = add(out, mat(c), g), b = add(inn, mat(lin), g); b.scale.set(.985, 1, .985);
+  if (out.attributes.normal.getZ(Math.floor(q.count / 2)) > 0) { a.material = mat(lin); b.material = mat(c); a.scale.set(.985, 1, .985); b.scale.set(1, 1, 1); }
+  const hem = []; for (let i = 0; i <= 40; i++) { const t = a0 + i / 40 * L, k = r1 * (1 + .07 * Math.cos(t * 9)); hem.push([Math.sin(t) * k, y - h, Math.cos(t) * k]); } tap(g, hem, () => .055, GOLD(), 1, null, 60, 7); return { g, at: (t, u, o = .05) => { const k = (r0 + (r1 - r0) * Math.pow(u, 1.35)) * (1 + .07 * u * Math.cos(t * 9)) + o; return [Math.sin(t) * k, y - h * u, Math.cos(t) * k]; } };
+};
+const LOOKS = {
+  rabbit: G => { // 月光裝：月牙光環、月牙髮冠、夜空披風、耳環
+    const gd = GOLD(), glow = FLAT(0xffdc82), pale = FLAT(0xfff8dc), night = 0x26348c;
+    { const m = add(palMoon(1.86, .14), mat(0xf7bd45), G, 0, .22, -.92); m.rotation.z = .72; for (const [x, y, s] of [[1.62, 1.5, .24], [1.98, .78, .15], [1.16, 2.0, .13]]) add(palStar(s), pale, G, x, y, -.86); }
+    { const B = []; for (let i = 0; i <= 20; i++) { const a = (i / 20 - .5) * 2.5, e = .74 + .16 * Math.cos(a * 1.25); B.push([Math.sin(a) * Math.cos(e) * 1.26, Math.sin(e) * 1.12, Math.cos(a) * Math.cos(e) * 1.26]); } tap(G, B, () => .05, gd, 1, null, 40, 7); const c = grp(G); c.position.set(0, 1.14, .78); c.rotation.x = -.35; const m = add(palMoon(.33, .09, .42, .9), gd, c); m.rotation.z = Math.PI / 2; ball(c, mat(0x4ab4ff), 0, .06, .05, .12, .14, .09, 14); for (const s of [-1, 1]) ball(G, glow, s * .42, .98, .78, .06, .06, .05, 8); }
+    for (const s of [-1, 1]) { const e = mv(grp(G), 9); e.position.set(s * .52, 1.45, 0); e.rotation.z = -s * .3; const r = add(new T.TorusGeometry(.3, .05, 8, 24), gd, e, 0, .36, 0); r.rotation.x = Math.PI / 2; r.scale.y = .66; add(palStar(.13), glow, e, s * .3, .2, .1); }
+    const { g, at } = mantle(G, -.84, night, 0x8fa8ff); for (const [t, u, s] of [[Math.PI, .5, .2], [Math.PI - .75, .7, .13], [Math.PI + .75, .7, .13], [Math.PI - .4, .84, .09], [Math.PI + .4, .84, .09], [Math.PI - 1.25, .55, .1], [Math.PI + 1.25, .55, .1]]) { const o = add(palStar(s), glow, g, ...at(t, u, .07)); o.rotation.y = t; }
+  },
+  fort: G => { // 凱旋戰袍：四面靠旗、煙火頂飾、金邊藍披風
+    const gd = GOLD(), red = mat(0xd42a30), blue = mat(0x2448b0), glow = FLAT(0xffdc60), hot = FLAT(0xff7a3a);
+    for (const [a, m, l] of [[-.98, blue, 2.5], [-.36, red, 3.0], [.36, red, 3.0], [.98, blue, 2.5]]) {
+      const f = grp(G), s = Math.sign(a); f.position.set(s * .34, -.1, -1.02); f.rotation.z = -a; const p = add(new T.CylinderGeometry(.045, .055, l, 8), gd, f, 0, l / 2, 0); ball(f, glow, 0, l + .08, 0, .1, .17, .1, 10);
+      const tri = (k, d) => { const q = new T.Shape; q.moveTo(0, -.66 * k); q.lineTo(s * 1.12 * k, .1 * k); q.lineTo(0, .66 * k); q.lineTo(0, -.66 * k); const g = new T.ExtrudeGeometry(q, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; }; const w = mv(grp(f), 0); add(tri(1, .05), gd, w, 0, l - .78, 0); add(tri(.8, .09), m, w, s * .035, l - .78, 0); add(palStar(.17, .03, 6), glow, w, s * .34, l - .78, .07); add(palStar(.17, .03, 6), glow, w, s * .34, l - .78, -.07);
+    }
+    { const t = grp(G); t.position.set(0, 2.3, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, d = [Math.cos(a), Math.sin(a)]; tap(t, [[d[0] * .14, d[1] * .14, 0], [d[0] * .5, d[1] * .5, .04]], u => .055 * (1 - u * .6), i % 2 ? hot : glow, 1, null, 5, 6); ball(t, i % 2 ? glow : hot, d[0] * .58, d[1] * .58, .04, .075, .075, .075, 8); } ball(t, FLAT(0xfff4c8), 0, 0, 0, .16, .16, .12, 12); }
+    const { g, at } = mantle(G, -.92, 0x2448b0, 0xe2483c, .7, 1.34, 1.16); for (const t of [-1, 0, 1]) { const o = add(palStar(t ? .15 : .24, .05, 6), glow, g, ...at(Math.PI + t * .8, .56, .07)); o.rotation.y = Math.PI + t * .8; }
+  }
+};
+const dressed = (G, k) => { LOOKS[k](G); return G; };
 // 同行版使用獨立的眼睛與短手腳。首領沿用原造型。
 function companion(G,k) {
   const [base,accent,iris,y] = {
@@ -561,6 +593,7 @@ export const make = {
   dragon: lazy(() => dragon(0), { rough: .4 }), dragonHappy: lazy(() => dragon(1), { rough: .4 }), dragonBud: lazy(() => companion(dragon(2),"dragon"), { rough: .4 }), crab: lazy(crab, { rough: .45 }), puff: lazy(puffer, { rough: .5 }),
   cart0: lazy(cart(0), { rough: .75 }), cart1: lazy(cart(1), { rough: .75 }), cart2: lazy(cart(2), { rough: .75 }), cart3: lazy(cart(3), { rough: .75 }), crate: lazy(crateB, { rough: .8 }), lampB: lazy(lampB, { rough: .7 }), boomB: lazy(boomB, { rough: .5 })
 };
+make.rabbit5 = lazy(() => dressed(companion(rabbit(), 'rabbit'), 'rabbit'), { rough: .55 }); make.fort5 = lazy(() => dressed(companion(fortK(2), 'fort'), 'fort'), { rough: .5 });
 make.fengHat = lazy(() => feng(true), { rough: .95, env: .42, side: T.DoubleSide });
 for (const [n, L, o] of [['hat', hats, { rough: .6 }], ['fan', fans, { rough: .5, side: T.DoubleSide }], ['charm', charms, { rough: .4 }], ['cape', capes, { rough: .75, side: T.DoubleSide, wave: 1 }]]) L.forEach((_, i) => { make[n + (i > 9 ? 'a' : i)] = lazy(gearG(L, i), o); });
 

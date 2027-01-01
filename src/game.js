@@ -6,7 +6,7 @@ import { sfx, preload, setMood, setKey, unlock, toggle, setOn, running, volumes 
 import { makePost } from './post.js';
 import { makeFx, bladeMat, bladeGeo, kingFire } from './fx.js';
 import { MEL, WTYPE, WNAME, ELEM, ULT, ultT, heroT, SETP, LEGP, SLOT, GEAR, RAR, BAG, MAXP, slot, mainT, mainV, specT, specV, upCost, worth, score, roll, total, every, MAXJ, JN, SETS, setOf, AF, NAF, AFW, WASH, WIN_ST, stoneOf, afT } from './gear.js';
-import { HERO, hasHero, prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, wash, washEnd, winStone, mates, ascend, HLMAX, HLUP, MAPS, rec, mapOpen, BUDDY, BLV, blv, PALDMG, PERK, perkV, perkT, pk, palUp, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow, hells, HELL } from './save.js';
+import { HERO, hasHero, prize, canClaim, claim, LOCK, toCode, fromCode, readCode, worn, gearSum, isOn, addItem, equip, sell, enhance, wash, washEnd, winStone, mates, ascend, HLMAX, HLUP, MAPS, rec, mapOpen, BUDDY, BLV, blv, PALDMG, PERK, perkV, perkT, pk, palUp, PALX, palSkill, palLook, own, P, save, wipe, buy, canBuy, cost, open, reward, TRAIN, MAXLV, DIFF, tv, tornUp, deepLuck, KEEP, RULES, DAYLUCK, dayKey, daily, dayDiff, dayNow, hells, HELL } from './save.js';
 
 import { setApi, canPlaza, enter, poke, leave, useId, claimName, sendScore, getTop } from './online.js';
 // 玩家編號存進進度，換手機才認得出是同一個人
@@ -192,6 +192,7 @@ const dress = () => {
   scarf.visible = heroK === 'feng' && !L.some(k => slot(k) === 'cape'); hero.fan = fan && dressed[wk(fan)]?.visible ? dressed[wk(fan)] : heroK === 'mo' && !fan ? hb.pen : null;
 };
 const bub = new T.Mesh(new T.IcosahedronGeometry(1.25, 1), null), skirt = tornM(.75); skirt.scale.set(.42, .28, .42); hero.add(hb, skirt); S.add(hero);
+const palModels = {rabbit:'rabbit',king:'kingBud',ice:'queenBud',thunder:'thunderBud',lion:'lionBud',dragon:'dragonBud',cedar:'cedarBud',fort:'fortBud'};
 const reducePal = matchMedia('(prefers-reduced-motion: reduce)');
 // 呼吸速度、浮動高度、左右擺幅、蓄力秒數。只動模型，不移動命中位置。
 const palMotion = {
@@ -213,6 +214,8 @@ function posePal(m,k,p,menu,run) {
   m.scale.set(size*(1+squash*.65),size*(1-squash),size*(1+squash*.65));
 }
 const pals = { rabbit: make.rabbit(), king: make.kingBud(), ice: make.queenBud(), thunder: make.thunderBud(), lion: make.lionBud(), dragon: make.dragonBud(), cedar: make.cedarBud(), fort: make.fortBud() }; for (const k in pals) S.add(pals[k]); // 出戰的夥伴
+// 5 級換新造型。用到才捏，開遊戲不會變慢
+const palWear = {}; const dressPal = k => { const w = palLook(k); if ((palWear[k] || 0) === w) return; S.remove(pals[k]); S.add(pals[k] = make[w ? k + '5' : palModels[k]]()); palWear[k] = w; };
 const lans = [...Array(5)].map(() => { const m = make.sky(); m.scale.setScalar(.34); S.add(m); return m; });
 const arrow = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); const rim = new T.Mesh(arrow.geometry, new T.MeshBasicMaterial({color:0x48202c,side:T.BackSide}));
 rim.scale.set(1.35,1.27,1.35);
@@ -410,7 +413,7 @@ let DAY = null;
 let oldMats = null; const swapWorld = i => { if (world.id === i) return; clear(); propsOff(); oldMats?.(); oldMats = world.dispose(); rn.renderLists.dispose(); world = buildWorld(S, i); drawN = 0; warmFor(i); };
 const start = (homeScreen = false) => {
   clear(); const md = DAY ? RULES[DAY.rule] : {}, di = DAY ? DAY.di : P.diff, gr = gearSum(), hp0 = Math.round((100 + tv('hp') + gr.hat + pk('cedar')) * HERO[P.hero].hp * (md.hp || 1)); FN = DAY?.rule === 'fuse' ? 1 : 2; dress(); G = { he: P.hero, hot: 0, hotT: 0, hits: 0, day: DAY, md, g: gr, hl: !DAY && di === 4 ? P.hs[P.map] : 1, loot: [], el: 0, icT: 0, map: DAY ? DAY.map : P.map, fz: 0, chill: 0, x: START[0], z: START[1], vx: 0, vz: 0, a: Math.PI, df: DAY ? { ...DIFF[di], name: md.name } : di === 4 ? { ...DIFF[4], name: `煉獄第 ${P.hs[P.map]} 層`, luck: DIFF[4].luck * (1 + .1 * (P.hs[P.map] - 1)) } : DIFF[di], di, en: di === 3, dw: 0, dc: 0, dst: 'rest', dt: 1.6, hp: hp0, mhp: hp0, dMax: dashCd(gr) * (DAY?.rule === 'dash' ? .35 : 1), inv: 1, lv: 1, xp: 0, need: gr.sp.charm9 > 9 ? 4 : 5, up: {}, rare: {}, fus: '', rr: 1, wd: 0, pt: 2, sm: 0, td: 0, t: 0, kills: 0, atk: .3, cut: 0, dashT: 0, dx: 0, dz: 0, dCd: 0, dN: P.hero === 'yan' ? 2 : 1, cb: 0, cbT: 0, tCd: 0, lit: 0, fight: -1, wave: 0, sp: 2, boss: null, late: [], sq: 0, bell: 8, palT: 2, taken: 0, tipK: 0, moved: 0, dashed: 0, torned: 0 };
-  world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); heroHud(); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(homeScreen ? 3 : 1); $('bn').textContent = MAPS[G.map].boss;
+  world.zones.forEach(z => z.set(false)); world.sky.forEach(s => s.visible = false); kingG.visible = false; G.bd = P.buddy; G.bl = blv(P.buddy) || 1; dressPal(P.buddy); G.pal = { x: G.x - 1.2, z: G.z + .6, y: 0, a: Math.PI, r: 0 }; lans.forEach(m => m.visible = false); heroHud(); propsOn(); fortsOn(); cineOff(); mode = 'play'; light(0, 1); stop = 0; slow = 1; setMood(homeScreen ? 3 : 1); $('bn').textContent = MAPS[G.map].boss;
   for (const i of ['start', 'end', 'pick', 'camp', 'pause', 'boss', 'heros', 'train', 'set', 'bud', 'gear', 'daily', 'rank', 'nick']) $(i).hidden = true; gearOn = false; $('toast').textContent = ''; for (const i of ['hud', 'dash', 'torn']) $(i).hidden = false; cam.set(G.x, 0, G.z); hud(); if (G.day) msg(`每日挑戰：${md.name}`, md.desc, 3.4); else if (G.en) msg('無盡燈塔', '每 5 波來一隻王，看你能撐多久', 2.6); else msg(G.di ? `${G.df.name}：點亮三座燈塔` : '點亮三座燈塔', '跟著黃色箭頭走');
 };
 /* ---------- 天色：黃昏 0 → 入夜 1 → 夜晚 2 → 深夜 3 → 天亮 4 → 又是黃昏 5（無盡會一直循環） ---------- */
@@ -1106,7 +1109,7 @@ const dayEnd = (win, first) => {
   const nw = first ? `完成每日挑戰！累計 ${P.day.n} 天` : fast ? `今日最快：${mmss(t)}` : ''; $('neu').hidden = !nw; $('neu').textContent = nw; $('etr').classList.toggle('hot', canBuy()); $('egr').hidden = !P.bag.length; $('egr').classList.toggle('hot', G.loot.length > 0); G.endT = win ? 3.4 : 1.7;
 };
 // 結算的夥伴那一行：升級時順便說多了什麼
-function palGain(k, l0, l1, n) { return l1 > l0 ? `升到 <b>${l1} 級</b>！${l1 > PALDMG ? perkT(k, l1) : `招式傷害 ＋${palUp(k, l1)}%`}` : l1 >= BLV.length ? '已滿級' : `熟練度 ＋${n}`; }
+function palGain(k, l0, l1, n) { return l1 > l0 ? `升到 <b>${l1} 級</b>！${l1 > PALDMG ? perkT(k, l1) : `招式傷害 ＋${palUp(k, l1)}%`}${PALX[k] && l0 < 3 && l1 > 2 ? `，學會「${PALX[k][0]}」` : ''}${PALX[k] && l0 < 5 && l1 > 4 ? `，換上「${PALX[k][2]}」` : ''}` : l1 >= BLV.length ? '已滿級' : `熟練度 ＋${n}`; }
 const deepEnd = win => {
   const all = deepPayout(G.dc), got = win ? all : keepLuck(all), old = P.deep[G.map], rec1 = G.dc > old, bg = Math.floor(G.dc / 2), k = G.bd || 'rabbit', l0 = blv(k); P.plays++; P.luck += got; if (G.bd) P.bx[k] = Math.min(999, P.bx[k] + bg); const l1 = blv(k); { const sec = Math.max(1, Math.round(G.dcT || G.t)); if (rec1 || G.dc && G.dc === old && P.dsec[G.map] && sec < P.dsec[G.map]) { P.deep[G.map] = G.dc; P.dsec[G.map] = sec; } } save(); $('toRank').hidden = !(rec1 && canPlaza());
   $('luck').innerHTML = `<b>福氣 ＋${got}</b><span>${win ? `撐過 ${G.dc} 波，全部帶回家` : `撐過 ${G.dc} 波值 ${all}，帶走 ${KEEP} 成`}</span>${G.bd ? `<span class="bl">${BUDDY[k][0]} ${palGain(G.bd, l0, l1, bg)}</span>` : ''}`;
@@ -1186,8 +1189,8 @@ function step(dt) {
     // 夥伴：月兔踩、小燈籠王噴火
     if (G.bd) { const p = G.pal, k = u('pal'), up = .1 * (Math.min(G.bl, PALDMG) - 1) + gs('charm1') / 100; p.hop = Math.max(0, (p.hop || 0) - dt * 3);
       if (p.r > 0) { p.r -= dt; p.x += Math.sin(p.a) * 17 * dt; p.z += Math.cos(p.a) * 17 * dt; p.y = Math.abs(Math.sin(p.r * 16)) * .5; const d = pow() * (.95 + .42 * k + up); if (Math.random() < .5) fx.sparks(p.x, .5, p.z, 2, 0xffc040, 5, 4); for (const e of [...E]) if (e.born <= 0 && !p.h.has(e) && Math.hypot(e.x - p.x, e.z - p.z) < 1.5 + e.r) { p.h.add(e); fx.burst(e.x, e.z, 1.8, .3, 0xffa040); hurt(e, d, Math.sin(p.a) * 12, Math.cos(p.a) * 12); } const b = bossAt(); if (b && !p.h.has(b) && Math.hypot(b.x - p.x, b.z - p.z) < 3) { p.h.add(b); fx.burst(p.x, p.z, 2.6, .35, 0xffa040); hurtBoss(d * 1.5); } if (p.r <= 0) { p.y = 0; p.hop = 1; } }
-      else if (p.j > 0) { p.j -= dt; const q = 1 - p.j / .5; p.x = p.sx + (p.tx - p.sx) * q; p.z = p.sz + (p.tz - p.sz) * q; p.y = Math.sin(q * Math.PI) * 2.6; if (p.j <= 0) { p.y = 0; p.hop = 1; fx.burst(p.x, p.z, 2.6 + .2 * k, .45, 0xffb040); fx.flash(p.x, .8, p.z, 4, .2, 0xffc060, .7); fx.sparks(p.x, .4, p.z, 12, 0xffe0a0, 9, 5); puff(p.x, .3, p.z, 8, 0xffe0a0, 5, 2); sfx('boom'); const d = pow() * (.8 + .5 * k + up); for (const e of [...E]) if (Math.hypot(e.x - p.x, e.z - p.z) < 2 + e.r) hurt(e, d, (e.x - p.x) * 3, (e.z - p.z) * 3); const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < 4) hurtBoss(d); } }
-      else if (p.w > 0) { p.w -= dt; if (p.w <= 0 && G.bd === 'fort') { p.hop = 1; const n = 4 + k, d = pow() * (.42 + .12 * k + up * .5); for (let i = 0; i < n; i++) rocket(p.x, p.z, p.a + (i - (n - 1) / 2) * .4, 12, d, 1, 1); sfx('boom'); fx.flash(p.x, 1, p.z, 4, .2, 0xffc060, .8); } else if (p.w <= 0 && G.bd === 'cedar') { p.hop = 1; const R = 4.2 + .3 * k, d = pow() * (.95 + .45 * k + up); sfx('wood'); fx.burst(p.x, p.z, R * 1.1, .6, 0x80d850); fx.mark(p.x, p.z, R, 0x60b040, 1.4); for (const e of [...E]) { const q = Math.hypot(e.x - p.x, e.z - p.z); if (e.born <= 0 && q < R + e.r) { rootUp(e.x, e.z, .8); e.slow = Math.max(e.slow, 2.2 + .2 * k); hurt(e, d, (p.x - e.x) * 2.2, (p.z - e.z) * 2.2); } } const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < R + 2) { rootUp(b.x, b.z + 1.5, 1.4); hurtBoss(d * 1.3); } } else if (p.w <= 0 && G.bd === 'dragon') { p.hop = 1; const X = Math.sin(p.a), Y = Math.cos(p.a), L = 7.5, d = pow() * (1.05 + .45 * k + up), on = o => { const q = (o.x - p.x) * X + (o.z - p.z) * Y; return q > -.5 && q < L && Math.abs((o.x - p.x) * Y - (o.z - p.z) * X) < 1 + (o === G.boss ? 1.6 : o.r); }; for (let i = 1; i < 6; i++) spout(p.x + X * i * 1.4, p.z + Y * i * 1.4, 1.2); sfx('wave'); heal(1 + .5 * k); for (const e of [...E]) if (e.born <= 0 && on(e)) hurt(e, d, X * 15, Y * 15); const b = bossAt(); if (b && on(b)) hurtBoss(d * 1.4); } else if (p.w <= 0 && G.bd === 'lion') { p.r = .38; p.h = new Set; fx.burst(p.x, p.z, 1.8, .35, 0xff7040); sfx('gong'); } else if (p.w <= 0 && G.bd === 'thunder') { p.hop = 1; const L = E.filter(e => e.born <= 0 && Math.hypot(e.x - p.x, e.z - p.z) < 8).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 3 + k), b = bossAt(), d = pow() * (1.15 + .35 * k + up); sfx('thun'); fx.burst(p.x, p.z, 2.4, .5, 0xa070ff); if (b && Math.hypot(b.x - p.x, b.z - p.z) < 9) { strikeFx(b); hurtBoss(d * 1.15); } for (const e of L) if (e.hp > 0) { strikeFx(e); hurt(e, d); } } else if (p.w <= 0 && G.bd === 'ice') { p.hop = 1; const R = 3.8 + .3 * k, d = pow() * (1.05 + .5 * k + up); fx.burst(p.x, p.z, R * 1.1, .6, 0x40b0ff); fx.mark(p.x, p.z, R, 0x3090ff, 1.4); fx.flash(p.x, 1, p.z, R * 1.6, .3, 0x80d0ff); fx.sparks(p.x, .8, p.z, 22, 0xc0f0ff, R * 3, 4); sfx('ice'); for (const e of [...E]) if (e.born <= 0 && Math.hypot(e.x - p.x, e.z - p.z) < R + e.r) { e.frz = 1.3 + .12 * k; hurt(e, d); } const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < R + 2) hurtBoss(d * 1.25); } else if (p.w <= 0) { p.hop = 1; const n = 3 + k; for (let i = 0; i < n; i++) { const a = p.a + (i - (n - 1) / 2) * .2; H.push({ x: p.x + Math.sin(a) * .6, z: p.z + Math.cos(a) * .6, a, l: .7, d: pow() * (.62 + .13 * k + up * .7), h: new Set, m: fireP.get() }); } fx.flash(p.x + Math.sin(p.a), 1, p.z + Math.cos(p.a), 4, .22, 0x40b0ff, .8); fx.sparks(p.x, .9, p.z, 12, 0x70c8ff, 11, 3, p.a, 1.2); sfx('torn'); } }
+      else if (p.j > 0) { p.j -= dt; const q = 1 - p.j / (p.j2 ? .4 : .5); p.x = p.sx + (p.tx - p.sx) * q; p.z = p.sz + (p.tz - p.sz) * q; p.y = Math.sin(q * Math.PI) * 2.6; if (p.j <= 0) { p.y = 0; p.hop = 1; const two = p.j2; p.j2 = 0; fx.burst(p.x, p.z, 2.6 + .2 * k, .45, two ? 0x80a8ff : 0xffb040); if (two) { fx.pillar(p.x, p.z, .8, 5, .5, 0xfff0a0, 1.1); fx.mark(p.x, p.z, 2.3, 0xffe890, .5); fx.sparks(p.x, .6, p.z, 14, 0xfff4b0, 7, 8); } fx.flash(p.x, .8, p.z, 4, .2, 0xffc060, .7); fx.sparks(p.x, .4, p.z, 12, 0xffe0a0, 9, 5); puff(p.x, .3, p.z, 8, 0xffe0a0, 5, 2); sfx('boom'); const d = pow() * (.8 + .5 * k + up) * (two ? .6 : 1), was = new Set; for (const e of [...E]) if (Math.hypot(e.x - p.x, e.z - p.z) < 2 + e.r) { was.add(e); hurt(e, d, (e.x - p.x) * 3, (e.z - p.z) * 3); } const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < 4) hurtBoss(d); if (mode !== 'play') return; if (!two && G.bl > 2) { const t = near(p.x, p.z, 6, was) || near(p.x, p.z, 6); if (t) { p.j = .4; p.j2 = 1; p.sx = p.x; p.sz = p.z; p.tx = t.x; p.tz = t.z; p.a = Math.atan2(t.x - p.x, t.z - p.z); } } } }
+      else if (p.w > 0) { p.w -= dt; if (p.w <= 0 && G.bd === 'fort') { p.hop = 1; const n = 4 + k, d = pow() * (.42 + .12 * k + up * .5); for (let i = 0; i < n; i++) rocket(p.x, p.z, p.a + (i - (n - 1) / 2) * .4, 12, d, 1, 1); sfx('boom'); fx.flash(p.x, 1, p.z, 4, .2, 0xffc060, .8); if (G.bl > 2) later(.4, () => { const t = near(p.x, p.z, 9); if (!t) return; p.hop = 1; const x = t.x, z = t.z, r = 2.8, d = pow() * (.9 + .3 * k + up); fx.pillar(p.x, p.z, .5, 9, .35, 0xffc860, 1.2); fx.sparks(p.x, 1.4, p.z, 10, 0xffe070, 4, 14); fx.mark(x, z, r, 0x60c8ff, .4); later(.34, () => { [0xff6a8a, 0xffd850, 0x70e0ff].forEach((c, i) => { fx.burst(x, z, r * (1.25 - i * .28), .5 + i * .08, c); fx.sparks(x, 1.6, z, 14, c, 10 - i * 2, 9); }); fx.flash(x, 2, z, 7, .25, 0xffe0a0, .8); sfx('boom'); blast(x, z, r, d, 0xffd060); }); }); } else if (p.w <= 0 && G.bd === 'cedar') { p.hop = 1; const R = 4.2 + .3 * k, d = pow() * (.95 + .45 * k + up); sfx('wood'); fx.burst(p.x, p.z, R * 1.1, .6, 0x80d850); fx.mark(p.x, p.z, R, 0x60b040, 1.4); for (const e of [...E]) { const q = Math.hypot(e.x - p.x, e.z - p.z); if (e.born <= 0 && q < R + e.r) { rootUp(e.x, e.z, .8); e.slow = Math.max(e.slow, 2.2 + .2 * k); hurt(e, d, (p.x - e.x) * 2.2, (p.z - e.z) * 2.2); } } const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < R + 2) { rootUp(b.x, b.z + 1.5, 1.4); hurtBoss(d * 1.3); } } else if (p.w <= 0 && G.bd === 'dragon') { p.hop = 1; const X = Math.sin(p.a), Y = Math.cos(p.a), L = 7.5, d = pow() * (1.05 + .45 * k + up), on = o => { const q = (o.x - p.x) * X + (o.z - p.z) * Y; return q > -.5 && q < L && Math.abs((o.x - p.x) * Y - (o.z - p.z) * X) < 1 + (o === G.boss ? 1.6 : o.r); }; for (let i = 1; i < 6; i++) spout(p.x + X * i * 1.4, p.z + Y * i * 1.4, 1.2); sfx('wave'); heal(1 + .5 * k); for (const e of [...E]) if (e.born <= 0 && on(e)) hurt(e, d, X * 15, Y * 15); const b = bossAt(); if (b && on(b)) hurtBoss(d * 1.4); } else if (p.w <= 0 && G.bd === 'lion') { p.r = .38; p.h = new Set; fx.burst(p.x, p.z, 1.8, .35, 0xff7040); sfx('gong'); } else if (p.w <= 0 && G.bd === 'thunder') { p.hop = 1; const L = E.filter(e => e.born <= 0 && Math.hypot(e.x - p.x, e.z - p.z) < 8).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 3 + k), b = bossAt(), d = pow() * (1.15 + .35 * k + up); sfx('thun'); fx.burst(p.x, p.z, 2.4, .5, 0xa070ff); if (b && Math.hypot(b.x - p.x, b.z - p.z) < 9) { strikeFx(b); hurtBoss(d * 1.15); } for (const e of L) if (e.hp > 0) { strikeFx(e); hurt(e, d); } } else if (p.w <= 0 && G.bd === 'ice') { p.hop = 1; const R = 3.8 + .3 * k, d = pow() * (1.05 + .5 * k + up); fx.burst(p.x, p.z, R * 1.1, .6, 0x40b0ff); fx.mark(p.x, p.z, R, 0x3090ff, 1.4); fx.flash(p.x, 1, p.z, R * 1.6, .3, 0x80d0ff); fx.sparks(p.x, .8, p.z, 22, 0xc0f0ff, R * 3, 4); sfx('ice'); for (const e of [...E]) if (e.born <= 0 && Math.hypot(e.x - p.x, e.z - p.z) < R + e.r) { e.frz = 1.3 + .12 * k; hurt(e, d); } const b = bossAt(); if (b && Math.hypot(b.x - p.x, b.z - p.z) < R + 2) hurtBoss(d * 1.25); } else if (p.w <= 0) { p.hop = 1; const n = 3 + k; for (let i = 0; i < n; i++) { const a = p.a + (i - (n - 1) / 2) * .2; H.push({ x: p.x + Math.sin(a) * .6, z: p.z + Math.cos(a) * .6, a, l: .7, d: pow() * (.62 + .13 * k + up * .7), h: new Set, m: fireP.get() }); } fx.flash(p.x + Math.sin(p.a), 1, p.z + Math.cos(p.a), 4, .22, 0x40b0ff, .8); fx.sparks(p.x, .9, p.z, 12, 0x70c8ff, 11, 3, p.a, 1.2); sfx('torn'); } }
       else { const d = Math.hypot(G.x - p.x, G.z - p.z); if (d > 1.7) { p.x += (G.x - p.x) * dt * 3; p.z += (G.z - p.z) * dt * 3; p.a = Math.atan2(G.x - p.x, G.z - p.z); } if (d > 9) { p.x = G.x - 1; p.z = G.z + 1; } G.palT -= dt; if (G.palT <= 0) { const kg = G.bd === 'king', t = near(p.x, p.z, kg ? 5.5 : G.bd === 'ice' || G.bd === 'cedar' ? 3.8 : G.bd === 'lion' || G.bd === 'dragon' ? 6 : 7), tb = G.bd === 'thunder'; if (t) { p.a = Math.atan2(t.x - p.x, t.z - p.z); if (kg) { p.w = .35; G.palT = 3 - .4 * k; } else if (G.bd === 'ice') { p.w = .4; G.palT = 4.2 - .45 * k; } else if (tb) { p.w = .4; G.palT = 3.4 - .4 * k; } else if (G.bd === 'lion') { p.w = .3; G.palT = 2.9 - .35 * k; } else if (G.bd === 'dragon') { p.w = .35; G.palT = 3.2 - .36 * k; } else if (G.bd === 'cedar') { p.w = .4; G.palT = 3.6 - .4 * k; } else if (G.bd === 'fort') { p.w = .35; G.palT = 3.2 - .36 * k; } else { p.j = .5; p.sx = p.x; p.sz = p.z; p.tx = t.x; p.tz = t.z; G.palT = 2.6 - .3 * k; } } } } }
     for (const f of H) { f.l -= dt; f.x += Math.sin(f.a) * 8.5 * dt; f.z += Math.cos(f.a) * 8.5 * dt; for (const e of [...E]) if (e.born <= 0 && !f.h.has(e) && Math.hypot(e.x - f.x, e.z - f.z) < e.r + .5) { f.h.add(e); hurt(e, f.d, Math.sin(f.a) * 4, Math.cos(f.a) * 4); } const b = bossAt(); if (b && !f.h.has(b) && Math.hypot(b.x - f.x, b.z - f.z) < 2.3) { f.h.add(b); f.l = Math.min(f.l, .08); hurtBoss(f.d); } }
     if (gs('charm5') || FL.length) { stepFly(dt); if (mode !== 'play') return; }
@@ -2001,7 +2004,6 @@ function palFace(k) {
     </g></svg>`;
 }
 // 共用一個透明展示畫布。小圖只拍一次，大圖和出戰位共用即時模型。
-const palModels = {rabbit:'rabbit',king:'kingBud',ice:'queenBud',thunder:'thunderBud',lion:'lionBud',dragon:'dragonBud',cedar:'cedarBud',fort:'fortBud'};
 let studio, palSwipe, palTurn=0, palPitch=0, greeting=0, palWink=false;
 function initStudio() {
   if (studio) return studio;
@@ -2036,15 +2038,16 @@ function initStudio() {
   return studio;
 }
 function studioModel(s,k) {
-  if (s.models[k]) return s.models[k];
-  const m=make[palModels[k]]();
+  const id=k+palLook(k);
+  if (s.models[id]) return s.models[id];
+  const m=make[palLook(k)?k+'5':palModels[k]]();
   m.f.b.value.w=palKeys.indexOf(k)*.7;
   const bounds=new T.Box3().setFromObject(m,true), size=bounds.getSize(new T.Vector3());
   const scale=4.02/Math.max(size.x,size.y);
   m.position.y=-(bounds.max.y+bounds.min.y)*.5*scale;
   m.scale.setScalar(scale);
   stylePortrait(m);
-  return s.models[k]=m;
+  return s.models[id]=m;
 }
 function drawPal(s,k,time,photo=false) {
   const m=studioModel(s,k),{root,renderer,camera,scene}=s;
@@ -2078,14 +2081,15 @@ function paintPals(now) {
     const tile=$('bdl').querySelector('.palActor:not(.photo)');
     if (tile) {
       const id=tile.parentElement.dataset.pal;
-      if (!s.thumbs[id]) {
+      const key=id+palLook(id);
+      if (!s.thumbs[key]) {
         drawPal(s,id,now,true);
         const img=document.createElement('canvas');
         img.width=img.height=180;
         img.getContext('2d').drawImage(s.canvas,0,0,180,180);
-        s.thumbs[id]=img;
+        s.thumbs[key]=img;
       }
-      tile.append(s.thumbs[id]);
+      tile.append(s.thumbs[key]);
       tile.classList.add('photo');
     }
   }
@@ -2109,7 +2113,8 @@ function palArt(k, live = false) {
 function palSteps(k, lv) {
   const cell = (l, t) => `<li class="${l === lv ? 'now' : l < lv ? 'got' : ''}"${l === lv ? ' aria-current="true"' : ''}><small>${l} 級</small>${t}</li>`;
   const row = (a, f) => Array.from({ length: 5 }, (_, i) => cell(a + i, f(a + i))).join(''), [n, sign, unit] = PERK[k];
-  return `<div class="palSteps"><h3>招式傷害</h3><ol>${row(1, l => l < 2 ? '基本' : `＋${palUp(k, l)}%`)}</ol>
+  const X = PALX[k], gift = (l, t, s) => `<li class="${lv >= l ? 'got' : ''}"><b>${l} 級</b><span><strong>${t}</strong>${s}</span></li>`;
+  return `<div class="palSteps">${X ? `<ul>${gift(3, `新招：${X[0]}`, X[1])}${gift(5, `新造型：${X[2]}`, '')}</ul>` : ''}<h3>招式傷害</h3><ol>${row(1, l => l < 2 ? '基本' : `＋${palUp(k, l)}%`)}</ol>
     <h3>陪伴加成・${n}</h3><ol>${row(PALDMG + 1, l => sign + perkV(k, l) + unit)}</ol><p>陪伴加成只有帶出戰的夥伴才有效。</p></div>`;
 }
 function palStats(k, full) {
@@ -2174,6 +2179,7 @@ $('palJoin').onclick = () => {
   if (!inspectDialog.open || !own(checkingPal) || P.buddy===checkingPal) return;
   P.buddy = G.bd = checkingPal;
   G.bl = blv(checkingPal);
+  dressPal(checkingPal);
   save();
   sfx('orb');
   inspectDialog.close();
@@ -2742,4 +2748,4 @@ setKey(P.map); home(); warmFor(world.id);
 if (canPlaza() && new URLSearchParams(location.search).get('plaza') === '1') $('join').hidden = false;
 fit(); draw(.016); $('play').disabled = false; $('play').textContent = '出發！'; requestAnimationFrame(loop);
 if (P.snd) unlock(); setTimeout(preload, 600);
-if (location.hash === '#test') self.__t = { travel, BLV, blv, pk, perkV, perkT, palUp, dashCd, tornCd, crit, heal, palGain, get world() { return world; }, get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get FD() { return FD; }, wk, gname, el, burn, pics, heroHud, showPick, cineSkip, get WD() { return WD; }, HERO, heroUI, setHero, get mode() { return mode; }, get Q() { return Q; }, get DPR() { return DPR; }, setQ, watchQ, riseQ, warmAll() { while (world.warm(99)); while (warmQ.length && mode !== 'play') warmFx(); }, block, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
+if (location.hash === '#test') self.__t = { travel, pals, dressPal, palLook, later, BLV, blv, pk, perkV, perkT, palUp, dashCd, tornCd, crit, heal, palGain, get world() { return world; }, get G() { return G; }, get E() { return E; }, get B() { return B; }, get Z() { return Z; }, get O() { return O; }, hb, S, C, make, T, get FL() { return FL; }, gs, die, harm, uTide, wet, tideAt, deepBossIndex, trainGo, railGo, lightFort, rocket, get FO() { return FO; }, get RK() { return RK; }, get TRN() { return TRN; }, setApi, plaza, emote, people, AV, get net() { return net; }, PLACE, bolt, pair, drumHit, DRUMS, ICE, toCode, fromCode, get K() { return K; }, dress, drop, loot, openGear, addItem, gearSum, get D() { return DR; }, get R() { return R; }, get FD() { return FD; }, wk, gname, el, burn, pics, heroHud, showPick, cineSkip, get WD() { return WD; }, HERO, heroUI, setHero, get mode() { return mode; }, get Q() { return Q; }, get DPR() { return DPR; }, setQ, watchQ, riseQ, warmAll() { while (world.warm(99)); while (warmQ.length && mode !== 'play') warmFx(); }, block, get W() { return W; }, P, DIFF, home, GAP, setMap, crack, get F() { return F; }, get world() { return world; }, fx, st, hurt, pow, fanHit, near, move, rest, hitProp, get BK() { return BK; }, solids, light, cine, cineGo, get tod() { return tod; }, get todT() { return todT; }, get X() { return X; }, get H() { return H; }, post(v) { usePost = v; }, inp, step, draw, start, dash, torn, choose, spawn, bossIn, LAMPS, rn, showPick, finish, lampOn, reroll, FUSE, UP, openRank, rankUI, upload, syncId, set rkTop(v) { rkTop = v; rkHell = null; rkAt = Date.now(); }, dayGo, dayUI, daily, dayKey, RULES, get DAY() { return DAY; }, set DAY(v) { DAY = v; }, swapWorld, campGo, deepWave, bossDown, hurtBoss, bossAt, get TR() { return TR; }, get PO() { return PO; }, get WH() { return WH; } };
