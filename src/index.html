@@ -1513,6 +1513,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
  @keyframes palPeek{0%,28%,83%{opacity:0}12%,62%{opacity:1}}
  @keyframes palHeart{from{transform:translateY(25px) scale(.2)}30%{transform:scale(1.2) rotate(10deg)}75%{opacity:1}to{transform:translateY(-18px);opacity:0}}
 }
+#palScene{touch-action:none;cursor:grab}
+#palScene:active{cursor:grabbing}
+.palArt .palActor.photo{inset:0;background:none;animation:none;filter:drop-shadow(0 6px 4px #23112952)}
+.palActor.photo canvas{position:absolute;pointer-events:none}
+.photo .palFace .lid,.photo .palFace .palJoy>g{display:none}
+.palActor.photo .palFace{z-index:1}
+.palArt:before{inset:-5%;filter:blur(2px) brightness(.72) saturate(.9)}
+.palArt{background:radial-gradient(#ffd59077,#29183f99)}
+#bdl .waiting .palArt{filter:saturate(.82) brightness(.94)}
+#palLead .photo .palFace{display:none}
+#palLead .palActor:not(.photo) .palFace{inset:0;width:100%;height:100%;padding:0;background:none}
 </style>
 </head>
 <body>
@@ -1611,14 +1622,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <header class="shelf"><h2 class="festHead">同行夥伴</h2><span id="palCount"></span><button class="sub" id="bdx">完成</button></header>
     <section id="palLead" aria-label="出戰夥伴" aria-live="polite"></section>
     <div id="bdl" aria-label="夥伴一覽"></div>
-    <div class="buddyNote">點選夥伴看招式，輕點大圖摸摸牠</div>
+    <div class="buddyNote">點選夥伴看招式，拖曳轉身，輕點摸摸牠</div>
   </div>
 </div>
 <dialog id="inspect" aria-labelledby="iname">
   <header class="shelf"><h2 id="iname"></h2><span id="palPage"></span><button id="closeInspect" class="sub" autofocus>關閉</button></header>
   <div id="palBody">
     <div id="palView">
-      <div id="palScene" tabindex="0" role="button" aria-label="摸摸夥伴"></div>
+      <div id="palScene" tabindex="0" role="button" aria-label="拖曳轉身，輕點摸摸夥伴"></div>
       <button id="palPrev" aria-label="上一位夥伴">‹</button>
       <button id="palNext" aria-label="下一位夥伴">›</button>
     </div>
@@ -1705,7 +1716,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 </div>
 
 <script>/* 每出一版要改 V：公開網址會記住舊檔，換掉參數手機才不會一半新一半舊 */
-{const V='0.46',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
+{const V='0.47',m={three:'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','three/addons/':'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/'};if(/github\.io$/.test(location.hostname)||/[?&]v$/.test(location.search))for(const f of['game','chars','world','sound','save','post','fx','gear','online'])m['./'+f+'.js']='./'+f+'.js?v='+V;const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:m});document.currentScript.after(s);}</script>
 <script>
 function loadFailed(message) {
   const b = document.getElementById('play');

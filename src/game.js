@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { make, uW } from './chars.js';
+import { make, uW, stylePortrait } from './chars.js';
 import { FORTS, RAILS, DOCKS, uTide, wet, buildWorld, LAMPS, RAD, START, solids, glow, glowMat, uT, uP, uZ, uFz, uStorm, onIce, ICE, DRUMS, uBolt, STALLS } from './world.js';
 import { sfx, preload, setMood, setKey, unlock, toggle, setOn, running, volumes } from './sound.js';
 import { makePost } from './post.js';
@@ -207,7 +207,7 @@ function posePal(m,k,p,menu,run) {
   const size = b*(1+.16*charge);
   m.scale.set(size*(1+squash*.65),size*(1-squash),size*(1+squash*.65));
 }
-const pals = { rabbit: make.rabbit(), king: make.kingHappy(), ice: make.queenBud(), thunder: make.thunderBud(), lion: make.lionBud(), dragon: make.dragonBud(), cedar: make.cedarBud(), fort: make.fortBud() }; for (const k in pals) S.add(pals[k]); // 出戰的夥伴
+const pals = { rabbit: make.rabbit(), king: make.kingBud(), ice: make.queenBud(), thunder: make.thunderBud(), lion: make.lionBud(), dragon: make.dragonBud(), cedar: make.cedarBud(), fort: make.fortBud() }; for (const k in pals) S.add(pals[k]); // 出戰的夥伴
 const lans = [...Array(5)].map(() => { const m = make.sky(); m.scale.setScalar(.34); S.add(m); return m; });
 const arrow = new T.Mesh(new T.ConeGeometry(.28, .7, 4), new T.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); const rim = new T.Mesh(arrow.geometry, new T.MeshBasicMaterial({color:0x48202c,side:T.BackSide}));
 rim.scale.set(1.35,1.27,1.35);
@@ -1043,7 +1043,7 @@ const AV = new Map, FLY = [];
 const avatar = () => {
   const r = new T.Group, h = make.feng(); h.scale.setScalar(.62); const body = [...h.children], bh = make.fengHat(); bh.f.a.value = h.f.a.value; bh.f.b.value = h.f.b.value; const ar = [-1, 1].map(s => { const a = make.arm(); a.position.set(s * .8, .66, .5); h.add(a); return a; }), sc = make.scarf(), sk = tornM(.75), kit = {}, bud = {}; sk.scale.set(.3, .24, .3); h.add(bh, sc); r.add(h, sk); S.add(r);
   const v = { r, x: 0, z: 0, a: 0, tx: 0, tz: 0, ta: 0, run: 0, n: '', k: -1, up: 0, joy: 0, wv: 0, hop: 0, ph: Math.random() * 9, sig: null, live: true };
-  v.wear = (g, b) => { const sig = g.join() + b; if (sig === v.sig) return; v.sig = sig; for (const k of g) if (!kit[k] && make[k]) { const m = kit[k] = make[k](); PLACE[slot(k)](m); h.add(m); } for (const k in kit) kit[k].visible = g.includes(k); const hat = g.some(k => slot(k) === 'hat'); body.forEach(o => o.visible = !hat); bh.visible = hat; sc.visible = !g.some(k => slot(k) === 'cape'); v.fan = kit[g.find(k => slot(k) === 'fan')] || null; if (b && !bud[b]) { bud[b] = make[{ king: 'kingHappy', ice: 'queenBud', thunder: 'thunderBud', lion: 'lionBud' }[b] || 'rabbit'](); S.add(bud[b]); } for (const k in bud) bud[k].visible = k === b; v.b = bud[b] || null; v.bk = b; if (v.bx == null) { v.bx = v.x - 1.3; v.bz = v.z + .5; } r.traverse(o => { if (o.isMesh) o.castShadow = false; }); if (v.b) v.b.traverse(o => { if (o.isMesh) o.castShadow = false; }); };
+  v.wear = (g, b) => { const sig = g.join() + b; if (sig === v.sig) return; v.sig = sig; for (const k of g) if (!kit[k] && make[k]) { const m = kit[k] = make[k](); PLACE[slot(k)](m); h.add(m); } for (const k in kit) kit[k].visible = g.includes(k); const hat = g.some(k => slot(k) === 'hat'); body.forEach(o => o.visible = !hat); bh.visible = hat; sc.visible = !g.some(k => slot(k) === 'cape'); v.fan = kit[g.find(k => slot(k) === 'fan')] || null; if (b && !bud[b]) { bud[b] = make[palKeys.includes(b) ? palModels[b] : 'rabbit'](); S.add(bud[b]); } for (const k in bud) bud[k].visible = k === b; v.b = bud[b] || null; v.bk = b; if (v.bx == null) { v.bx = v.x - 1.3; v.bz = v.z + .5; } r.traverse(o => { if (o.isMesh) o.castShadow = false; }); if (v.b) v.b.traverse(o => { if (o.isMesh) o.castShadow = false; }); };
   v.off = () => { S.remove(r); for (const k in bud) S.remove(bud[k]); r.traverse(o => { if (o.isMesh) o.material.dispose(); }); for (const k in bud) bud[k].traverse(o => { if (o.isMesh) o.material.dispose(); }); };
   v.draw = dt => { const dx = v.tx - v.x, dz = v.tz - v.z, d = Math.hypot(dx, dz); if (d > 14) { v.x = v.tx; v.z = v.tz; } const go = d > .12 ? Math.min(d, clamp(d * .75, 2.2, 7) * dt) : 0; if (go) { v.x += dx / d * go; v.z += dz / d * go; } v.run += ((d > .2 ? 1 : 0) - v.run) * Math.min(1, dt * 8); const wa = d > .2 ? Math.atan2(dx, dz) : v.ta, q = Math.atan2(Math.sin(wa - v.a), Math.cos(wa - v.a)); v.a += q * Math.min(1, dt * 9);
     v.up = Math.max(0, v.up - dt * .7); v.joy = Math.max(0, v.joy - dt); v.wv = Math.max(0, v.wv - dt); v.hop = Math.max(0, v.hop - dt * 1.4); r.position.set(v.x, 0, v.z); r.rotation.y = v.a; h.position.y = .58 + Math.abs(Math.sin(gt * 9 + v.ph)) * .16 * v.run + Math.sin(gt * 2.4 + v.ph) * .05 + Math.sin(v.hop * Math.PI) * .9; h.rotation.set(v.run * .16 + up2(v.a) * .7, 0, 0); sk.rotation.y = gt * 6 + v.ph;
@@ -1211,7 +1211,7 @@ function draw(dt) {
       const p = G.pal, m = pals[G.bd], act = p.w>0 || p.j>0 || p.r>0;
       const cheer = won || G.joy>0 || p.hop>.1 || (menu && !reducePal.matches && gt%6.5>5.45);
       const sway = reducePal.matches ? 0 : Math.sin(gt*5)*(act ? .34 : .1+run*.15);
-      if (cheer) face(m,dt,.26,1.45+.16*Math.sin(gt*10),.55,G.bd==='king'?0:1,0,0,sway);
+      if (cheer) face(m,dt,.26,1.45+.16*Math.sin(gt*10),.55,1,0,0,sway);
       else if (hurtT || lose) face(m,dt,lose ? .28 : 1.3,.48,.92,0,0,0,sway);
       else if (act) face(m,dt,1.18,1.7,-.85,0,0,0,sway,24);
       else face(m,dt,blink(.64),1+.24*Math.sin(gt*2.7),.3*Math.sin(gt*1.7),0,-gl,0,sway);
@@ -1815,15 +1815,106 @@ function palFace(k) {
       <path class="palHeart" fill="#ff5175" stroke="#fff0d7" stroke-width="5" d="M296 76C245 46 277 17 296 39C318 15 345 49 296 76Z"/>
     </g></svg>`;
 }
+// 共用一個透明展示畫布。小圖只拍一次，大圖和出戰位共用即時模型。
+const palModels = {rabbit:'rabbit',king:'kingBud',ice:'queenBud',thunder:'thunderBud',lion:'lionBud',dragon:'dragonBud',cedar:'cedarBud',fort:'fortBud'};
+let studio, palSwipe, palTurn=0, palPitch=0, greeting=0, palWink=false;
+function initStudio() {
+  if (studio) return studio;
+  const canvas=document.createElement('canvas');
+  const context=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
+  canvas.addEventListener('webglcontextlost',()=>{canvas.parentElement?.classList.remove('photo');canvas.remove();});
+  if (!context) return null;
+  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
+  renderer.setSize(540,540,false);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(28,1,.1,40);
+  camera.position.set(0,.16,10);
+  camera.lookAt(0,0,0);
+  const light=(color,power,x,y,z)=>{
+    const l=new T.DirectionalLight(color,power);
+    l.position.set(x,y,z);scene.add(l);return l;
+  };
+  const key=light(0xffedd5,2.45,-4,6,5);
+  key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:1,far:17});
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.normalBias=.087;
+  key.shadow.bias=-.0015;
+  light(0xffd695,3.2,2,3,-4);
+  light(0xa6baff,1.25,4,1,1);
+  scene.add(new T.HemisphereLight(0xfff6f4,0xffc2cd,1.65));
+  const root=new T.Group();
+  scene.add(root);
+  studio={canvas,renderer,scene,camera,root,models:{},thumbs:{},last:0};
+  return studio;
+}
+function studioModel(s,k) {
+  if (s.models[k]) return s.models[k];
+  const m=make[palModels[k]]();
+  m.f.b.value.w=palKeys.indexOf(k)*.7;
+  const bounds=new T.Box3().setFromObject(m,true), size=bounds.getSize(new T.Vector3());
+  const scale=4.02/Math.max(size.x,size.y);
+  m.position.y=-(bounds.max.y+bounds.min.y)*.5*scale;
+  m.scale.setScalar(scale);
+  stylePortrait(m);
+  return s.models[k]=m;
+}
+function drawPal(s,k,time,photo=false) {
+  const m=studioModel(s,k),{root,renderer,camera,scene}=s;
+  if (root.children[0]!==m) {root.clear();root.add(m);}
+  const t=photo||reducePal.matches ? 0 : time*.001;
+  const mood=photo ? 0 : clamp((greeting-time)/1150,0,1);
+  const joy=Math.min(1,mood*6,(1-mood)*10);
+  const beat=Math.sin(t*palMotion[k][0]*.7), blinkT=(t+palKeys.indexOf(k)*.33)%3.7;
+  const lid=1-.94*Math.max(0,1-Math.abs(blinkT-2.1)/.115);
+  m.f.a.value.set(lid,1+.09*beat+joy*.42,joy*.6,joy);
+  m.f.b.value.x=.022*Math.sin(t*1.15);
+  m.f.b.value.z=.09*beat;
+  m.f.wink.value=palWink&&!photo ? 1 : 0;
+  m.f.clock.value=t;
+  const yaw=photo?-.32:palTurn-.17+.28*Math.sin(t*.88);
+  root.rotation.set(.08+(photo?0:palPitch)+.035*beat,yaw,photo?-.045:.045*beat+joy*.12,'YXZ');
+  root.position.y=(photo?0:.09*beat)+(reducePal.matches?0:.12*joy);
+  root.scale.setScalar(photo?1.04:1);
+  renderer.render(scene,camera);
+}
+function paintPals(now) {
+  if ($('bud').hidden && !inspectDialog.open) return;
+  const s=studio;
+  if (!s || s.renderer.getContext().isContextLost() || now-s.last<32) return;
+  s.last=now;
+  const inspecting=inspectDialog.open;
+  const k=inspecting?checkingPal:P.buddy;
+  const dest=$(inspecting?'palScene':'palLead').querySelector('.palActor');
+  if (!dest) return;
+  if (!inspecting) {
+    const tile=$('bdl').querySelector('.palActor:not(.photo)');
+    if (tile) {
+      const id=tile.parentElement.dataset.pal;
+      if (!s.thumbs[id]) {
+        drawPal(s,id,now,true);
+        const img=document.createElement('canvas');
+        img.width=img.height=180;
+        img.getContext('2d').drawImage(s.canvas,0,0,180,180);
+        s.thumbs[id]=img;
+      }
+      tile.append(s.thumbs[id]);
+      tile.classList.add('photo');
+    }
+  }
+  if (s.canvas.parentNode!==dest) {dest.append(s.canvas);dest.classList.add('photo');}
+  drawPal(s,k,now);
+}
 function petPal() {
-  const actor = $('palScene').querySelector('.palActor');
-  const mood = actor.dataset.last==='smile' ? 'wink' : 'smile';
-  actor.dataset.last = actor.dataset.mood = mood;
+  const actor=$('palScene').querySelector('.palActor');
+  palWink=actor.dataset.last==='smile';
+  actor.dataset.last=actor.dataset.mood=palWink?'wink':'smile';
+  greeting=performance.now()+1150;
+  palTurn=palPitch=0;
   clearTimeout(actor.resetMood);
-  actor.resetMood = setTimeout(()=>delete actor.dataset.mood,1250);
-  if (reducePal.matches) return;
-  actor.getAnimations().filter(a=>a.id==='greet').forEach(a=>a.cancel());
-  actor.animate([{translate:'0 0'},{translate:'0 -8%',rotate:'-8deg',offset:.35},{translate:'0 3%',rotate:'5deg',offset:.72},{translate:'0 0',rotate:'0deg'}],{id:'greet',duration:510,easing:'ease-out'});
+  actor.resetMood=setTimeout(()=>delete actor.dataset.mood,1150);
 }
 function palArt(k, live = false) {
   const i = palKeys.indexOf(k);
@@ -1839,6 +1930,7 @@ function palStats(k) {
     <div class="palLine" role="progressbar" aria-label="本級熟練度" aria-valuenow="${Math.round(progress)}"><div style="width:${progress}%"></div></div>`;
 }
 function budUI() {
+  initStudio();
   const lead = P.buddy, name = BUDDY[lead][0];
   $('palCount').textContent = '已加入 '+palKeys.filter(k=>own(k)).length+' / '+palKeys.length;
   $('palLead').innerHTML = `<button aria-label="放大${name}" aria-haspopup="dialog" data-photo="${lead}">${palArt(lead,true)}
@@ -1852,6 +1944,7 @@ function budUI() {
 }
 function inspectPal(k) {
   checkingPal = k;
+  palTurn=palPitch=greeting=0;
   $('iname').textContent = BUDDY[k][0];
   $('palPage').textContent = (palKeys.indexOf(k)+1)+' / '+palKeys.length;
   $('palScene').innerHTML = palArt(k,true);
@@ -1906,17 +1999,22 @@ $('bdb').onclick = () => {
 };
 $('bdx').onclick = () => { $('bud').hidden = true; $('bdb').focus({preventScroll:true}); };
 $('bud').onkeydown = e => { if (e.key==='Escape' && !inspectDialog.open) $('bdx').click(); };
-let palSwipe;
+inspectDialog.addEventListener('close',()=>{palTurn=palPitch=greeting=0;});
 $('palScene').onpointerdown = e => {
   if (!e.isPrimary || e.button!==0) return;
   $('palScene').setPointerCapture(e.pointerId);
-  palSwipe = { id:e.pointerId, x:e.clientX, y:e.clientY };
+  palSwipe = {turn:palTurn,pitch:palPitch, id:e.pointerId, x:e.clientX, y:e.clientY };
+};
+$('palScene').onpointermove = e => {
+  if (palSwipe?.id!==e.pointerId || !studio) return;
+  palTurn=palSwipe.turn+(e.clientX-palSwipe.x)*TAU/$('palScene').clientWidth;
+  palPitch=clamp(palSwipe.pitch+(e.clientY-palSwipe.y)*.009,-.48,.48);
 };
 $('palScene').onpointerup = e => {
   if (palSwipe?.id!==e.pointerId) return;
   const dx = e.clientX-palSwipe.x, dy = e.clientY-palSwipe.y;
   palSwipe = null;
-  if (Math.abs(dx)>40 && Math.abs(dx)>1.5*Math.abs(dy)) nextPal(dx<0?1:-1);
+  if (!studio && Math.abs(dx)>40 && Math.abs(dx)>1.5*Math.abs(dy)) nextPal(dx<0?1:-1);
   else if (Math.hypot(dx,dy)<10) petPal();
 };
 $('palScene').onkeydown = e => {
@@ -2442,6 +2540,7 @@ function loop(now) {
   // 手機跑不順就自動降畫質
 if (mode !== qMode) { if (/menu|pick|pause|camp/.test(mode)) riseQ(); if (mode === 'menu') { qCap = false; qRef = null; } qMode = mode; qT.length = qBad = 0; } if (mode === 'play') watchQ(raw);
   if (!warmStep(mode === 'menu' ? 8 : mode === 'play' ? 3 : 14)) warmFx();
+  if (studio && (!$('bud').hidden || inspectDialog.open)) {paintPals(now);return;}
   adopt(); let g = dt; if (stop > 0) { stop -= dt; g = 0; } if (mode === 'end') { if (slow < 1) slow = Math.min(1, slow + dt * .5); g *= slow; }
   if (cine.t > 0 && mode === 'play') cine.t -= dt; else if (mode === 'play' || mode === 'end') step(g); draw(mode === 'pick' || mode === 'pause' || mode === 'camp' ? 0 : g);
 }
