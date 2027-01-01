@@ -9,9 +9,17 @@ export const TRAIN = { // 名稱、能力、1～10 級每級、單位、圖示�
 // 修行加成的數值。龍捲風 10 級之後冷卻不再減，改加傷害（tornUp）
 export const tv = (k, l = P.tr[k]) => Math.round((TRAIN[k][2] * Math.min(l, 10) + TRAIN[k][5] * Math.max(0, l - 10)) * 10) / 10;
 export const tornUp = (l = P.tr.torn) => 2 * Math.max(0, l - 10);
-// 夥伴：名稱、招式、怎麼取得。熟練度累積到 BLV 就升級，最多 5 級，每級傷害多一成
+// 夥伴：名稱、招式、怎麼取得。熟練度累積到 BLV 就升級，最多 10 級：2～5 級加招式傷害，6～10 級開啟陪伴加成（PERK）
 export const BUDDY = { rabbit: ['月兔', '跳進怪堆踩一腳，震開周圍的敵人', ''], king: ['小燈籠王', '噴出一排藍火，燒穿前面的敵人', '打贏燈籠王，他就會加入'], ice: ['小冰燈后', '放出寒氣，凍住周圍的敵人', '打贏冰雪村莊的冰燈后，她就會加入'], thunder: ['小雷公', '敲響雷鼓，落雷劈向附近的敵人', '打贏雲上雷廟的雷公燈，他就會加入'], lion: ['小舞獅', '咚咚鏘！往前衝，撞飛一整排敵人', '打贏燈火夜市的舞獅燈，他就會加入'], dragon: ['小海龍', '噴出水柱沖開前面的敵人，也幫你補一點血', '打贏海港燈塔的海龍燈，他就會加入'], cedar: ['小神木', '地上冒出樹根，拉住附近的敵人讓他們變慢', '打贏阿里山林鐵的神木爺，他就會加入'], fort: ['小將軍', '射出一把沖天炮，自己去追附近的敵人', '打贏鹽水蜂炮的炮城將軍，他就會加入'] };
-export const BLV = [0, 4, 12, 24, 40];
+export const BLV = [0, 4, 12, 24, 40, 70, 110, 160, 225, 300], PALDMG = 5;
+// 陪伴加成：只有帶出戰的那隻有效。能力名、正負、單位、10 級的數值（大約等於兩件套裝）；不給攻擊力，免得大家只帶同一隻
+export const PERK = { rabbit: ['走路速度', '＋', '%', 5], king: ['對王的傷害', '＋', '%', 6], ice: ['受到的傷害', '－', '%', 5], thunder: ['爆擊率', '＋', '%', 4], lion: ['衝刺冷卻', '－', '%', 6], dragon: ['補血效果', '＋', '%', 15], cedar: ['最大生命', '＋', '', 12], fort: ['絕招冷卻', '－', '%', 5] };
+export const perkV = (k, l = blv(k)) => { const v = PERK[k][3] * Math.max(0, l - PALDMG) / (BLV.length - PALDMG); return PERK[k][2] ? Math.round(v * 10) / 10 : Math.round(v); };
+export const perkT = (k, l) => `${PERK[k][0]} ${PERK[k][1]}${perkV(k, l)}${PERK[k][2]}`;
+export const pk = k => P.buddy === k ? perkV(k) : 0;
+// 招式傷害比 1 級多幾成（每隻的底不一樣，顯示真正多出來的百分比）
+const PBASE = { rabbit: .8, king: .62 / .7, ice: 1.05, thunder: 1.15, lion: .95, dragon: 1.05, cedar: .95, fort: .84 };
+export const palUp = (k, l = blv(k)) => Math.round((Math.min(l, PALDMG) - 1) * 10 / PBASE[k]);
 export const blv = (k, x = P.bx[k]) => BLV.filter(n => x >= n).length;
 export const own = (k, s = P) => k === 'rabbit' || k === 'king' && s.win.some(n => n > 0) || k === 'ice' && s.win1.some(n => n > 0) || k === 'thunder' && s.win2.some(n => n > 0) || k === 'lion' && s.win3.some(n => n > 0) || k === 'dragon' && s.win4.some(n => n > 0) || k === 'cedar' && s.win5.some(n => n > 0) || k === 'fort' && s.win6.some(n => n > 0);
 // 主角：名字、一句話、普通攻擊、絕招名、絕招說明、衝刺、怎麼解鎖。hp 生命倍率、df 受傷倍率（打法在 game.js 的 HK）
